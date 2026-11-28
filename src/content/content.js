@@ -6,7 +6,6 @@
   const banners = globalThis.RosewashBanners.createController({ document, window });
   const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
   const X_COMPACT_ATTRIBUTE = "data-rosewash-x-compact";
-  const X_COMPACT_EVENT = "rosewash:x-compact-change";
   const X_EXPAND_REPLIES_ATTRIBUTE = "data-rosewash-x-expand-replies";
   const X_HIDE_ADS_ATTRIBUTE = "data-rosewash-x-hide-ads";
   const X_SINGLE_WIDTH_PROPERTY = "--rosewash-x-single";
@@ -68,7 +67,6 @@
       document.documentElement.removeAttribute(X_COMPACT_ATTRIBUTE);
       document.documentElement.removeAttribute(X_EXPAND_REPLIES_ATTRIBUTE);
       document.documentElement.style.removeProperty(X_SINGLE_WIDTH_PROPERTY);
-      document.dispatchEvent(new CustomEvent(X_COMPACT_EVENT));
     }
     const zhihuRoot = document.documentElement;
     if (zhihuRoot?.hasAttribute(ZHIHU_LAYOUT_ATTRIBUTE)
@@ -122,15 +120,9 @@
     } else {
       document.documentElement.style.removeProperty(X_SINGLE_WIDTH_PROPERTY);
     }
-    if (document.documentElement.hasAttribute(X_COMPACT_ATTRIBUTE) !== xActive) {
-      document.documentElement.toggleAttribute(X_COMPACT_ATTRIBUTE, xActive);
-      document.dispatchEvent(new CustomEvent(X_COMPACT_EVENT));
-    }
+    document.documentElement.toggleAttribute(X_COMPACT_ATTRIBUTE, xActive);
     const expandReplies = allowed && host === "x.com" && settings.xAutoExpandReplies;
-    if (document.documentElement.hasAttribute(X_EXPAND_REPLIES_ATTRIBUTE) !== expandReplies) {
-      document.documentElement.toggleAttribute(X_EXPAND_REPLIES_ATTRIBUTE, expandReplies);
-      document.dispatchEvent(new CustomEvent(X_COMPACT_EVENT));
-    }
+    document.documentElement.toggleAttribute(X_EXPAND_REPLIES_ATTRIBUTE, expandReplies);
     // Ad hiding is a cleanup preference, independent of the theme host rule.
     const xHideAds = window.top === window && host === "x.com" && settings.enabled && settings.xHideAds;
     if (document.documentElement.hasAttribute(X_HIDE_ADS_ATTRIBUTE) !== xHideAds) {

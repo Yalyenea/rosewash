@@ -3,46 +3,47 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
 
-async function profileHoverRuntime({ wide = true, path = "/", posts = [], enabled = true, autoExpand = false } = {}) {
-  const listeners = new Map();
-  const observers = [];
-  const attributes = new Set(enabled ? ["data-rosewash-x-compact"] : []);
-  if (autoExpand) attributes.add("data-rosewash-x-expand-replies");
-  const media = { matches: wide, addEventListener() {} };
+async function replyRuntime({ path = "/", rows = [], autoExpand = false } = {}) {
   const navigation = new EventTarget();
   const location = { pathname: path };
   const timers = new Map();
   let timerId = 0;
-  const document = {
-    documentElement: { hasAttribute: (name) => attributes.has(name) },
-    querySelectorAll: selector => selector.includes("article[data-testid='tweet']") ? posts : [],
-    addEventListener: (type, callback) => listeners.set(type, callback),
-    removeEventListener: (type, callback) => {
-      if (listeners.get(type) === callback) listeners.delete(type);
-    }
-  };
+  let onNewPosts;
+  let onSettings;
   const context = {
-    document,
-    Node: { ELEMENT_NODE: 1 },
-    MouseEvent: class {
-      constructor(type, options) { Object.assign(this, { type }, options); }
+    document: {
+      documentElement: {
+        hasAttribute(name) {
+          assert.equal(name, "data-rosewash-x-expand-replies");
+          return autoExpand;
+        }
+      },
+      querySelectorAll(selector) {
+        assert.equal(selector, "main article a[aria-current='page'][href]");
+        for (const [index, row] of rows.entries()) row.nextElementSibling = rows[index + 1];
+        return rows.flatMap((row) => row.currentLinks);
+      }
     },
+    Node: { ELEMENT_NODE: 1 },
     MutationObserver: class {
-      constructor(callback) { observers.push(callback); }
-      observe() {}
-      disconnect() {}
+      constructor(callback) { this.callback = callback; }
+      observe(_target, options) {
+        if (options.attributeFilter) onSettings = this.callback;
+        else onNewPosts = this.callback;
+      }
+      disconnect() { onNewPosts = undefined; }
     },
     window: {
-      location, navigation, matchMedia: () => media,
+      location, navigation,
       setTimeout(callback) { timers.set(++timerId, callback); return timerId; },
       clearTimeout(id) { timers.delete(id); }
     }
   };
+
   vm.runInNewContext(await readFile(new URL("../src/sites/x.js", import.meta.url), "utf8"), context);
   return {
-    listeners,
-    mountCard: (card) => observers[0]([{ addedNodes: [card] }]),
-    flush() {
+    addPost(post) {
+      onNewPosts?.([{ addedNodes: [post] }]);
       for (const [id, callback] of timers) {
         timers.delete(id);
         callback();
@@ -51,191 +52,123 @@ async function profileHoverRuntime({ wide = true, path = "/", posts = [], enable
     navigate(path) {
       location.pathname = path;
       navigation.dispatchEvent(new Event("currententrychange"));
-      this.flush();
     },
-    pointer: (type, target, relatedTarget = null) => listeners.get(type)?.({ target, relatedTarget }),
-    disable() {
-      attributes.clear();
-      listeners.get("rosewash:x-compact-change")();
+    setAutoExpand(value) {
+      autoExpand = value;
+      onSettings();
     }
   };
 }
 
-function truncatedPost(id) {
-  const button = { clicks: 0, closest: () => null, click() { this.clicks++; } };
-  const permalink = {
-    closest: () => permalink,
-    parentElement: { closest: () => null },
-    getAttribute: () => `/reader/status/${id}`
+function truncatedPost(id, detail = false) {
+  const pathname = "/reader/status/" + id;
+  const post = {
+    nodeType: 1,
+    matches: (selector) => selector.startsWith("article, "),
+    closest: (selector) => selector === "li" ? row : null,
+    parentElement: { getAttribute: () => pathname },
+    querySelectorAll(selector) {
+      assert.equal(selector, ".text-body.whitespace-pre-wrap > button[type='button'][lang][class~='text-[length:inherit]']");
+      return buttons;
+    }
   };
-  return {
-    nodeType: 1, id, button,
-    matches: () => true,
-    querySelector: () => null,
-    querySelectorAll: selector => selector.startsWith("a[") ? [permalink] : [button]
+  const link = {
+    pathname,
+    closest: (selector) => selector === "article" ? post : null
   };
+  const articles = detail ? [] : [post];
+  const row = {
+    parentElement: { tagName: "UL" },
+    currentLinks: detail ? [link] : [],
+    querySelectorAll(selector) {
+      assert.equal(selector, ":scope > div > [role='link'][data-href] > article");
+      return articles;
+    }
+  };
+  const button = { clicks: 0, closest: () => post, click() { this.clicks++; } };
+  const buttons = [button];
+  return { row, post, articles, button, buttons, link };
 }
 
-test("expands reply text after the current post, skipping ancestors and quoted text", async () => {
+test("expands text in replies after the detail post and skips ancestors and quotes", async () => {
   const ancestor = truncatedPost("10");
-  const main = truncatedPost("20");
+  const detail = truncatedPost("20", true);
   const reply = truncatedPost("30");
-  const quote = { clicks: 0, closest: () => ({}), click() { this.clicks++; } };
-  const query = reply.querySelectorAll;
-  reply.querySelectorAll = selector => selector.startsWith("a[") ? query(selector) : [reply.button, quote];
-  const posts = [ancestor, main, reply];
-  const runtime = await profileHoverRuntime({ path: "/reader/status/20", posts, autoExpand: true });
-  assert.deepEqual(posts.map(post => post.button.clicks), [0, 0, 1]);
-  assert.equal(quote.clicks, 0);
+  const chainedReply = truncatedPost("31");
+  const quote = truncatedPost("20", true);
+  reply.articles.push(chainedReply.post);
+  reply.buttons.push(quote.button);
+  ancestor.row.currentLinks.push({ ...quote.link, closest: () => quote.post });
 
-  // Added replies expand without re-clicking buttons that are still loading.
+  const rows = [ancestor.row, detail.row, reply.row];
+  const runtime = await replyRuntime({ path: "/reader/status/20", rows, autoExpand: true });
+  assert.deepEqual([ancestor, detail, reply, chainedReply, quote].map(({ button }) => button.clicks), [0, 0, 1, 1, 0]);
+
+  // Added replies expand without re-clicking a button that is still loading.
   const added = truncatedPost("40");
-  posts.push(added);
-  runtime.mountCard(added);
-  runtime.flush();
-  assert.deepEqual(posts.map(post => post.button.clicks), [0, 0, 1, 1]);
-  runtime.disable();
+  rows.push(added.row);
+  runtime.addPost(added.post);
+  assert.equal(reply.button.clicks, 1);
+  assert.equal(added.button.clicks, 1);
+
+  runtime.setAutoExpand(false);
   const paused = truncatedPost("50");
-  posts.push(paused);
-  runtime.navigate("/reader/status/20");
+  rows.push(paused.row);
+  runtime.addPost(paused.post);
   assert.equal(paused.button.clicks, 0);
+
+  runtime.setAutoExpand(true);
+  assert.equal(paused.button.clicks, 1);
 });
 
-test("waits for the current detail post and follows in-page navigation", async () => {
+test("waits for the detail post to mount and follows in-page navigation", async () => {
   const reply = truncatedPost("30");
-  const posts = [reply];
-  const runtime = await profileHoverRuntime({ path: "/home", posts, autoExpand: true });
+  const rows = [reply.row];
+  const runtime = await replyRuntime({ path: "/home", rows, autoExpand: true });
   assert.equal(reply.button.clicks, 0);
   runtime.navigate("/reader/status/20");
   assert.equal(reply.button.clicks, 0);
-  posts.unshift(truncatedPost("20"));
-  runtime.mountCard(posts[0]);
-  runtime.flush();
+
+  const detail = truncatedPost("20", true);
+  rows.unshift(detail.row);
+  runtime.addPost(detail.post);
   assert.equal(reply.button.clicks, 1);
 
   const recycled = truncatedPost("40");
-  recycled.button = reply.button;
-  const query = recycled.querySelectorAll;
-  recycled.querySelectorAll = selector => selector.startsWith("a[") ? query(selector) : [reply.button];
-  posts.push(recycled);
-  runtime.mountCard(recycled);
-  runtime.flush();
+  recycled.buttons[0] = reply.button;
+  reply.button.closest = () => recycled.post;
+  rows[1] = recycled.row;
+  runtime.addPost(recycled.post);
   assert.equal(reply.button.clicks, 2);
 
   const homePost = truncatedPost("50");
-  posts.push(homePost);
+  rows.push(homePost.row);
   runtime.navigate("/home");
+  runtime.addPost(homePost.post);
   assert.equal(homePost.button.clicks, 0);
   runtime.navigate("/reader/status/20/photo/1");
   assert.equal(homePost.button.clicks, 0);
 });
 
-test("expands replies independently of compact layout and viewport width", async () => {
-  for (const options of [{ enabled: false }, { wide: false }]) {
-    const reply = truncatedPost("30");
-    await profileHoverRuntime({ ...options, autoExpand: true, path: "/reader/status/20", posts: [truncatedPost("20"), reply] });
-    assert.equal(reply.button.clicks, 1);
-  }
+test("auto-expand uses its own setting without a layout or viewport requirement", async () => {
+  const detail = truncatedPost("20", true);
   const reply = truncatedPost("30");
-  await profileHoverRuntime({ path: "/reader/status/20", posts: [truncatedPost("20"), reply] });
+  const runtime = await replyRuntime({ path: "/reader/status/20", rows: [detail.row, reply.row] });
   assert.equal(reply.button.clicks, 0);
+  runtime.setAutoExpand(true);
+  assert.equal(reply.button.clicks, 1);
 });
 
-function hoverElement(selectors = [], parent = null) {
-  return {
-    nodeType: 1, isConnected: true, parent,
-    matches: (selector) => selectors.includes(selector),
-    querySelector: () => null,
-    querySelectorAll: () => [],
-    closest(selector) {
-      return selectors.includes(selector) ? this : parent?.closest(selector) || null;
-    },
-    contains(node) {
-      for (; node; node = node.parent) if (node === this) return true;
-      return false;
-    }
-  };
-}
-
-test("keeps an avatar's portaled profile card open until the pointer leaves it", async () => {
-  const runtime = await profileHoverRuntime();
-  const avatar = hoverElement(["[data-testid^='UserAvatar-Container-']"]);
-  const anchor = hoverElement(["a[href]"], avatar);
-  const card = hoverElement(["[data-testid='HoverCard']"]);
-  const button = hoverElement([], card);
-  const name = hoverElement([], card);
-  const events = [];
-  let nativeHovered = true;
-  let closing = true;
-  anchor.dispatchEvent = (event) => {
-    events.push(event.type);
-    if (event.type === "mouseout") {
-      nativeHovered = false;
-      closing = true;
-    } else if (!nativeHovered) {
-      nativeHovered = true;
-      closing = false;
-    }
-  };
-  runtime.pointer("pointerover", anchor);
-  runtime.mountCard(card);
-  // Crossing unrelated content must retain the card's original owner.
-  runtime.pointer("pointerover", hoverElement());
-  runtime.pointer("pointerover", button, anchor);
-  assert.equal(closing, false);
-  assert.deepEqual(events, ["mouseout", "mouseover"]);
-
-  runtime.pointer("pointerout", button, name);
-  runtime.pointer("pointerover", name, button);
-  assert.equal(closing, false);
-  assert.equal(events.length, 2);
-
-  runtime.pointer("pointerout", name);
-  assert.equal(closing, true);
-  assert.deepEqual(events, ["mouseout", "mouseover", "mouseout"]);
-});
-
-test("cleans up profile hover ownership when disabled and ignores unrelated links", async () => {
-  const runtime = await profileHoverRuntime();
-  const card = hoverElement(["[data-testid='HoverCard']"]);
-  const unrelated = hoverElement(["a[href]"]);
-  unrelated.dispatchEvent = () => assert.fail("unrelated link received a hover event");
-  runtime.pointer("pointerover", unrelated);
-  runtime.mountCard(card);
-  runtime.pointer("pointerover", card);
-
-  const avatar = hoverElement(["[data-testid^='UserAvatar-Container-']"]);
-  const anchor = hoverElement(["a[href]"], avatar);
-  const events = [];
-  anchor.dispatchEvent = (event) => events.push(event.type);
-  const ownedCard = hoverElement(["[data-testid='HoverCard']"]);
-  runtime.pointer("pointerover", anchor);
-  runtime.pointer("pointerover", card);
-  assert.equal(events.length, 0);
-  runtime.mountCard(ownedCard);
-  runtime.pointer("pointerover", ownedCard);
-  runtime.disable();
-  assert.deepEqual(events, ["mouseout", "mouseover", "mouseout"]);
-  assert.equal(runtime.listeners.has("pointerover"), false);
-  assert.equal(runtime.listeners.has("pointerout"), false);
-
-  const mobile = await profileHoverRuntime({ wide: false });
-  assert.equal(mobile.listeners.has("pointerover"), false);
-  assert.equal(mobile.listeners.has("pointerout"), false);
-});
-
-test("constrains every navigation ancestor to the compact rail hit area", async () => {
+test("uses X's icon-only navigation in the compact rail", async () => {
   const css = await readFile(new URL("../src/sites/x.css", import.meta.url), "utf8");
-  const rule = css.match(/header\[role="banner"\] div:has\(nav\)\s*\{([^}]*)\}/)?.[1];
+  const shell = css.match(/body > div:has\(> div > div > div > \[data-rail-overflow\]\)\s*\{([^}]*)\}/)?.[1];
+  const rail = css.match(/div:has\(> div > \[data-rail-overflow\]\)\s*\{([^}]*)\}/)?.[1];
 
-  assert.ok(rule);
-  assert.match(rule, /align-items:\s*center !important/);
-  assert.match(rule, /margin-inline:\s*0 !important/);
-  assert.match(rule, /max-width:\s*var\(--rosewash-x-rail\) !important/);
-  assert.match(rule, /min-width:\s*var\(--rosewash-x-rail\) !important/);
-  assert.match(rule, /width:\s*var\(--rosewash-x-rail\) !important/);
-  assert.match(rule, /padding-inline:\s*0 !important/);
-  assert.doesNotMatch(rule, /flex:/);
+  assert.ok(shell);
+  assert.ok(rail);
+  assert.match(shell, /--x-sidebar-wide:\s*0 !important/);
+  assert.match(shell, /max-width:\s*none !important/);
+  assert.match(rail, /flex:\s*0 0 var\(--rosewash-x-rail\) !important/);
 });
 
 test("leaves X timelines, wheel behavior, and thread pages native", async () => {
@@ -259,61 +192,36 @@ test("leaves X timelines, wheel behavior, and thread pages native", async () => 
   assert.doesNotMatch(css, /animation-timeline:\s*scroll/);
 });
 
-test("centers native single-column pages such as home and bookmarks", async () => {
+test("centers the X grid and applies the selected width to the timeline", async () => {
   const css = await readFile(new URL("../src/sites/x.css", import.meta.url), "utf8");
   const rule = css.match(
-    /html\[data-rosewash-x-compact\]\s*main\[role="main"\] > div:has\(\[data-testid="primaryColumn"\]\)\s*\{([^}]*)\}/
+    /html\[data-rosewash-x-compact\]\s+div:has\(> div > \[data-rail-overflow\]\) \+ div:has\(> main \+ aside\) \{([^}]*)\}/
   )?.[1];
 
   assert.ok(rule);
   assert.match(rule, /flex:\s*0 0 var\(--rosewash-x-column\) !important/);
-  assert.match(rule, /inset-inline-start:\s*0 !important/);
-  assert.match(rule, /margin-inline-start:\s*max\(\s*12px,\s*calc\(\(100vw - var\(--rosewash-x-column\)\) \/ 2 - var\(--rosewash-x-rail\)\)\s*\) !important/);
-  assert.match(rule, /margin-inline-end:\s*auto !important/);
-  assert.match(rule, /width:\s*var\(--rosewash-x-column\) !important/);
-  assert.match(
-    css,
-    /html\[data-rosewash-x-compact\]\s*\[data-testid="primaryColumn"\] \[data-testid="cellInnerDiv"\]\s*,/
-  );
-  assert.match(
-    css,
-    /\[data-testid="cellInnerDiv"\] > div,/
-  );
-  assert.match(
-    css,
-    /\[data-testid="primaryColumn"\] article \{/
-  );
-  assert.match(
-    css,
-    /\[data-testid="primaryColumn"\] div:has\(> section\[role="region"\]\)/
-  );
-  assert.match(
-    css,
-    /section\[role="region"\]:has\(\[data-testid="cellInnerDiv"\]\) > div > div > div/
-  );
-  assert.doesNotMatch(
-    css,
-    /div:has\(> section\[role="region"\] \[data-testid="cellInnerDiv"\]\)/
-  );
+  assert.match(rule, /grid-template-columns:\s*minmax\(0, 1fr\) !important/);
+  assert.match(rule, /margin-inline-start:\s*var\(--rosewash-x-column-offset\) !important/);
+  assert.match(css, /--rosewash-x-column-offset:\s*max\(\s*12px,\s*calc\(\(100vw - var\(--rosewash-x-column\)\) \/ 2 - var\(--rosewash-x-rail\)\)\s*\)/);
+  assert.match(rule, /--x-main-column-width:\s*var\(--rosewash-x-column\) !important/);
+  assert.match(rule, /--x-timeline-max-width:\s*var\(--x-main-column-width\) !important/);
 });
 
 test("keeps the compact single-column layout from 720px", async () => {
   const css = await readFile(new URL("../src/sites/x.css", import.meta.url), "utf8");
-  const runtime = await readFile(new URL("../src/sites/x.js", import.meta.url), "utf8");
 
   assert.match(css, /@media \(min-width: 720px\)/);
   assert.match(
     css,
     /--rosewash-x-column:\s*min\(\s*var\(--rosewash-x-single\),\s*calc\(100vw - var\(--rosewash-x-rail\) - 24px\)\s*\)/
   );
-  assert.match(runtime, /const compactQuery = window\.matchMedia\("\(min-width: 720px\)"\)/);
-  assert.match(runtime, /document\.documentElement\.hasAttribute\(ROOT_ATTRIBUTE\)\s*&& compactQuery\.matches/);
-  assert.doesNotMatch(runtime, /detailQuery/);
 });
 
-test("hides the redundant X search column in compact mode", async () => {
+test("hides the X sidebar and dock in compact mode", async () => {
   const css = await readFile(new URL("../src/sites/x.css", import.meta.url), "utf8");
-  const rule = css.match(/\[data-testid="sidebarColumn"\]\s*\{([^}]*)\}/)?.[1];
+  const rule = css.match(
+    /html\[data-rosewash-x-compact\]\s+div:has\(> div > \[data-rail-overflow\]\) \+ div > main \+ aside,\s+html\[data-rosewash-x-compact\] \[data-slot="xds-dock"\]\s*\{([^}]*)\}/
+  )?.[1];
 
   assert.ok(rule);
   assert.match(rule, /display:\s*none !important/);

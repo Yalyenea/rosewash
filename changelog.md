@@ -7,6 +7,9 @@
   detected players.
 - Add an optional Hide ads switch for promoted posts on X in the popup and
   Settings. It works independently of the theme and compact layout.
+- Adapt the compact layout to X's redesigned site so the selected width
+  reaches the timeline. Restore automatic expansion for truncated replies,
+  including reply chains that share a timeline row.
 - Preserve differences between chart colors when applying a theme, including
   matching colors in the chart and its legend.
 

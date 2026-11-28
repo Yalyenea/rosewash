@@ -27,7 +27,7 @@ html[data-rosewash-theme] body {
    Substack uses div#main / #entry / .use-theme-bg (not <main>).
    Picker-ignored roots ([data-rosewash-ignored]) and their contents keep page styles. */
 html[data-rosewash-theme] :is(
-  #react-root, #root, #app, #__next, [data-testid="primaryColumn"], main,
+  #react-root, #root, #app, #__next, main,
   #entry, #main, .use-theme-bg, .intro-popup, .intro-popup-page
 ):not([data-rosewash-ignored], [data-rosewash-ignored] *, :where([data-rosewash-player], [data-rosewash-player] *)) {
   background-color: var(--rosewash-base) !important;

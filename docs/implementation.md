@@ -771,35 +771,25 @@ shadow roots, and CSS background images are not dimmed.
 `document_start`. The content runtime marks X with `data-rosewash-x-compact`
 when Rosewash is enabled, X is not blocked, and `xCompactLayout` is true.
 
-- `x.js` marks the compose and account-switcher controls so the tint engine
-  does not paint over the compact rail. It associates newly opened profile
-  cards with their avatar links in a `WeakMap`. Delegated pointer events
-  retain the native hover state while the pointer is inside the portaled
-  card, releasing X's avatar-only hover poll first. Leaving the card releases
-  that state; disabling the layout stops hover handling and releases it too.
+- From 720px, `x.css` collapses X's native navigation to an 88px rail and
+  hides the right sidebar and floating dock. The main column and timeline
+  share the selected width through X's CSS variables. The column centers in
+  the viewport when space permits and keeps at least 12px clear of the rail.
+  The rail and profile cards use X's native interactions. Below 720px, the
+  layout follows X's defaults.
 - The independent `xAutoExpandReplies` switch in Settings → Sites → X.com
   defaults to off. The content runtime sets `data-rosewash-x-expand-replies`
-  while Rosewash and the site are enabled. At any viewport width, `x.js`
-  clicks `tweet-text-show-more-link` controls in posts after the current detail
-  post, skipping ancestors, the current post, and quoted content. Added replies
-  and native navigation events trigger batched checks. A `WeakMap` prevents
-  repeat clicks while allowing virtualized buttons to serve different posts.
-  Home timelines and controls that load additional replies remain untouched.
-- `x.css` collapses the navigation rail, keeps X's Explore/search entry in that
-  rail, hides the redundant right search column, and stretches virtualized post
-  cells to the selected single-column width from `min-width: 720px`. The width
-  shrinks to the available viewport. The column stays viewport-centered when
-  space permits and keeps at least 12px clear of the 88px navigation rail.
-  Rail containers reset native horizontal margins and padding, with navigation
-  icons, the compose button, and the account avatar centered in the rail.
-  Home, bookmarks, profiles, search, and thread pages share that column.
-  Below 720px, X keeps its native mobile layout.
-- `test/x-layout.test.js` covers the rail, centering, width setting, and the
-  absence of a split-thread overlay.
+  while Rosewash and the site are enabled. At any viewport width, `x.js` finds
+  the current post by its permalink and clicks inline expand buttons for
+  replies in subsequent rows of the same thread. Each row can contain several
+  replies. Quoted posts keep their original state. Added replies and native
+  navigation events trigger checks. A `WeakMap` tracks clicked buttons by
+  post ID so recycled buttons can expand a different reply.
 - When `xHideAds` is enabled, the content runtime sets `data-rosewash-x-hide-ads`
-  on the top-level X page. `x.css` hides promoted feed rows identified by an
-  ad placement wrapper or a disclosure marker. CSS also matches newly mounted
-  rows. Pausing Rosewash removes the marker and restores the rows.
+  on the top-level X page. `x.css` hides promoted feed rows by X's disclosure
+  markers, including newly mounted rows. Pausing Rosewash restores the rows.
+- `test/x-layout.test.js` covers the rail, centering, timeline width, and
+  reply expansion across navigation and virtualized rows.
 
 ## Zhihu clean layout
 
