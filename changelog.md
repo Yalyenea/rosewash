@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.11 - 2026-11-28
+
 - Preserve video playback colors, overlays, and controls while applying the
   theme to the surrounding page. Image dimming applies only to images outside
   detected players.
