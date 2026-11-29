@@ -162,13 +162,13 @@ test("auto-expand uses its own setting without a layout or viewport requirement"
 test("uses X's icon-only navigation in the compact rail", async () => {
   const css = await readFile(new URL("../src/sites/x.css", import.meta.url), "utf8");
   const shell = css.match(/body > div:has\(> div > div > div > \[data-rail-overflow\]\)\s*\{([^}]*)\}/)?.[1];
-  const rail = css.match(/div:has\(> div > \[data-rail-overflow\]\)\s*\{([^}]*)\}/)?.[1];
+  const grid = css.match(/div:has\(> div > div > \[data-rail-overflow\]\)\s*\{([^}]*)\}/)?.[1];
 
   assert.ok(shell);
-  assert.ok(rail);
+  assert.ok(grid);
   assert.match(shell, /--x-sidebar-wide:\s*0 !important/);
   assert.match(shell, /max-width:\s*none !important/);
-  assert.match(rail, /flex:\s*0 0 var\(--rosewash-x-rail\) !important/);
+  assert.match(grid, /grid-template-columns:\s*var\(--rosewash-x-rail\) minmax\(0, 1fr\) !important/);
 });
 
 test("leaves X timelines, wheel behavior, and thread pages native", async () => {
@@ -199,11 +199,10 @@ test("centers the X grid and applies the selected width to the timeline", async 
   )?.[1];
 
   assert.ok(rule);
-  assert.match(rule, /flex:\s*0 0 var\(--rosewash-x-column\) !important/);
   assert.match(rule, /grid-template-columns:\s*minmax\(0, 1fr\) !important/);
-  assert.match(rule, /margin-inline-start:\s*var\(--rosewash-x-column-offset\) !important/);
-  assert.match(css, /--rosewash-x-column-offset:\s*max\(\s*12px,\s*calc\(\(100vw - var\(--rosewash-x-column\)\) \/ 2 - var\(--rosewash-x-rail\)\)\s*\)/);
-  assert.match(rule, /--x-main-column-width:\s*var\(--rosewash-x-column\) !important/);
+  assert.match(rule, /inline-size:\s*min\(var\(--x-main-column-width\), calc\(100% - 24px\)\) !important/);
+  assert.match(rule, /margin-inline-start:\s*max\(\s*12px,\s*calc\(\(100% - var\(--x-main-column-width\) - var\(--rosewash-x-rail\)\) \/ 2\)\s*\) !important/);
+  assert.match(rule, /--x-main-column-width:\s*var\(--rosewash-x-single\) !important/);
   assert.match(rule, /--x-timeline-max-width:\s*var\(--x-main-column-width\) !important/);
 });
 
@@ -211,10 +210,6 @@ test("keeps the compact single-column layout from 720px", async () => {
   const css = await readFile(new URL("../src/sites/x.css", import.meta.url), "utf8");
 
   assert.match(css, /@media \(min-width: 720px\)/);
-  assert.match(
-    css,
-    /--rosewash-x-column:\s*min\(\s*var\(--rosewash-x-single\),\s*calc\(100vw - var\(--rosewash-x-rail\) - 24px\)\s*\)/
-  );
 });
 
 test("hides the X sidebar and dock in compact mode", async () => {

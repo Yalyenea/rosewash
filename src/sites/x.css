@@ -10,14 +10,6 @@ html[data-rosewash-x-hide-ads]
   html[data-rosewash-x-compact] {
     --rosewash-x-rail: 88px;
     --rosewash-x-single: 600px;
-    --rosewash-x-column: min(
-      var(--rosewash-x-single),
-      calc(100vw - var(--rosewash-x-rail) - 24px)
-    );
-    --rosewash-x-column-offset: max(
-      12px,
-      calc((100vw - var(--rosewash-x-column)) / 2 - var(--rosewash-x-rail))
-    );
   }
 
   /* Let X render its native icon-only rail, even on wide screens. Release
@@ -28,24 +20,23 @@ html[data-rosewash-x-hide-ads]
   }
 
   html[data-rosewash-x-compact] div:has(> div > div > [data-rail-overflow]) {
-    justify-content: flex-start !important;
-  }
-
-  html[data-rosewash-x-compact] div:has(> div > [data-rail-overflow]) {
-    flex: 0 0 var(--rosewash-x-rail) !important;
+    grid-template-columns: var(--rosewash-x-rail) minmax(0, 1fr) !important;
   }
 
   html[data-rosewash-x-compact] div:has(> [data-rail-overflow]) {
     margin-inline: auto !important;
   }
 
-  /* X caps the feed independently of the main column unless both widths are set. */
+  /* Size and center the feed using the space left by the rail and scrollbar. */
   html[data-rosewash-x-compact] div:has(> div > [data-rail-overflow]) + div:has(> main + aside) {
-    --x-main-column-width: var(--rosewash-x-column) !important;
+    --x-main-column-width: var(--rosewash-x-single) !important;
     --x-timeline-max-width: var(--x-main-column-width) !important;
-    flex: 0 0 var(--rosewash-x-column) !important;
     grid-template-columns: minmax(0, 1fr) !important;
-    margin-inline-start: var(--rosewash-x-column-offset) !important;
+    inline-size: min(var(--x-main-column-width), calc(100% - 24px)) !important;
+    margin-inline-start: max(
+      12px,
+      calc((100% - var(--x-main-column-width) - var(--rosewash-x-rail)) / 2)
+    ) !important;
   }
 
   html[data-rosewash-x-compact] div:has(> div > [data-rail-overflow]) + div > main + aside,

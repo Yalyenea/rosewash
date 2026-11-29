@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Center the X timeline in compact layout and keep it clear of the navigation
+  rail in narrow windows.
+
 ## 0.2.11 - 2026-11-28
 
 - Preserve video playback colors, overlays, and controls while applying the
