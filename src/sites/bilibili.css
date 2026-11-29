@@ -172,6 +172,42 @@ html[data-rosewash-bilibili-video] .right-container-inner {
   padding-bottom: 0 !important;
 }
 
+html[data-rosewash-bilibili-video] .rosewash-bilibili-episode-toggle {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text2);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+html[data-rosewash-bilibili-video] .rosewash-bilibili-episode-toggle:is(:hover, :focus-visible) {
+  background: var(--graph_bg_regular);
+  color: var(--text1);
+}
+
+/* The site's detail control is relevant once the episode list is visible. */
+html[data-rosewash-bilibili-video] .video-pod:has(.rosewash-bilibili-episode-toggle[aria-expanded="false"])
+  :is(.video-pod__body, .pod-expand-btn) {
+  display: none !important;
+}
+
+html[data-rosewash-bilibili-video] .video-pod:has(.rosewash-bilibili-episode-toggle) .video-pod__list {
+  max-height: min(250px, 24vh) !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain;
+}
+
+/* The detail view fixes the body at the full list height. Let the bounded list size it. */
+html[data-rosewash-bilibili-video] .video-pod.expanded:has(.rosewash-bilibili-episode-toggle) > .video-pod__body {
+  height: auto !important;
+  min-height: 0 !important;
+}
+
 html[data-rosewash-bilibili-video] #bgm-entry {
   left: calc(100% + 20px) !important;
   right: auto !important;
@@ -200,6 +236,10 @@ html[data-rosewash-bilibili-video] .left-container > .bili-comments-bottom-fixed
   left: var(--rosewash-bilibili-comment-x, 0px) !important;
   bottom: 16px !important;
   width: calc(var(--rosewash-bilibili-comment-width, 100%) - 6px) !important;
+}
+
+html[data-rosewash-bilibili-video] .left-container:has(> .bili-comments-bottom-fixed-wrapper bili-comment-box) #commentapp {
+  --rosewash-bilibili-inline-composer-display: none;
 }
 
 /* Dynamic feed (t.bilibili.com / popular): single centered column without shopping ad posts. */

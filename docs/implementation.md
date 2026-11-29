@@ -834,17 +834,22 @@ events update the markers; disabling the layout removes them.
   and Premium entries. Other navigation and account controls remain available.
   Link-based rules match each entry's own anchor, excluding links inside its
   popovers; activity entries keep their native visibility.
-- Video pages hide recommendations and promotions and preserve UP information
-  and episode selectors. Comments stay in their native parent and use a fixed,
-  independently scrolling panel below the right column's modules. This avoids
-  the comment component's unload/init callbacks and preserves loaded threads
-  when toggling the layout. ResizeObserver updates the panel's viewport position,
-  width, and available height as the page changes.
+- Video pages hide recommendations and promotions and preserve UP information.
+  Video collections start folded once the comment component mounts and the
+  native playlist has hydrated. Expanding the episode list brings the current
+  episode into view. Both the list and the native detail view scroll within a
+  bounded height.
+- Comments stay in their native parent and use a fixed, independently scrolling
+  panel below the right column's modules. This avoids the comment component's
+  unload/init callbacks and preserves loaded threads when toggling the layout.
+  ResizeObserver updates the panel's viewport position, width, and available
+  height as the page changes.
 - Comment scrolling notifies Bilibili's window scroll listeners so subsequent
   pages keep loading. The runtime removes the listener when comments are
   replaced or the layout is disabled. The player stays visible while comments
-  scroll, floating comment inputs align with the panel, and web fullscreen
-  covers page navigation.
+  scroll and web fullscreen covers page navigation. The sort bar has a smaller
+  bottom margin. The floating comment input aligns with the panel, and while
+  it is present the duplicate inline editor hides once focus leaves it.
 - Dynamic feeds and articles use `--rosewash-bilibili-column`, shrinking to
   the viewport with 24px gutters. Video columns retain their separate sizing.
 - Shared theme rules cover Bilibili header and comment tokens, including
@@ -852,8 +857,8 @@ events update the markers; disabling the layout removes them.
   their native contrast.
 
 `test/bilibili-layout.test.js` checks route changes, panel geometry, delayed and
-replaced comment containers, scroll listener cleanup, selectors, and settings
-wiring.
+replaced components, episode folding, scroll listener cleanup, selectors, and
+settings wiring.
 
 ## YouTube home grid
 

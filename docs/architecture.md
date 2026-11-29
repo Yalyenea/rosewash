@@ -282,11 +282,12 @@ and back/forward navigation, then updates the page marker.
 The optional Bilibili layout uses the same root and route marker pattern.
 It cleans home promotions and video recommendations, centers dynamic feeds
 and articles, and gives comments their own scroll area beside the player.
-Episode selectors and UP information remain available. Comments stay in their
-native parent so toggling the layout preserves loaded threads. ResizeObserver
-keeps the comment panel aligned with the right column; disabling the layout
-clears its positioning and page markers. Shared theme tokens cover Bilibili
-headers and comments while media overlays retain their native contrast.
+Video collections start folded and expand into a bounded, scrollable list.
+Comments stay in their native parent so toggling the layout preserves loaded
+threads. ResizeObserver keeps the comment panel aligned with the right column.
+Disabling the layout restores the native episode list and comment positioning.
+Shared theme tokens cover Bilibili headers and comments while media overlays
+retain their native contrast.
 
 The optional YouTube layout uses CSS on the native home feed to arrange video
 cards in a responsive grid. It hides Shorts entries, shelves, and cards across

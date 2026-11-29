@@ -4,6 +4,9 @@
 
 - Center the X timeline in compact layout and keep it clear of the navigation
   rail in narrow windows.
+- Fold Bilibili video collections by default and keep expanded episode lists
+  scrollable. Remove duplicate editor space when the floating comment input
+  is visible.
 
 ## 0.2.11 - 2026-11-28
 

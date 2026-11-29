@@ -47,12 +47,16 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
     forward() { index++; commit(); }
   };
   const timers = new Map();
+  const mutationObservers = new Map();
+  const resizeTargets = new Set();
   let timerId = 0;
-  let rootChanged;
-  let videoChanged;
   let resized;
   const contentBounds = { left: 804, bottom: 400, width: 390 };
-  const rightContent = { getBoundingClientRect: () => contentBounds };
+  let collection = null;
+  const rightContent = {
+    getBoundingClientRect: () => contentBounds,
+    querySelector: (selector) => selector === ".video-pod" ? collection : null
+  };
   const leftColumn = {
     children: [],
     getBoundingClientRect: () => ({ left: 24, top: 80 }),
@@ -63,9 +67,18 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
       leftColumn.children.push(node);
     }
   };
+  function mutation(target, attributeChange = false) {
+    for (const [observer, observed] of mutationObservers) {
+      if (observed.target === target && observed.attributeChange === attributeChange) observer.callback();
+    }
+  }
+  function resize(target) {
+    if (resizeTargets.has(target)) resized();
+  }
   function createComment() {
     return Object.assign(new EventTarget(), {
-      id: "commentapp", parentNode: null, nextSibling: null
+      id: "commentapp", parentNode: null, nextSibling: null,
+      querySelector(selector) { return selector === "bili-comments" ? this.comments : null; }
     });
   }
   let commentNode = createComment();
@@ -80,6 +93,20 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
     if (selector === ".right-container-inner") return rightContent;
     return null;
   };
+  document.createElement = (tagName) => {
+    const attributes = new Map();
+    return Object.assign(new EventTarget(), {
+      tagName,
+      parentNode: null,
+      getAttribute: (name) => attributes.get(name) ?? null,
+      setAttribute: (name, value) => attributes.set(name, value),
+      remove() {
+        const children = this.parentNode.children;
+        children.splice(children.indexOf(this), 1);
+        this.parentNode = null;
+      }
+    });
+  };
   const window = Object.assign(new EventTarget(), {
     location, navigation, history: { ...pageHistory }, innerHeight: 900,
     setTimeout(callback) { timers.set(++timerId, callback); return timerId; },
@@ -90,22 +117,20 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
   vm.runInNewContext(runtimeSource, {
     document, window, Event,
     MutationObserver: class {
-      constructor(callback) {
-        if (!rootChanged) rootChanged = callback;
-        else videoChanged = callback;
-      }
+      constructor(callback) { this.callback = callback; }
       observe(target, options) {
-        assert.equal(target, root);
         if (options.attributeFilter) {
+          assert.equal(target, root);
           assert.deepEqual(Array.from(options.attributeFilter), [layoutAttribute]);
         }
+        mutationObservers.set(this, { target, attributeChange: Boolean(options.attributeFilter) });
       }
-      disconnect() {}
+      disconnect() { mutationObservers.delete(this); }
     },
     ResizeObserver: class {
       constructor(callback) { resized = callback; }
-      observe() {}
-      disconnect() {}
+      observe(target) { resizeTargets.add(target); }
+      disconnect() { resizeTargets.clear(); }
     }
   });
   return {
@@ -117,7 +142,7 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
     properties,
     resizeRightContent(bounds) {
       Object.assign(contentBounds, bounds);
-      resized();
+      resize(rightContent);
     },
     replaceComment() {
       const previous = commentNode;
@@ -126,12 +151,69 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
       commentNode = createComment();
       commentNode.parentNode = leftColumn;
       leftColumn.children[index] = commentNode;
-      videoChanged();
+      mutation(root);
       return previous;
+    },
+    mountComments() {
+      const comments = { shadowRoot: null };
+      commentNode.comments = comments;
+      mutation(root);
+      return comments;
+    },
+    defineComments(comments) {
+      let header;
+      comments.shadowRoot = {
+        querySelector: (selector) => selector === "bili-comments-header-renderer" ? header : null
+      };
+      resize(comments);
+      return {
+        replaceHeader() {
+          header = { shadowRoot: null };
+          const host = header;
+          mutation(comments.shadowRoot);
+          return host;
+        },
+        defineHeader(host) {
+          const shadowRoot = {
+            children: [],
+            append(node) {
+              node.parentNode = this;
+              this.children.push(node);
+            }
+          };
+          host.shadowRoot = shadowRoot;
+          resize(host);
+          return shadowRoot;
+        }
+      };
+    },
+    replaceCollection() {
+      const actions = {
+        children: [],
+        prepend(node) {
+          node.parentNode = this;
+          this.children.unshift(node);
+        }
+      };
+      const current = { getBoundingClientRect: () => ({ top: 300, bottom: 330 }) };
+      const list = {
+        scrollTop: 0,
+        getBoundingClientRect: () => ({ top: 100, bottom: 250 }),
+        querySelector: (selector) => selector === ".pod-item:has(.active)" ? current : null
+      };
+      collection = {
+        querySelector(selector) {
+          if (selector === ".video-pod__header > .header-top > .right") return actions;
+          if (selector === ".video-pod__list") return list;
+          return null;
+        }
+      };
+      mutation(root);
+      return { actions, list };
     },
     setReady(value) {
       ready = value;
-      videoChanged();
+      mutation(root);
     },
     flush() {
       for (const [id, callback] of timers) {
@@ -141,7 +223,7 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
     },
     setEnabled(active, viaObserver = false) {
       root.toggleAttribute(layoutAttribute, active);
-      if (viaObserver) rootChanged();
+      if (viaObserver) mutation(root, true);
       else document.dispatchEvent(new Event("rosewash:bilibili-layout-change"));
     },
     assertKind(kind) {
@@ -222,6 +304,47 @@ test("handles delayed video containers and comments replaced by the site", () =>
   assert.equal(previous.parentNode, null);
   assert.equal(runtime.commentNode.parentNode, runtime.leftColumn);
   assert.equal(runtime.properties.get("--rosewash-bilibili-comment-top"), "418px");
+});
+
+test("updates and removes layout controls as Bilibili replaces the video components", () => {
+  const runtime = layoutRuntime({ path: "/video/BV1xx411c7mD" });
+  const collection = runtime.replaceCollection();
+  runtime.flush();
+  assert.equal(collection.actions.children.length, 0);
+
+  const commentsHost = runtime.mountComments();
+  runtime.flush();
+  const comments = runtime.defineComments(commentsHost);
+  runtime.flush();
+
+  const firstHost = comments.replaceHeader();
+  runtime.flush();
+  const header = comments.defineHeader(firstHost);
+  runtime.flush();
+  assert.deepEqual(header.children.map((element) => element.tagName), ["style"]);
+
+  const [toggle] = collection.actions.children;
+  assert.equal(toggle.type, "button");
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  toggle.dispatchEvent(new Event("click"));
+  assert.equal(toggle.getAttribute("aria-expanded"), "true");
+  assert.equal(collection.list.scrollTop, 200);
+  toggle.dispatchEvent(new Event("click"));
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+
+  const nextHost = comments.replaceHeader();
+  runtime.flush();
+  const nextHeader = comments.defineHeader(nextHost);
+  const nextCollection = runtime.replaceCollection();
+  runtime.flush();
+  assert.equal(header.children.length, 0);
+  assert.equal(collection.actions.children.length, 0);
+  assert.equal(nextHeader.children.length, 1);
+  assert.equal(nextCollection.actions.children.length, 1);
+
+  runtime.setEnabled(false);
+  assert.equal(nextHeader.children.length, 0);
+  assert.equal(nextCollection.actions.children.length, 0);
 });
 
 test("notifies Bilibili's page loader when comments scroll and removes old listeners", () => {
