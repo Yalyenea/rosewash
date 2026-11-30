@@ -452,7 +452,9 @@ Pseudo-elements cannot take per-element inline tints.
   tokens and Substack publication tokens on root / `.dark` scopes; pin sticky
   footer fade pseudos (`thread-bottom-container`, `threadFooterContentFade`)
   to `--rosewash-base`; cover SPA roots plus Substack shells (`#entry`,
-  `#main`, `.use-theme-bg`, `.intro-popup`).
+  `#main`, `.use-theme-bg`, `.intro-popup`). Gemini's full-width composer
+  container and its `::before` fade use `--rosewash-base` to match the chat
+  canvas while the input card keeps its own surface role.
 - **Engine** (`SURFACE_VAR_*` / `TEXT_VAR_*` / `FORCED_SURFACE_VARS` in
   `core.js`): rewrite matching root custom properties to palette colors with
   `!important`. The exact names `--ink` and `--title-ink` match the text rule.

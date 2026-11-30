@@ -143,6 +143,22 @@ html[data-rosewash-theme] .messaging-root {
   --color-background-primary: var(--rosewash-base) !important;
 }
 
+/* Gemini's full-width composer overlay is part of the chat canvas. Give the
+   engine that fill before it scans, and recolor the native fade in other modes. */
+html[data-rosewash-theme] main.chat-app input-container.input-gradient:not(
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]),
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]) *
+) {
+  background-color: var(--rosewash-base) !important;
+  background-image: none !important;
+}
+
+html[data-rosewash-theme] main.chat-app input-container.input-gradient:not(
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]),
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]) *
+)::before {
+  --lumi-sys-color--surface: var(--rosewash-base) !important;
+}
 
 /* Dim images in dark palettes while preserving video playback colors. */
 html[data-rosewash-dim] :is(img, image):not([data-rosewash-ignored], [data-rosewash-ignored] *, :where([data-rosewash-player], [data-rosewash-player] *)) {
