@@ -455,6 +455,9 @@ Pseudo-elements cannot take per-element inline tints.
   `#main`, `.use-theme-bg`, `.intro-popup`). Gemini's full-width composer
   container and its `::before` fade use `--rosewash-base` to match the chat
   canvas while the input card keeps its own surface role.
+- **Aligned Math** (`src/sites/alignedmath.css`): paint the full-width composer
+  fade on a pseudo-element using `--rosewash-base`. This retains the original
+  transparency stops outside the engine's background flattening pass.
 - **Engine** (`SURFACE_VAR_*` / `TEXT_VAR_*` / `FORCED_SURFACE_VARS` in
   `core.js`): rewrite matching root custom properties to palette colors with
   `!important`. The exact names `--ink` and `--title-ink` match the text rule.

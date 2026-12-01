@@ -1,0 +1,26 @@
+/* The composer overlays scrolling messages. Paint its fade on a pseudo-element
+   so the color engine doesn't flatten it into an opaque card surface. */
+html[data-rosewash-theme] div[class*="__composerArea"]:not(
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]),
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]) *
+) {
+  background-image: none !important;
+}
+
+html[data-rosewash-theme] div[class*="__composerArea"]:not(
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]),
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]) *
+)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--rosewash-base) 30%, transparent) 24px,
+    color-mix(in srgb, var(--rosewash-base) 70%, transparent) 46px,
+    var(--rosewash-base) 68px
+  );
+}

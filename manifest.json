@@ -113,6 +113,11 @@
       "matches": ["https://youtube.com/*", "https://www.youtube.com/*"],
       "css": ["src/sites/youtube.css"],
       "run_at": "document_start"
+    },
+    {
+      "matches": ["https://www.alignedmath.com/*"],
+      "css": ["src/sites/alignedmath.css"],
+      "run_at": "document_start"
     }
   ]
 }

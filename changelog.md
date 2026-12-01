@@ -4,6 +4,8 @@
 
 - Match Gemini’s bottom composer area to the chat background while preserving
   the input card’s distinct surface.
+- Match Aligned Math’s composer fade to the chat background so scrolling
+  messages fade out smoothly above the input area.
 - Center the X timeline in compact layout and keep it clear of the navigation
   rail in narrow windows.
 - Fold Bilibili video collections by default and keep expanded episode lists
