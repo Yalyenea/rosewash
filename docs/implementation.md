@@ -1006,10 +1006,11 @@ branch other than `main`.
 
 `scripts/reload-browser.py` selects the foreground supported browser or the
 only running one. Ardia focuses tabs by identity; Helium uses its active-tab
-index. Before the native Reload click, the script verifies the management tab
-and the browser's `AXFrontmost` state. It waits for Reloaded confirmation and
-closes the temporary tab. An optional test-page argument must match the open
-tab's full URL, including its fragment.
+index. The script verifies the active tab's extension ID and the browser's
+`AXFrontmost` state. It finds the Reload button in the focused window and
+reads the accessibility tree again as the details page loads. It waits for
+Reloaded confirmation and closes the temporary tab. An optional test-page
+argument must match the open tab's full URL, including its fragment.
 
 ## Invariants / design rules
 

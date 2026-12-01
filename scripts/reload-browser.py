@@ -5,6 +5,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import ApplicationServices as AX
 import Quartz
@@ -46,12 +47,21 @@ def descendants(root):
         pending.extend(attribute(element, "AXChildren") or [])
 
 
-def page_area(application, url):
-    pending = list(attribute(application, "AXWindows") or [])
+def is_extension_details(url, extension_id):
+    # Ardia reports ardia:// through AppleScript and chrome:// through AX.
+    parts = urlsplit(str(url))
+    return (parts.scheme in ("chrome", "ardia") and parts.netloc == "extensions"
+            and parts.path in ("", "/") and parse_qs(parts.query).get("id") == [extension_id])
+
+
+def page_area(application, extension_id):
+    # A background window can have the same extension details page open.
+    window = attribute(application, "AXFocusedWindow")
+    pending = [window] if window is not None else []
     while pending:
         element = pending.pop()
         if attribute(element, "AXRole") == "AXWebArea":
-            if str(attribute(element, "AXURL")) == url:
+            if is_extension_details(attribute(element, "AXURL"), extension_id):
                 return element
             continue  # Never walk unrelated pages or long feeds.
         pending.extend(attribute(element, "AXChildren") or [])
@@ -115,12 +125,16 @@ def main():
         focus_state = {}
 
         def focused():
-            active_id = applescript(browser, "get id of active tab of front window")
+            active_id, _, active_url = applescript(browser, '''
+    set activeTab to active tab of front window
+    return ((id of activeTab) as text) & linefeed & (URL of activeTab)
+''').partition("\n")
             # Query the target process directly at click time, using the same
             # Accessibility connection that locates the Reload button.
             frontmost = attribute(application, "AXFrontmost")
-            focus_state.update(tab=active_id, frontmost=frontmost)
-            return True if active_id == admin_id and frontmost else None
+            details_loaded = is_extension_details(active_url, extension_id)
+            focus_state.update(tab=active_id, frontmost=frontmost, details=details_loaded)
+            return True if active_id == admin_id and frontmost and details_loaded else None
 
         # Native tab focus and app activation complete after AppleScript returns.
         # Wait for that transition, then recheck immediately before the click.
@@ -128,9 +142,15 @@ def main():
             wait_for(focused, f"{browser} did not focus the extension details tab.")
         except RuntimeError as error:
             raise RuntimeError(f"{error} Expected tab {admin_id} in PID {app.processIdentifier()}; got {focus_state}.") from error
-        page = wait_for(lambda: page_area(application, details_url), "Extension details did not open.")
-        button = wait_for(lambda: named(page, "AXButton", "Reload"),
-                          "Rosewash's Reload button was not found. Check that dist/ is loaded.")
+
+        def reload_button():
+            # Chromium may replace the AXWebArea while the details view loads.
+            page = page_area(application, extension_id)
+            return named(page, "AXButton", "Reload") if page is not None else None
+
+        button = wait_for(reload_button,
+                          "The details tab opened, but Accessibility did not expose Rosewash's Reload button. "
+                          "Check that dist/ is loaded in this browser profile.")
         # Chromium's WebUI can acknowledge AXPress without firing Reload.
         # Send a native click at the located button, using its current bounds.
         if not focused():
@@ -146,7 +166,7 @@ def main():
             Quartz.CGEventPost(Quartz.kCGHIDEventTap, event)
         # Reloading can replace the WebArea itself, invalidating its AX handle.
         def confirmation():
-            current = page_area(application, details_url)
+            current = page_area(application, extension_id)
             return named(current, "AXStaticText", "Reloaded") if current is not None else None
 
         wait_for(confirmation,
