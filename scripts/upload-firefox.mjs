@@ -112,12 +112,12 @@ export async function uploadFirefox(config, {
     form.set("upload", new Blob([zip], { type: "application/zip" }), basename(config.zipPath));
     form.set("channel", "listed");
     upload = await request("addons/upload/", { method: "POST", body: form });
-    log("Firefox archive uploaded; waiting for AMO validation.");
   }
   if (typeof upload.uuid !== "string" || !UPLOAD_ID.test(upload.uuid)) {
     throw new Error("Firefox upload response is missing a valid upload UUID; inspect AMO before running again");
   }
   const uuid = upload.uuid;
+  log(`Firefox AMO upload UUID: ${uuid}`);
   const deadline = now() + validationTimeoutMs;
   while (upload.processed !== true) {
     if (now() >= deadline) throw new Error("Firefox validation timed out; inspect AMO before running again");

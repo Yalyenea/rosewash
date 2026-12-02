@@ -20,13 +20,26 @@ test("settings and popup share the global banner switch", async () => {
     assert.equal(ui.element("#hide-top-banners").checked, false);
   }
 });
+
+test("Settings lists a scoped picker path and removes only that rule", async () => {
+  const scoped = "pick: #reader >>> #pane >>> .comment";
+  const key = "ignored:example.com";
+  const ui = await settingsUI("options", { [key]: ["#legacy", scoped] });
+  const site = ui.element("#ignored-list").children[0];
+  assert.equal(site.children[0].textContent, "example.com");
+  const rows = site.children[1].children;
+  assert.deepEqual(rows.map((row) => row.children[0].textContent), ["#legacy", scoped]);
+  await rows[1].children[1].emit("click");
+  await ui.done();
+  assert.deepEqual(ui.raw()[key], ["#legacy"]);
+});
 function deferred() {
   let resolve;
   const promise = new Promise((done) => { resolve = done; });
   return { promise, resolve };
 }
 
-async function settingsUI(page, initial = {}, browser = "chrome", fontList = [], url = "https://example.com/") {
+async function settingsUI(page, initial = {}, browser = "chrome", fontList = [], url = "https://example.com/", incognito = false) {
   const elements = new Map();
   const radios = [];
   class Element {
@@ -57,7 +70,8 @@ async function settingsUI(page, initial = {}, browser = "chrome", fontList = [],
     add(option) { this.options.push(option); }
     appendChild(child) { child.parentElement = this; this.children.push(child); }
     querySelectorAll() { return this.children; }
-    focus() {}
+    focus() { document.activeElement = this; }
+    blur() { document.activeElement = null; return this.emit("blur"); }
     scrollIntoView() {}
     contains(child) { return this === child || this.children.some((item) => item.contains?.(child)); }
     getBoundingClientRect() { return { top: 240, bottom: 274 }; }
@@ -85,6 +99,8 @@ async function settingsUI(page, initial = {}, browser = "chrome", fontList = [],
   const requests = [];
   const openedTabs = [];
   const windowListeners = new Map();
+  const timers = new Map();
+  let timerId = 0;
   let messageListener;
   let closed = false;
   let raw = plain(initial);
@@ -131,13 +147,17 @@ async function settingsUI(page, initial = {}, browser = "chrome", fontList = [],
   };
   const tabs = {
     async create(details) { openedTabs.push(details); },
+    async get(id) {
+      if (id !== 1) throw new Error("Tab not found");
+      return { id, url, incognito };
+    },
     async query(query) {
       if (!query.active && nextBroadcast) {
         const hold = nextBroadcast;
         nextBroadcast = null;
         await hold.promise;
       }
-      return [{ id: 1, url }];
+      return [await this.get(1)];
     },
     async sendMessage(_id, message) { messages.push(plain(message)); }
   };
@@ -168,7 +188,12 @@ async function settingsUI(page, initial = {}, browser = "chrome", fontList = [],
       addEventListener(name, listener) {
         if (!windowListeners.has(name)) windowListeners.set(name, []);
         windowListeners.get(name).push(listener);
-      }, clearTimeout() {}, setTimeout() { return 1; },
+      },
+      clearTimeout(id) { timers.delete(id); },
+      setTimeout(callback, delay) {
+        timers.set(++timerId, { callback, delay });
+        return timerId;
+      },
       FontFace: class { constructor(family) { this.family = family; } async load() { return this; } }
     },
     chrome: {
@@ -192,6 +217,13 @@ async function settingsUI(page, initial = {}, browser = "chrome", fontList = [],
     element, messages, writes, storage, requests, openedTabs,
     change: (query = "#enabled") => element(query).emit("change"),
     emitWindow: (name) => (windowListeners.get(name) || []).forEach((listener) => listener()),
+    async advanceTimers(delay) {
+      for (const [id, timer] of [...timers]) {
+        if (timer.delay > delay) continue;
+        timers.delete(id);
+        await timer.callback();
+      }
+    },
     raw: () => plain(raw),
     close() { closed = true; changed.length = 0; },
     done: () => vm.runInContext("settingsQueue", backgroundContext),
@@ -279,6 +311,34 @@ test("options follows storage changes made outside the page", async () => {
   await settle();
   assert.equal(ui.element("#enabled").checked, false);
   assert.equal(ui.element("#disabled-hosts").value, "example.com");
+});
+
+test("options discards a storage read that completes after a newer read", async () => {
+  const ui = await settingsUI("options");
+  const oldRead = ui.holdRead();
+  await ui.storage.set({ appearance: "dark" });
+  await ui.storage.set({ appearance: "light" });
+  await settle();
+  oldRead.resolve();
+  await settle();
+  assert.equal(ui.element("radio-light").checked, true);
+});
+
+test("focused host edits preserve external additions and removals across autosaves", async () => {
+  const ui = await settingsUI("options", { disabledHosts: ["alpha.test", "old.test"] });
+  const input = ui.element("#disabled-hosts");
+  input.focus();
+  await ui.storage.set({ disabledHosts: ["alpha.test", "external.test"] });
+  await settle();
+  input.value += "\ngamma.test";
+  await input.emit("input");
+  await ui.advanceTimers(350);
+  assert.deepEqual(ui.raw().disabledHosts, ["alpha.test", "external.test", "gamma.test"]);
+  input.value += "\ndelta.test";
+  await input.emit("input");
+  await ui.advanceTimers(350);
+  await input.blur();
+  assert.equal(input.value, "alpha.test\ndelta.test\nexternal.test\ngamma.test");
 });
 
 test("popup persists subsequent edits without waiting for an earlier broadcast", async () => {
@@ -413,6 +473,23 @@ test("classic popup reports global pause and disables site toggling and picking"
   assert.equal(ui.element("#pick-element").disabled, true);
   await ui.element("#site-toggle").emit("click");
   assert.equal(ui.requests.length, 0);
+});
+
+test("private popup shows saved site choices and keeps global preferences editable", async () => {
+  const ui = await settingsUI("popup", { disabledHosts: ["example.com"], fontDisabledHosts: [] },
+    "chrome", [], "https://example.com/private", true);
+  assert.equal(ui.element("#site-toggle").textContent, "Blocked");
+  assert.equal(ui.element("#custom-fonts-enabled").checked, true);
+  assert.equal(ui.element("#site-status").hidden, false);
+  assert.match(ui.element("#site-status").textContent, /private/);
+  for (const [id, event] of [["#site-toggle", "click"], ["#custom-fonts-enabled", "change"], ["#pick-element", "click"]]) {
+    assert.equal(ui.element(id).disabled, true);
+    await ui.element(id).emit(event);
+  }
+  assert.equal(ui.requests.length, 0);
+  assert.equal(ui.messages.length, 0);
+  await ui.element("button-dark").emit("click");
+  assert.equal(ui.raw().appearance, "dark");
 });
 
 test("popup Site and Fonts keep independent rules through repeated toggles", async () => {
@@ -638,6 +715,23 @@ test("Firefox manual font names save through the shared queue and remain editabl
   reopened.element("#custom-fonts-enabled").checked = false;
   await reopened.change("#custom-fonts-enabled");
   assert.equal(reopened.element("#font-english").disabled, true);
+});
+
+test("Firefox font autosave preserves a space before the next word", async () => {
+  const ui = await settingsUI("options", { customFontsEnabled: true }, "firefox");
+  const font = ui.element("#font-english");
+  font.focus();
+  font.value = "Times ";
+  await font.emit("input");
+  await ui.advanceTimers(350);
+  assert.equal(ui.raw().fontEnglish, "Times");
+  assert.equal(font.value, "Times ");
+  font.value += "New Roman ";
+  await font.emit("input");
+  await ui.advanceTimers(350);
+  await font.blur();
+  assert.equal(ui.raw().fontEnglish, "Times New Roman");
+  assert.equal(font.value, "Times New Roman");
 });
 
 test("shortcut controls open Edge settings and explain Firefox's privileged-page restriction", async () => {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deflateRawSync } from 'node:zlib';
 import { chromeConfig, chromePackageVersion, uploadChrome } from '../scripts/upload-chrome.mjs';
+import { extensionZip } from './fixtures/extension-zip.js';
 
 const env = {
   CHROME_PUBLISHER_ID: 'b1a3396a-f794-4c0e-b368-30e7e9f5cfbb',
@@ -15,30 +15,7 @@ const identity = { name, itemId: config.extensionId };
 const itemUrl = `https://chromewebstore.googleapis.com/v2/${name}`;
 const revision = (state, version = config.version) => ({ state, distributionChannels: [{ crxVersion: version, deployPercentage: 100 }] });
 
-function zip(version = config.version, compressed = true) {
-  const filename = Buffer.from('manifest.json');
-  const manifest = Buffer.from(JSON.stringify({ manifest_version: 3, name: 'Rosewash', version }));
-  const data = compressed ? deflateRawSync(manifest) : manifest;
-  const local = Buffer.alloc(30);
-  local.writeUInt32LE(0x04034b50);
-  local.writeUInt16LE(compressed ? 8 : 0, 8);
-  local.writeUInt32LE(data.length, 18);
-  local.writeUInt32LE(manifest.length, 22);
-  local.writeUInt16LE(filename.length, 26);
-  const central = Buffer.alloc(46);
-  central.writeUInt32LE(0x02014b50);
-  central.writeUInt16LE(compressed ? 8 : 0, 10);
-  central.writeUInt32LE(data.length, 20);
-  central.writeUInt32LE(manifest.length, 24);
-  central.writeUInt16LE(filename.length, 28);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50);
-  end.writeUInt16LE(1, 8);
-  end.writeUInt16LE(1, 10);
-  end.writeUInt32LE(central.length + filename.length, 12);
-  end.writeUInt32LE(local.length + filename.length + data.length, 16);
-  return Buffer.concat([local, filename, data, central, filename, end]);
-}
+const zip = (version = config.version, compressed = true) => extensionZip(version, compressed);
 
 function mock(responses) {
   const calls = [];

@@ -7,7 +7,10 @@ test:
 validate:
     npm run validate
 
-check: test validate
+check-website:
+    npm run check:website
+
+check: test validate check-website
 
 # Stage an extension: just dist [chrome|edge|firefox]
 dist browser="chrome":

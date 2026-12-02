@@ -4,18 +4,20 @@ import test from "node:test";
 import vm from "node:vm";
 
 const source = readFileSync(new URL("../src/content/picker.js", import.meta.url), "utf8");
+const coreSource = readFileSync(new URL("../src/content/core.js", import.meta.url), "utf8");
+const core = vm.runInNewContext(coreSource + "; RosewashCore");
 
-function picker({ holdRead = false, failRead = false, touch = false } = {}) {
+function picker({ holdRead = false, failRead = false, touch = false, pickerRuleForElement = () => "pick: #target" } = {}) {
   const listeners = new Map();
   const overlays = new Set();
-  let controls;
+  let controls, parts;
   let receive, releaseRead, releaseSave;
   let writes = 0;
   const document = {
     activeElement: { isConnected: true, focus() { document.activeElement = this; } },
     documentElement: { append(host) { overlays.add(host); } },
     createElement() {
-      const parts = Object.fromEntries([".box", ".tip", ".selector", ".hint", ".actions"]
+      parts = Object.fromEntries([".box", ".tip", ".selector", ".hint", ".actions"]
         .map((key) => [key, { style: {}, classList: { add() {} } }]));
       controls = Object.fromEntries([".cancel", ".ignore"].map((key) => [key, {
         disabled: key === ".ignore",
@@ -43,7 +45,7 @@ function picker({ holdRead = false, failRead = false, touch = false } = {}) {
     RosewashCore: {
       plainSettings: (value) => value,
       PALETTES: { test: {} }, resolveSettingsThemeKey: () => "test",
-      selectorForElement: () => "#target"
+      pickerRuleForElement
     },
     chrome: {
       storage: { sync: { async get() {
@@ -66,6 +68,7 @@ function picker({ holdRead = false, failRead = false, touch = false } = {}) {
     click: (element) => emit("click", { composedPath: () => [element] }),
     point: (element) => emit("pointermove", { composedPath: () => [element] }),
     control: (key) => controls[key],
+    hint: () => parts[".hint"].textContent,
     clickControl(key) {
       const controlEvent = event({ target: [...overlays][0] });
       for (const listener of listeners.get("click")) listener(controlEvent);
@@ -121,6 +124,54 @@ test("picker reports storage startup failure and releases its listeners", async 
   assert.equal(response.ok, false);
   assert.equal(response.error, "Storage unavailable");
   assert.equal([...ui.listeners.values()].every((items) => items.size === 0), true);
+});
+
+test("picker records each shadow host and distinguishes direct siblings", () => {
+  const doc = {};
+  const root = { nodeType: 11, host: null, children: [] };
+  const nested = { nodeType: 11, host: null, children: [] };
+  function node(tree, id) {
+    return { tagName: "DIV", nodeType: 1, id, ownerDocument: doc, getAttribute: () => null,
+      parentNode: tree, getRootNode: () => tree };
+  }
+  root.host = node(doc, "outer");
+  nested.host = node(root, "inner");
+  const target = node(nested, "");
+  nested.children = [node(nested, ""), target];
+  doc.querySelectorAll = (part) => part === "#outer" ? [root.host] : [];
+  root.querySelectorAll = (part) => part === "#inner" ? [nested.host] : [];
+  nested.querySelectorAll = (part) => part === "div:nth-of-type(2)" ? [target] : [];
+  assert.equal(core.pickerRuleForElement(root.host), "pick: #outer");
+  assert.equal(core.pickerRuleForElement(target), "pick: #outer >>> #inner >>> div:nth-of-type(2)");
+  nested.querySelectorAll = () => nested.children;
+  assert.throws(() => core.pickerRuleForElement(target), /identify/);
+});
+
+test("an oversized picker selection explains the failure without sending or closing", async () => {
+  const ui = picker({ pickerRuleForElement: core.pickerRuleForElement });
+  const doc = {};
+  const target = { tagName: "DIV", nodeType: 1, id: "a".repeat(301), ownerDocument: doc,
+    getRootNode: () => doc, getBoundingClientRect: () => ({}) };
+  doc.querySelectorAll = () => [target];
+  await ui.start();
+  await ui.point(target);
+  assert.match(ui.hint(), /300 characters/);
+  await ui.click();
+  assert.match(ui.hint(), /300 characters/);
+  assert.equal(ui.writes(), 0);
+  assert.equal(ui.overlays.size, 1);
+  await ui.escape();
+});
+
+test("picker storage preserves prototype-named hosts through edits and deletions", () => {
+  for (const host of ["constructor", "__proto__"]) {
+    const original = core.plainSettings({});
+    const edited = core.addIgnoredSelector(host, "pick: #target", original);
+    const saved = core.mergeSettingsEdits(original, original, edited);
+    assert.deepEqual(Array.from(saved.ignoredElements[host]), ["pick: #target"]);
+    const cleared = core.mergeSettingsEdits(saved, saved, core.clearIgnoredSelectors(host, saved));
+    assert.deepEqual(Array.from(core.ignoredSelectorsForHost(host, cleared)), []);
+  }
 });
 
 test("touch selection previews without saving and offers confirmation and cancellation", async () => {

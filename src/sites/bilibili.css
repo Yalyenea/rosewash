@@ -216,12 +216,12 @@ html[data-rosewash-bilibili-video] #bgm-entry {
 
 /* Keep the comment's native parent to preserve component state. Its own scroll
    area lets comments move without scrolling the player column. */
-html[data-rosewash-bilibili-video] .left-container #commentapp {
+html[data-rosewash-bilibili-video][data-rosewash-bilibili-comment-panel] .left-container #commentapp {
   position: fixed !important;
-  left: var(--rosewash-bilibili-comment-x, 0px) !important;
-  top: var(--rosewash-bilibili-comment-top, 0px) !important;
-  width: var(--rosewash-bilibili-comment-width, 100%) !important;
-  height: var(--rosewash-bilibili-comment-height, 0px) !important;
+  left: var(--rosewash-bilibili-comment-x) !important;
+  top: var(--rosewash-bilibili-comment-top) !important;
+  width: var(--rosewash-bilibili-comment-width) !important;
+  height: var(--rosewash-bilibili-comment-height) !important;
   margin: 0 !important;
   overflow-y: auto !important;
   overscroll-behavior-y: contain !important;
@@ -231,14 +231,14 @@ html[data-rosewash-bilibili-video] .left-container #commentapp {
 }
 
 /* Bilibili mounts its floating composer beside the comment container. */
-html[data-rosewash-bilibili-video] .left-container > .bili-comments-bottom-fixed-wrapper {
+html[data-rosewash-bilibili-video][data-rosewash-bilibili-comment-panel] .left-container > .bili-comments-bottom-fixed-wrapper {
   position: fixed !important;
-  left: var(--rosewash-bilibili-comment-x, 0px) !important;
+  left: var(--rosewash-bilibili-comment-x) !important;
   bottom: 16px !important;
-  width: calc(var(--rosewash-bilibili-comment-width, 100%) - 6px) !important;
+  width: calc(var(--rosewash-bilibili-comment-width) - 6px) !important;
 }
 
-html[data-rosewash-bilibili-video] .left-container:has(> .bili-comments-bottom-fixed-wrapper bili-comment-box) #commentapp {
+html[data-rosewash-bilibili-video][data-rosewash-bilibili-comment-panel] .left-container:has(> .bili-comments-bottom-fixed-wrapper bili-comment-box) #commentapp {
   --rosewash-bilibili-inline-composer-display: none;
 }
 

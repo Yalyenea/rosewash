@@ -4,11 +4,13 @@ import test from "node:test";
 import vm from "node:vm";
 
 test("startup waits for site policy and storage changes update site layouts", async () => {
-  const context = { URL, console };
+  const errors = [];
+  const context = { URL, console: { error: (...args) => errors.push(args) } };
   context.globalThis = context;
   vm.runInNewContext(await readFile(new URL("../src/content/core.js", import.meta.url), "utf8"), context);
   const core = context.RosewashCore;
   const applied = [];
+  let refreshes = 0;
   const bannerStates = [];
   context.RosewashBanners = { createController: () => ({
     setEnabled: (enabled) => bannerStates.push(enabled), disconnect() {}
@@ -37,7 +39,7 @@ test("startup waits for site policy and storage changes update site layouts", as
   context.window.top = context.window;
   context.CustomEvent = class {};
   context.RosewashCore = { ...core, createEngine: () => ({
-    apply: (settings) => applied.push(settings), refresh() {}, stats: () => ({})
+    apply: (settings) => applied.push(settings), refresh() { refreshes++; }, stats: () => ({})
   }) };
   let releaseStorage;
   let storageChanged;
@@ -132,6 +134,19 @@ test("startup waits for site policy and storage changes update site layouts", as
   await new Promise(setImmediate);
   assert.equal(attributes.has("data-rosewash-x-compact"), true);
   assert.equal(applied.at(-1).disabledHosts.length, 0);
+
+  // A storage outage must not permanently disconnect a live content script.
+  pendingRead = Promise.reject(new Error("Storage temporarily unavailable"));
+  const reapply = () => new Promise((resolve) => {
+    messageReceived({ type: "rosewash:reapply" }, {}, resolve);
+  });
+  assert.equal((await reapply()).ok, false);
+  assert.equal(errors.length, 1);
+  const beforeRecovery = refreshes;
+  pendingRead = Promise.resolve(latest);
+  assert.equal((await reapply()).ok, true);
+  assert.equal(refreshes, beforeRecovery + 1);
+  assert.equal(applied.at(-1).xSingleColumnWidth, 760);
 
   // The arXiv overlay follows site/global policy independently of color tinting.
   context.window.location.hostname = "arxiv.org";

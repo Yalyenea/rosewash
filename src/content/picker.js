@@ -6,14 +6,11 @@
 
   const core = globalThis.RosewashCore;
   const START_MESSAGE = "rosewash:start-picker";
+  const DESKTOP_HINT = "Click to ignore · ↑ parent · ↓ child · Esc cancel";
   let session = null;
 
   function composedParent(element) {
     return element.parentElement || element.parentNode?.host || null;
-  }
-
-  function countMatches(element) {
-    return (selector) => element.getRootNode().querySelectorAll(selector).length;
   }
 
   function createOverlay(palette, touch) {
@@ -54,7 +51,7 @@
       <div class="box"></div>
       <div class="tip">
         <div class="selector"></div>
-        <div class="hint" role="status">Click to ignore · ↑ parent · ↓ child · Esc cancel</div>
+        <div class="hint" role="status">${DESKTOP_HINT}</div>
         <div class="actions" hidden>
           <button type="button" class="cancel">Cancel</button>
           <button type="button" class="ignore" disabled>Ignore</button>
@@ -95,7 +92,6 @@
     Object.assign(overlay.box.style, {
       left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`
     });
-    overlay.selector.textContent = core.selectorForElement(target, countMatches(target));
     if (session.touch) return;
     const tipTop = rect.top > 64 ? rect.top - overlay.tip.offsetHeight - 6 : Math.min(rect.bottom + 6, window.innerHeight - overlay.tip.offsetHeight - 8);
     Object.assign(overlay.tip.style, {
@@ -108,9 +104,14 @@
     const { overlay } = session;
     if (!element || element === overlay.host || element === document.documentElement) return;
     session.target = element;
-    if (overlay.ignore) {
-      overlay.ignore.disabled = session.saving;
-      overlay.hint.textContent = "";
+    try {
+      overlay.selector.textContent = core.pickerRuleForElement(element);
+      overlay.hint.textContent = session.touch ? "" : DESKTOP_HINT;
+      if (overlay.ignore) overlay.ignore.disabled = session.saving;
+    } catch (error) {
+      overlay.selector.textContent = "";
+      overlay.hint.textContent = error.message;
+      if (overlay.ignore) overlay.ignore.disabled = true;
     }
     paint();
   }
@@ -155,8 +156,9 @@
     if (!target || current.saving) return;
     current.saving = true;
     if (overlay.ignore) overlay.ignore.disabled = true;
-    const selector = core.selectorForElement(target, countMatches(target));
     try {
+      // A component can re-render between preview and confirmation.
+      const selector = core.pickerRuleForElement(target);
       const response = await chrome.runtime.sendMessage({ type: "rosewash:ignore-element", selector });
       if (!response?.ok) throw new Error(response?.error || "Not saved");
       if (session === current) stop();

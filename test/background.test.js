@@ -13,7 +13,7 @@ function deferred() {
   return { promise, resolve };
 }
 
-function background({ url = "https://x.com/home", messageError = false, beforeSet, notify,
+function background({ url = "https://x.com/home", incognito = false, messageError = false, beforeSet, notify,
   firefox = false, commands = true, theme = firefox, prefersDark = false, beforeIcon, iconError } = {}) {
   const writes = [];
   const messages = [];
@@ -67,11 +67,16 @@ function background({ url = "https://x.com/home", messageError = false, beforeSe
     ...(commands && { commands: { onCommand: { addListener: (fn) => { commandListener = fn; } } } }),
     tabs: {
       onUpdated: { addListener: (fn) => { tabUpdated = fn; } },
-      query: async () => [{ id: 1, url }],
+      query: async () => [{ id: 1, url, incognito }],
+      get: async (id) => {
+        if (id !== 1) throw new Error("Tab not found");
+        return { id, url, incognito };
+      },
       sendMessage: async (tabId, message) => {
         messages.push({ tabId, message: structuredClone(message) });
         if (messageError) throw new Error("No receiver");
         if (notify) await notify();
+        return { ok: true };
       }
     },
     storage: { onChanged: { addListener: (fn) => { storageChanged = fn; } }, sync: {
@@ -153,6 +158,48 @@ test("shortcut ignores protected pages", async () => {
   await runtime.done();
   assert.equal(runtime.writes.length, 0);
   assert.equal(runtime.messages.length, 0);
+});
+
+test("private site shortcuts, popup rules and picker saves leave no browsing data in storage", async () => {
+  const url = "https://private.example/visited";
+  const runtime = background({ url, incognito: true });
+  const tab = { id: 1, url, incognito: true };
+  runtime.command(tab);
+  runtime.command();
+  await runtime.done();
+  for (const feature of ["theme", "fonts"]) {
+    const response = await runtime.send({
+      type: "rosewash:set-host-policy", tabId: 1, host: "private.example", feature, policy: "off", incognito: false
+    });
+    assert.equal(response.ok, false);
+  }
+  const saved = await runtime.receiveFrom({ type: "rosewash:ignore-element", selector: "#profile" },
+    { id: "test", tab, frameId: 0, url });
+  assert.equal(saved.ok, false);
+  assert.equal(runtime.writes.length, 0);
+  assert.equal(runtime.messages.length, 0);
+});
+
+test("site edits stay bound to the original tab and host when tabs close or navigate", async () => {
+  const runtime = background();
+  for (const [tabId, host] of [[2, "x.com"], [1, "previous.example"]]) {
+    const result = await runtime.send({ type: "rosewash:set-host-policy", host, tabId, feature: "theme", policy: "off" });
+    assert.equal(result.ok, false);
+  }
+  assert.equal(runtime.writes.length, 0);
+});
+
+test("only regular Settings can edit host lists or picker rules through the general settings message", async () => {
+  const runtime = background();
+  const editRules = edit({ disabledHosts: ["manual.example"], ignoredElements: { "manual.example": ["#card"] } });
+  assert.equal((await runtime.send(editRules)).ok, false);
+  const sender = { id: "test", url: "chrome-extension://test/options.html#sites", tab: { id: 5, incognito: true } };
+  assert.equal((await runtime.receiveFrom(editRules, sender)).ok, false);
+  assert.equal(runtime.writes.length, 0);
+  sender.tab.incognito = false;
+  assert.equal((await runtime.receiveFrom(editRules, sender)).ok, true);
+  assert.deepEqual(runtime.writes[0].disabledHosts, ["manual.example"]);
+  assert.deepEqual(runtime.writes[0]["ignored:manual.example"], ["#card"]);
 });
 
 test("shortcut toggles local files and updates the toolbar icon", async () => {
@@ -263,7 +310,9 @@ test("popup Refresh reapplies only the tab it was opened on", async () => {
   const runtime = background();
   assert.equal((await runtime.send({ type: "rosewash:reapply", tabId: 9 })).ok, true);
   await flush();
-  assert.deepEqual(runtime.messages, [{ tabId: 9, message: { type: "rosewash:settings-updated" } }]);
+  assert.deepEqual(runtime.messages, [{ tabId: 9, message: { type: "rosewash:reapply" } }]);
+  const unavailable = background({ messageError: true });
+  assert.equal((await unavailable.send({ type: "rosewash:reapply", tabId: 9 })).ok, false);
 });
 
 test("picker saves take the site from the sender's top-frame tab", async () => {
@@ -275,6 +324,10 @@ test("picker saves take the site from the sender's top-frame tab", async () => {
   assert.equal(saved.ok, true);
   assert.deepEqual(runtime.writes.at(-1)["ignored:news.example.com"], [selector]);
   assert.equal(runtime.writes.at(-1).ignoredElements, undefined);
+  const rejected = await runtime.receiveFrom({ type: "rosewash:ignore-element", selector: "x".repeat(301) },
+    { id: "test", tab, frameId: 0, url: tab.url });
+  assert.equal(rejected.ok, false);
+  assert.match(rejected.error, /300 characters/);
   for (const sender of [{ id: "test", tab, frameId: 3 }, { id: "other", tab, frameId: 0 }]) {
     assert.equal(await runtime.receiveFrom({ type: "rosewash:ignore-element", selector: "p" }, sender), null);
   }
@@ -337,7 +390,7 @@ test("site policy saves update the toolbar icon while custom fonts stay enabled"
   runtime.store({ customFontsEnabled: true, fontDisabledHosts: [], fontEnabledHosts: [] });
   for (const [policy, expected] of [["off", "off"], ["on", "on"]]) {
     const response = await runtime.send({
-      type: "rosewash:set-host-policy", host: "x.com", policy, feature: "theme"
+      type: "rosewash:set-host-policy", tabId: 1, host: "x.com", policy, feature: "theme"
     });
     assert.equal(response.ok, true);
     assert.equal(response.settings.customFontsEnabled, true);

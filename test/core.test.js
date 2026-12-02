@@ -59,6 +59,13 @@ test("local file URLs share a site rule without storing file paths", async () =>
   assert.equal(core.hostFromUrl("http://localhost:8000/page.html"), "localhost");
 });
 
+test("absolute DNS names share site settings with ordinary hostnames", async () => {
+  const core = await loadCore();
+  assert.equal(core.hostFromUrl("https://www.example.com./"), "www.example.com");
+  assert.equal(core.isHostEnabled("www.example.com.", { disabledHosts: ["example.com"] }), false);
+  assert.equal(core.isHostEnabled("www.example.com", { disabledHosts: ["example.com."] }), false);
+});
+
 test("local file site toggles restore page styles and persist across files", async () => {
   const core = await loadCore();
   const { document, window, byId } = createMockDom({ tree: [{ id: "paper", backgroundColor: "#ffffff" }] });
@@ -265,7 +272,7 @@ test("treats nearby fills as one paper and ignores unpainted borders", async () 
   assert.equal(byId.get("card").style.getPropertyValue("background-color"), dawn.surface);
   // An ordinary colored chip uses the theme's fill transform.
   assert.equal(byId.get("chip").style.getPropertyValue("background-color"), core.chromaticSurfaceFor(brown, dawn, false));
-  assert.equal(byId.get("seam").style.getPropertyValue("border-top-color"), "");
+  assert.equal(byId.get("seam").style.getPropertyValue("border-top-color"), dawn.base);
   assert.equal(byId.get("rule").style.getPropertyValue("border-left-color"), dawn.muted);
 });
 
@@ -295,6 +302,23 @@ test("background-colored spacing borders follow the nearest paper across themes 
     engine.clear();
     assert.equal(byId.get("composer").style.getPropertyValue("border-bottom-color"), "");
   }
+});
+
+test("painted borders matching an opaque fill stay invisible across palettes", async () => {
+  const core = await loadCore();
+  const { document, window, byId } = createMockDom({ tree: [{
+    id: "card", backgroundColor: "#ffffff", borderTopColor: "#ffffff", borderTopWidth: "2px", borderTopStyle: "solid"
+  }] });
+  const style = byId.get("card").style;
+  style.setProperty("border-top-color", "#ffffff", "important");
+  const engine = core.createEngine({ document, window });
+  for (const appearance of ["dark", "light"]) {
+    engine.apply({ appearance });
+    assert.equal(style.getPropertyValue("border-top-color"), style.getPropertyValue("background-color"));
+  }
+  engine.clear();
+  assert.equal(style.getPropertyValue("border-top-color"), "#ffffff");
+  assert.equal(style.getPropertyPriority("border-top-color"), "important");
 });
 
 test("detects generated CSS gradients without treating image urls as safe backgrounds", async () => {
@@ -868,7 +892,8 @@ test("accent backgrounds pair neutral labels and map painted semantic borders", 
         assert.equal(byId.get(`border-${index}`).style.getPropertyValue("border-left-color"), core.chromaticTextFor(core.parseColor(color), palette, core.parseColor(palette.base)));
       }
       assert.equal(byId.get("hidden").style.getPropertyValue("border-left-color"), "");
-      assert.equal(byId.get("seam").style.getPropertyValue("border-left-color"), "");
+      assert.equal(byId.get("seam").style.getPropertyValue("border-left-color"),
+        byId.get("seam").style.getPropertyValue("background-color"));
     }
   }
   engine.clear();
@@ -1017,6 +1042,7 @@ function createMockDom(nodes) {
         }
       },
       parentElement: parent,
+      getRootNode() { return node.parentElement?.getRootNode() || node.parentNode || document; },
       children,
       style,
       _computed: computed,
@@ -1162,6 +1188,14 @@ function createMockDom(nodes) {
     documentElement: html,
     body,
     location: { href: nodes.href || "https://example.com/" },
+    createNodeIterator(root) {
+      function* visit(node) {
+        if (node.nodeType === 1) yield node;
+        for (const child of node.children) yield* visit(child);
+      }
+      const cursor = visit(root);
+      return { nextNode: () => cursor.next().value || null };
+    },
     // Scratch canvas for backdrop sampling; drawImage copies the source fill.
     createElement(tag) {
       if (tag !== "canvas") return {};
@@ -1276,6 +1310,10 @@ function createMockDom(nodes) {
       const callbacks = [...frames.values()];
       frames.clear();
       for (const fn of callbacks) fn();
+    },
+    flushAllFrames() {
+      for (let index = 0; frames.size && index < 200; index += 1) window.flushFrames();
+      assert.equal(frames.size, 0, "scan queue drained");
     }
   };
 
@@ -1819,6 +1857,63 @@ test("a new engine clears stale overrides while keeping late media styles", asyn
   assert.equal(avatar.style.getPropertyValue("color"), "");
 });
 
+test("replacing an engine preserves original root tokens and later page writes", async () => {
+  const core = await loadCore();
+  for (const nextSettings of [{ enabled: false }, { appearance: "light" }]) {
+    const dom = createMockDom({ rootCssVars: { "--background": "#ffffff", "--bg-secondary": "#eeeeee" } });
+    const root = dom.document.documentElement;
+    root.style.setProperty("--background", "#ffffff", "important");
+    const first = core.createEngine(dom);
+    first.apply({ appearance: "dark" });
+    first.disconnect();
+    root.style.setProperty("--bg-secondary", "#112233");
+    const next = core.createEngine(dom);
+    next.apply(nextSettings);
+    next.clear();
+    assert.equal(root.style.getPropertyValue("--background"), "#ffffff");
+    assert.equal(root.style.getPropertyPriority("--background"), "important");
+    assert.equal(root.style.getPropertyValue("--bg-secondary"), "#112233");
+    assert.equal(root.style.getPropertyPriority("--bg-secondary"), "");
+    assert.equal(root.style.getPropertyValue("--composer-surface-primary"), "");
+    assert.equal(root.hasAttribute("data-rosewash-variable-overrides"), false);
+  }
+});
+
+test("a paused engine avoids repeated document traversal on settings updates", async () => {
+  const core = await loadCore();
+  const dom = createMockDom({ tree: [{ tag: "p" }] });
+  const engine = core.createEngine(dom);
+  engine.apply({ appearance: "dark" });
+  engine.apply({ enabled: false });
+  dom.document.createNodeIterator = dom.document.querySelector = dom.document.querySelectorAll =
+    () => assert.fail("paused settings must not scan the document");
+  engine.apply({ enabled: false, appearance: "light" });
+  assert.equal(engine.stats().tinted, 0);
+});
+
+test("a replacement engine tolerates incomplete recovery records", async () => {
+  const core = await loadCore();
+  for (const invalid of ['{"--background":', "null", "[]", '{"color":null}']) {
+    const dom = createMockDom({ rootCssVars: { "--background": "#ffffff" }, tree: [{ id: "card" }] });
+    const root = dom.document.documentElement;
+    const card = dom.byId.get("card");
+    const first = core.createEngine(dom);
+    first.apply({ appearance: "dark" });
+    first.disconnect();
+    root.setAttribute("data-rosewash-variable-overrides", invalid);
+    card.setAttribute("data-rosewash-style-overrides", invalid);
+    root.style.setProperty("--background", "#112233");
+    card.style.setProperty("color", "#abcdef");
+    const next = core.createEngine(dom);
+    assert.equal(next.apply({ enabled: false }).enabled, false);
+    assert.equal(root.hasAttribute("data-rosewash-variable-overrides"), false);
+    assert.equal(card.hasAttribute("data-rosewash-style-overrides"), false);
+    assert.equal(root.style.getPropertyValue("--background"), "#112233");
+    assert.equal(card.style.getPropertyValue("color"), "#abcdef");
+    assert.equal(next.apply({ appearance: "light" }).theme, "rose-pine-light");
+  }
+});
+
 test("late stylesheets and class changes repair existing gradient text without a page reload", async () => {
   const core = await loadCore();
   const { document, window, byId } = createMockDom({ tree: [
@@ -1919,6 +2014,68 @@ test("picker rules restore ignored elements with their contents and leave them u
   assert.equal(byId.get("broken").hasAttribute("data-rosewash-ignored"), false);
 });
 
+test("already-tinted subtrees restore when moved into an excluded container", async () => {
+  const core = await loadCore();
+  const dom = createMockDom({ tree: [
+    { id: "card", backgroundColor: "#ffffff", children: [{ id: "label" }] },
+    { id: "excluded", attrs: { "data-excluded": "" } }
+  ] });
+  const engine = core.createEngine(dom);
+  engine.apply({ appearance: "dark", ignoredElements: { "example.com": ["[data-excluded]"] } });
+  const card = dom.byId.get("card");
+  const label = dom.byId.get("label");
+  const excluded = dom.byId.get("excluded");
+  const move = (destination) => {
+    const source = card.parentElement;
+    source.children.splice(source.children.indexOf(card), 1);
+    destination.children.push(card);
+    card.parentElement = destination;
+    dom.window.deliverMutations([
+      { type: "childList", target: source, removedNodes: [card], addedNodes: [] },
+      { type: "childList", target: destination, removedNodes: [], addedNodes: [card] }
+    ]);
+    dom.window.flushAllFrames();
+  };
+  assert.ok(card.hasAttribute("data-rosewash-tinted"));
+  assert.ok(label.hasAttribute("data-rosewash-tinted"));
+  move(excluded);
+  assert.equal(card.style.getPropertyValue("background-color"), "");
+  assert.equal(label.style.getPropertyValue("color"), "");
+  move(dom.document.body);
+  assert.ok(card.hasAttribute("data-rosewash-tinted"));
+  assert.ok(label.hasAttribute("data-rosewash-tinted"));
+});
+
+test("scoped picker rules distinguish the document, nested shadow roots, and sibling hosts", async () => {
+  const core = await loadCore();
+  const target = { id: "target", attrs: { target: "" } };
+  const { document, window, byId } = createMockDom({ tree: [
+    target, { id: "first", attrs: { selected: "" } }, { id: "second" }
+  ] });
+  window.top = window;
+  function attach(host, spec) {
+    const child = createMockDom({ tree: [spec] }).byId.get(spec.id);
+    const shadow = { host, children: [child], addEventListener() {}, removeEventListener() {},
+      querySelectorAll: (s) => s === "*" || child.matches(s) ? [child] : [] };
+    Object.assign(child, { parentElement: null, parentNode: shadow });
+    host.shadowRoot = shadow;
+    return child;
+  }
+  const attachNested = (host) => attach(attach(host, { id: "nested", attrs: { nested: "" } }), target);
+  const elements = [byId.get("target"), attachNested(byId.get("first")), attachNested(byId.get("second"))];
+  const engine = core.createEngine({ document, window });
+  function check(rule, expected) {
+    engine.apply({ ignoredElements: { "example.com": [rule] } });
+    assert.deepEqual(elements.map((element) => element.hasAttribute("data-rosewash-ignored")), expected);
+    assert.deepEqual(elements.map((element) => !element.hasAttribute("data-rosewash-tinted")), expected);
+  }
+  check("pick: [selected] >>> [nested] >>> [target]", [false, true, false]);
+  check("pick: [target]", [true, false, false]);
+  check("[target]", [true, true, true]); // Existing rules retain their original scope.
+  window.top = {}; // A picker in the top document cannot select a node in another frame.
+  check("pick: [target]", [false, false, false]);
+});
+
 test("image dimming applies only to dark tinted palettes", async () => {
   const core = await loadCore();
   const { document, window } = createMockDom({});
@@ -1985,20 +2142,23 @@ test("large scans continue across frames and keep previous tints until each slic
   let now = 0;
   window.performance = { now: () => (now += 10) };
   const engine = core.createEngine({ document, window });
+  const last = byId.get("card-2049");
+  const lastClosest = last.closest;
+  let visitedLast = false;
+  last.closest = (selector) => { visitedLast = true; return lastClosest(selector); };
   const fill = (id) => byId.get(id).style.getPropertyValue("background-color");
   engine.apply({ appearance: "light" });
   assert.ok(fill("card-0"));
   assert.equal(fill("card-2049"), "");
-  window.flushFrames();
-  window.flushFrames();
+  assert.equal(visitedLast, false, "enumeration and eligibility checks also yield");
+  window.flushAllFrames();
   const tinted = fill("card-2049");
   assert.ok(tinted);
 
   engine.refresh();
   window.flushFrames();
   assert.equal(fill("card-2049"), tinted);
-  window.flushFrames();
-  window.flushFrames();
+  window.flushAllFrames();
   assert.equal(fill("card-2049"), tinted);
   assert.equal(byId.get("card-2049").getAttribute("data-rosewash-tinted"), "rose-pine-light");
 });
@@ -2010,7 +2170,9 @@ test("protected formula nodes do not delay text behind them in the scan queue", 
     { id: "text-after-formula", tag: "p" }
   ] });
   let now = 0;
-  window.performance = { now: () => (now += 10) };
+  const readStyle = window.getComputedStyle;
+  window.getComputedStyle = (element) => { now += 0.5; return readStyle(element); };
+  window.performance = { now: () => now };
   const engine = core.createEngine({ document, window });
   engine.apply({ customFontsEnabled: true, fontEnglish: "Georgia" });
   assert.ok(byId.get("text-after-formula").style.getPropertyValue("font-family").includes("RosewashEnglish"));
@@ -2051,6 +2213,7 @@ test("open shadow roots are tinted, observed, counted, and restored", async () =
   const host = byId.get("host");
   const shadow = {
     host,
+    children: [inner],
     querySelectorAll: (selector) => selector === "*" ? [inner] : [inner].filter((node) => node.matches(selector)),
     addEventListener() {},
     removeEventListener() {}
@@ -3046,7 +3209,7 @@ test("accent text uses its final nearest surface through theme changes, refresh,
   }
 });
 
-test("inherited accent text is identical within a batch and across the 1000 element boundary", async () => {
+test("inherited accent text is identical within a batch and across a scan slice boundary", async () => {
   const core = await loadCore();
   const makeEngine = (padding) => {
     const dom = createMockDom({ tree: [
@@ -3066,8 +3229,8 @@ test("inherited accent text is identical within a batch and across the 1000 elem
     return { ...dom, engine: core.createEngine(dom) };
   };
   const sameBatch = makeEngine(0);
-  // html + body + 997 siblings put the parent last in the first batch.
-  const splitBatch = makeEngine(997);
+  // html + body + 125 siblings put the parent last in the first batch.
+  const splitBatch = makeEngine(125);
   const finishFrames = (dom) => { for (let index = 0; index < 3; index += 1) dom.window.flushFrames(); };
   const assertSameColors = (stage) => {
     for (const id of ["parent", "child", "grandchild", "highlight", "highlight-child"]) {

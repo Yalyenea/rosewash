@@ -10,6 +10,7 @@ async function replyRuntime({ path = "/", rows = [], autoExpand = false } = {}) 
   let timerId = 0;
   let onNewPosts;
   let onSettings;
+  let replyAttributes;
   const context = {
     document: {
       documentElement: {
@@ -28,8 +29,12 @@ async function replyRuntime({ path = "/", rows = [], autoExpand = false } = {}) 
     MutationObserver: class {
       constructor(callback) { this.callback = callback; }
       observe(_target, options) {
-        if (options.attributeFilter) onSettings = this.callback;
-        else onNewPosts = this.callback;
+        if (options.childList) {
+          onNewPosts = this.callback;
+          replyAttributes = new Set(options.attributeFilter);
+        } else {
+          onSettings = this.callback;
+        }
       }
       disconnect() { onNewPosts = undefined; }
     },
@@ -41,13 +46,19 @@ async function replyRuntime({ path = "/", rows = [], autoExpand = false } = {}) 
   };
 
   vm.runInNewContext(await readFile(new URL("../src/sites/x.js", import.meta.url), "utf8"), context);
+  function deliver(record) {
+    onNewPosts?.([record]);
+    for (const [id, callback] of timers) {
+      timers.delete(id);
+      callback();
+    }
+  }
   return {
     addPost(post) {
-      onNewPosts?.([{ addedNodes: [post] }]);
-      for (const [id, callback] of timers) {
-        timers.delete(id);
-        callback();
-      }
+      deliver({ type: "childList", addedNodes: [post] });
+    },
+    changePostAttribute(target, name) {
+      if (replyAttributes.has(name)) deliver({ type: "attributes", target });
     },
     navigate(path) {
       location.pathname = path;
@@ -62,11 +73,16 @@ async function replyRuntime({ path = "/", rows = [], autoExpand = false } = {}) 
 
 function truncatedPost(id, detail = false) {
   const pathname = "/reader/status/" + id;
+  const replyLink = {
+    pathname,
+    matches: (selector) => selector.includes("[role='link'][data-href]"),
+    getAttribute() { return this.pathname; }
+  };
   const post = {
     nodeType: 1,
     matches: (selector) => selector.startsWith("article, "),
     closest: (selector) => selector === "li" ? row : null,
-    parentElement: { getAttribute: () => pathname },
+    parentElement: replyLink,
     querySelectorAll(selector) {
       assert.equal(selector, ".text-body.whitespace-pre-wrap > button[type='button'][lang][class~='text-[length:inherit]']");
       return buttons;
@@ -74,6 +90,7 @@ function truncatedPost(id, detail = false) {
   };
   const link = {
     pathname,
+    matches: (selector) => selector.includes("a[aria-current='page'][href]"),
     closest: (selector) => selector === "article" ? post : null
   };
   const articles = detail ? [] : [post];
@@ -148,6 +165,25 @@ test("waits for the detail post to mount and follows in-page navigation", async 
   assert.equal(homePost.button.clicks, 0);
   runtime.navigate("/reader/status/20/photo/1");
   assert.equal(homePost.button.clicks, 0);
+});
+
+test("expands replies when X updates an existing current-post link or recycles a row in place", async () => {
+  const detail = truncatedPost("20", true);
+  const reply = truncatedPost("30");
+  detail.row.currentLinks.length = 0;
+  const runtime = await replyRuntime({ path: "/home", rows: [detail.row, reply.row], autoExpand: true });
+  runtime.navigate("/reader/status/20");
+  assert.equal(reply.button.clicks, 0);
+
+  detail.row.currentLinks.push(detail.link);
+  runtime.changePostAttribute(detail.link, "aria-current");
+  assert.equal(reply.button.clicks, 1);
+
+  const replyLink = reply.post.parentElement;
+  replyLink.pathname = "/reader/status/40";
+  runtime.changePostAttribute(replyLink, "data-href");
+  runtime.changePostAttribute(replyLink, "data-href");
+  assert.equal(reply.button.clicks, 2);
 });
 
 test("auto-expand uses its own setting without a layout or viewport requirement", async () => {

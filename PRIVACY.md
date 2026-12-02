@@ -24,6 +24,8 @@ Rosewash contains no advertising, analytics, telemetry, or remote executable cod
 
 ## Your controls
 
+In private windows Rosewash applies your existing preferences. Site and font rules are read-only there, and the element picker is disabled. Global appearance preferences can still be changed.
+
 You can disable Rosewash globally, exclude individual websites, turn off custom fonts or image dimming, and edit saved preferences from its settings. You can remove website rules and ignored-element selectors in the Sites tab, or choose Page default for a font category. Changes save automatically. You can manage synchronization and local font permissions in your browser. Uninstalling Rosewash removes the extension from that browser; management of any synchronized copy is controlled by the browser's sync service.
 
 ## Contact

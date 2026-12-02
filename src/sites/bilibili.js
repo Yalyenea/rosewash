@@ -3,6 +3,7 @@
 
   const LAYOUT_ATTRIBUTE = "data-rosewash-bilibili-layout";
   const LAYOUT_EVENT = "rosewash:bilibili-layout-change";
+  const COMMENT_PANEL_ATTRIBUTE = "data-rosewash-bilibili-comment-panel";
   const PAGE_ATTRIBUTES = {
     dynamic: "data-rosewash-bilibili-dynamic",
     home: "data-rosewash-bilibili-home",
@@ -47,18 +48,22 @@
     return "";
   }
 
+  function clearCommentPanel() {
+    syncCommentScroll(null);
+    const root = document.documentElement;
+    root.removeAttribute(COMMENT_PANEL_ATTRIBUTE);
+    for (const property of Object.values(VIDEO_PROPERTIES)) root.style.removeProperty(property);
+  }
+
   function syncVideoComments(active) {
     if (!active) {
-      syncCommentScroll(null);
+      clearCommentPanel();
       syncCommentHeader();
       syncEpisodeToggle(null);
       videoObserver.disconnect();
       videoResizeObserver.disconnect();
       videoObserving = false;
       videoElements = [];
-      for (const property of Object.values(VIDEO_PROPERTIES)) {
-        document.documentElement.style.removeProperty(property);
-      }
       return;
     }
 
@@ -71,10 +76,8 @@
     }
 
     const comment = document.querySelector("#commentapp");
-    syncCommentScroll(comment);
     const comments = comment?.querySelector("bili-comments");
     const header = comments?.shadowRoot?.querySelector("bili-comments-header-renderer");
-    syncCommentHeader(comments?.shadowRoot, header?.shadowRoot);
     const leftColumn = document.querySelector(".left-container");
     const rightContent = document.querySelector(".right-container-inner");
     // Bilibili hydrates its server-rendered playlist before mounting comments.
@@ -90,25 +93,39 @@
         if (element) videoResizeObserver.observe(element);
       }
     }
-    if (!comment || !leftColumn || !rightContent) return;
+    const panelActive = syncCommentPanel(comment, leftColumn, rightContent);
+    syncCommentHeader(comments?.shadowRoot, panelActive ? header?.shadowRoot : undefined);
+  }
+
+  function syncCommentPanel(comment, leftColumn, rightContent) {
+    if (!comment || !leftColumn || !rightContent) {
+      clearCommentPanel();
+      return false;
+    }
 
     // Moving <bili-comments> (even through an ancestor) runs its unload/init
     // callbacks. Keep the native DOM intact and position its box beside the player.
-    const rightContentRect = rightContent.getBoundingClientRect();
-    const top = Math.max(16, rightContentRect.bottom + 18);
-    const values = {
-      x: rightContentRect.left,
-      top,
-      width: rightContentRect.width,
-      height: Math.max(0, window.innerHeight - top - 16)
-    };
-    for (const [key, value] of Object.entries(values)) {
+    const { left: x, bottom, width } = rightContent.getBoundingClientRect();
+    const top = Math.max(16, bottom + 18);
+    const height = window.innerHeight - top - 16;
+    if (width <= 0 || height <= 0 || x < 0 || x + width > window.innerWidth) {
+      clearCommentPanel();
+      return false;
+    }
+
+    const root = document.documentElement;
+    for (const [key, value] of Object.entries({ x, top, width, height })) {
       const property = VIDEO_PROPERTIES[key];
       const next = `${value}px`;
-      if (document.documentElement.style.getPropertyValue(property) !== next) {
-        document.documentElement.style.setProperty(property, next);
+      if (root.style.getPropertyValue(property) !== next) {
+        root.style.setProperty(property, next);
       }
     }
+    // During route changes and in narrow viewports, comments stay in normal
+    // flow until the entire panel fits next to the player.
+    root.toggleAttribute(COMMENT_PANEL_ATTRIBUTE, true);
+    syncCommentScroll(comment);
+    return true;
   }
 
   function syncCommentHeader(shadow, header) {

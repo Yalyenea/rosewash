@@ -35,22 +35,37 @@ jobs:
       - name: Checkout release tag
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          ref: ${{ format('refs/tags/{0}', env.TAG_NAME) }}
 
       - name: Select store uploads
         id: stores
         env:
           EVENT_NAME: ${{ github.event_name }}
+          EVENT_SHA: ${{ github.sha }}
           STORE_INPUT: ${{ inputs.store }}
         run: |
+          tag_ref="refs/tags/$TAG_NAME"
+          tagged_commit=$(git rev-parse --verify "${tag_ref}^{commit}")
+          if [[ "$tagged_commit" != "$(git rev-parse HEAD)" ]]; then
+            echo "Checkout does not match release tag $TAG_NAME" >&2
+            exit 1
+          fi
+
           store="$STORE_INPUT"
           if [[ "$EVENT_NAME" == "push" ]]; then
-            git show-ref --verify "refs/tags/$TAG_NAME" >/dev/null
-            annotation=$(git for-each-ref --format='%(contents)' "refs/tags/$TAG_NAME")
+            event_commit=$(git rev-parse --verify "${EVENT_SHA}^{commit}")
+            if [[ "$tagged_commit" != "$event_commit" ]]; then
+              echo "Release tag $TAG_NAME moved after the push" >&2
+              exit 1
+            fi
+
             store=all
-            # An exact annotation line opts this tag out of all store uploads.
-            if grep -Fxq -- '[skip stores]' <<< "$annotation"; then
-              store=none
+            # On lightweight tags, %(contents) would read the commit message.
+            if [[ "$(git cat-file -t "$tag_ref")" == "tag" ]]; then
+              annotation=$(git for-each-ref --format='%(contents)' "$tag_ref")
+              if grep -Fxq -- '[skip stores]' <<< "$annotation"; then
+                store=none
+              fi
             fi
           fi
           case "$store" in

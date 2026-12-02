@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Keep site rules and element picks read-only in private windows. Concurrent
+  settings edits preserve rules added elsewhere and Firefox keeps spaces in
+  font names while typing. Refresh can recover from a temporary storage error.
+- Scope new element picks to the selected document or shadow tree. Restore
+  page colors when elements move into an ignored area or the engine reloads.
+- Spread DOM traversal across frames on long pages and keep borders that
+  originally matched their background visually seamless in dark themes.
+- Restore reused banners, keep Bilibili comments in view when the side panel
+  lacks space, and expand X replies when existing links change in place.
+- Show measured contrast and keyboard-accessible screenshots on the bilingual
+  website. Edge upload recovery now checks progress without submitting a draft.
+
 - Match Gemini’s bottom composer area to the chat background while preserving
   the input card’s distinct surface.
 - Match Aligned Math’s composer fade to the chat background so scrolling

@@ -195,20 +195,27 @@
   }
 
   async function loadSettings() {
+    if (disposed) return false;
     if (!hasExtensionContext()) {
       dispose();
-      return;
+      return false;
     }
 
     const read = ++settingsRead;
     try {
       const next = await readStorageSettings();
-      if (disposed || read !== settingsRead) return;
+      if (disposed || read !== settingsRead) return false;
       settingsCache = next;
       settingsLoaded = true;
       applyCachedSettings();
-    } catch {
-      if (!disposed && read === settingsRead) dispose();
+      return true;
+    } catch (error) {
+      if (!disposed && read === settingsRead) {
+        // A live page can recover on the next storage change or manual refresh.
+        if (hasExtensionContext()) console.error("Could not apply Rosewash settings:", error);
+        else dispose();
+      }
+      return false;
     }
   }
 
@@ -227,13 +234,19 @@
   }
 
   function handleMessage(message, _sender, sendResponse) {
-    if (!message || message.type !== "rosewash:settings-updated") {
+    const refresh = message?.type === "rosewash:reapply";
+    if (!refresh && message?.type !== "rosewash:settings-updated") {
       return false;
     }
 
     // Notifications carry no snapshot: a delayed sender must not restore old settings.
-    loadSettings().then(() => sendResponse({ ok: !disposed, stats: engine.stats() }));
-    return true;
+    // Refresh reaches every frame; only the top frame acknowledges the user action.
+    const reply = !refresh || window === window.top;
+    loadSettings().then((ok) => {
+      if (ok && refresh) engine.refresh();
+      if (reply) sendResponse(ok ? { ok, stats: engine.stats() } : { ok });
+    });
+    return reply;
   }
 
   function handleVisibilityChange() {

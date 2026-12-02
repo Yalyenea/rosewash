@@ -8,6 +8,8 @@
   const IGNORED_ATTRIBUTE = "data-rosewash-ignored";
   const PLAYER_ATTRIBUTE = "data-rosewash-player";
   const STYLE_OVERRIDES_ATTRIBUTE = "data-rosewash-style-overrides";
+  const CSS_VAR_OVERRIDES_ATTRIBUTE = "data-rosewash-variable-overrides";
+  const SCANNING_ATTRIBUTE = "data-rosewash-scanning";
   const HAD_STYLE_ATTRIBUTE = "data-rosewash-had-style";
   const ORIGINAL_STYLE_ATTRIBUTE = "data-rosewash-original-style";
 
@@ -254,6 +256,8 @@
   const ARXIV_COLUMN_WIDTHS = Object.freeze([640, 720, 840, 960]);
   const IMAGE_BRIGHTNESS_LEVELS = Object.freeze([70, 80, 90]);
   const MAX_IGNORED_SELECTOR_LENGTH = 300;
+  const PICKER_PREFIX = "pick: ";
+  const SHADOW_BOUNDARY = " >>> ";
 
   const DEFAULT_SETTINGS = Object.freeze({
     enabled: true,
@@ -297,7 +301,10 @@
     moon: "dark"
   });
   // Scan slices: elements read per batch and time spent per frame.
-  const SCAN_BATCH_SIZE = 1000;
+  // The first paint needs a smaller read/write batch. Larger follow-up
+  // batches avoid repeatedly recalculating styles while covering a long page.
+  const INITIAL_SCAN_BATCH_SIZE = 128;
+  const SCAN_BATCH_SIZE = 512;
   const SCAN_BUDGET_MS = 8;
   const OBSERVER_OPTIONS = Object.freeze({
     childList: true, subtree: true, characterData: true,
@@ -832,7 +839,7 @@
     return String(host || "")
       .trim()
       .toLowerCase()
-      .replace(/^\.+/, "");
+      .replace(/^\.+|\.$/g, "");
   }
 
   function hostFromUrl(value) {
@@ -1088,8 +1095,14 @@
   }
 
   function normalizeSelector(value) {
-    const selector = String(value || "").trim();
+    const selector = typeof value === "string" ? value.trim() : "";
     return selector.length <= MAX_IGNORED_SELECTOR_LENGTH ? selector : "";
+  }
+
+  function validatePickerRule(rule) {
+    if (typeof rule !== "string" || !rule.trim()) throw new TypeError("Choose an element first");
+    if (!normalizeSelector(rule)) throw new RangeError(`Selection exceeds ${MAX_IGNORED_SELECTOR_LENGTH} characters. Choose a parent element.`);
+    return rule.trim();
   }
 
   function isPlainObject(value) {
@@ -1111,7 +1124,9 @@
   }
 
   function normalizeIgnoredEntries(entries) {
-    const result = {};
+    // Single-label hosts can have names like "constructor" or "__proto__".
+    const result = Object.create(null);
+    entries.sort(([a], [b]) => normalizeHost(a).localeCompare(normalizeHost(b)));
     for (const [rawHost, selectors] of entries) {
       const host = normalizeHost(rawHost);
       if (!host || !Array.isArray(selectors)) continue;
@@ -1119,7 +1134,7 @@
       result[host] = Array.from(new Set([...(result[host] || []), ...list])).sort();
       if (!result[host].length) delete result[host];
     }
-    return Object.fromEntries(Object.entries(result).sort(([a], [b]) => a.localeCompare(b)));
+    return result;
   }
 
   function ignoredSelectorsForHost(host, settings) {
@@ -1129,7 +1144,7 @@
   function addIgnoredSelector(host, selector, settings) {
     const next = plainSettings(settings);
     const key = normalizeHost(host);
-    next.ignoredElements[key] = [...(next.ignoredElements[key] || []), selector];
+    next.ignoredElements[key] = [...(next.ignoredElements[key] || []), validatePickerRule(selector)];
     return plainSettings(next);
   }
 
@@ -1270,9 +1285,7 @@
       enabledHosts: normalized.enabledHosts.slice(),
       fontDisabledHosts: normalized.fontDisabledHosts.slice(),
       fontEnabledHosts: normalized.fontEnabledHosts.slice(),
-      ignoredElements: Object.fromEntries(
-        Object.entries(normalized.ignoredElements).map(([host, selectors]) => [host, selectors.slice()])
-      )
+      ignoredElements: normalized.ignoredElements
     };
   }
 
@@ -1533,19 +1546,43 @@
     const parts = [];
     for (let current = element; current && current.tagName !== "HTML"; current = current.parentElement) {
       if (current.id && SELECTOR_TOKEN.test(current.id) && !/\d{3,}/.test(current.id)) {
-        parts.unshift(`#${current.id}`);
-        if (countMatches(parts.join(" > ")) === 1) return parts.join(" > ");
-        continue;
+        const byId = [`#${current.id}`, ...parts].join(" > ");
+        if (countMatches(byId) === 1) return byId;
       }
-      let part = [current.tagName.toLowerCase(), ...stableClasses(current).map((name) => `.${name}`)].join("");
-      const siblings = current.parentElement
-        ? Array.from(current.parentElement.children).filter((node) => node.tagName === current.tagName)
-        : [];
+      const name = current.localName || current.tagName.toLowerCase();
+      const tag = SELECTOR_TOKEN.test(name) ? name : CSS.escape(name);
+      let part = [tag, ...stableClasses(current).map((token) => `.${token}`)].join("");
+      // The direct children of a shadow root are siblings too.
+      const parent = current.parentElement || current.parentNode;
+      const siblings = Array.from(parent?.children || []).filter((node) => node.tagName === current.tagName);
       if (siblings.length > 1) part += `:nth-of-type(${siblings.indexOf(current) + 1})`;
       parts.unshift(part);
       if (countMatches(parts.join(" > ")) === 1) return parts.join(" > ");
+      if (current.parentNode?.host) {
+        // A nested copy can share the path; only a shadow-root child lacks an element ancestor.
+        parts[0] += ":not(* *)";
+        if (countMatches(parts.join(" > ")) === 1) return parts.join(" > ");
+      }
     }
-    return parts.join(" > ");
+    return "";
+  }
+
+  function pickerRuleForElement(element) {
+    const path = [];
+    let current = element;
+    while (current) {
+      const root = current.getRootNode();
+      const inDocument = root === current.ownerDocument;
+      if (!inDocument && (root.nodeType !== 11 || !root.host)) throw new Error("Element is no longer on the page");
+      const part = selectorForElement(current, (selector) => {
+        const matches = root.querySelectorAll(selector);
+        return matches.length === 1 && matches[0] === current ? 1 : 0;
+      });
+      if (!part) throw new Error("Could not identify this element. Choose a parent element.");
+      path.unshift(part);
+      current = inDocument ? null : root.host;
+    }
+    return validatePickerRule(PICKER_PREFIX + path.join(SHADOW_BOUNDARY));
   }
 
   // Dimming needs a tinted dark palette; plain Dark leaves pages as they are.
@@ -1588,11 +1625,13 @@
     let pendingSheets = new Set();
     // Open shadow roots found while scanning; observed with the document.
     let shadowRoots = new Set();
-    // Elements awaiting a scan slice, each with whether to restore it first.
+    // Each job owns a live traversal cursor so discovery shares the frame budget.
     let scanQueue = [];
     let scanIndex = 0;
+    let initialized = false;
     // Site rules from the element picker: matched elements and their contents stay untouched.
-    let ignoredSelector = "";
+    let ignoredRulesKey = "[]";
+    let ignoredMatchers = [];
     let playerRoots = new Set();
     let playerLayoutTargets = new Set();
     let playerResizeObserver;
@@ -1688,22 +1727,43 @@
       return element.parentElement || element.parentNode?.host || null;
     }
 
-    function restoreStyleOverrides(element, styles) {
-      for (const [property, item] of Object.entries(styles)) {
-        // A later page write owns the declaration now; leave it in place.
-        if (matchesOverride(element, property, item)) {
-          if (item.value) {
-            element.style.setProperty(property, item.value, item.priority);
-          } else {
-            element.style.removeProperty(property);
-          }
+    function restoreStyleOverride(element, property, item) {
+      // A later page write owns the declaration now; leave it in place.
+      if (!matchesOverride(element, property, item)) return;
+      if (item.value) element.style.setProperty(property, item.value, item.priority);
+      else element.style.removeProperty(property);
+    }
+
+    function restoreSavedOverrides(element, attribute) {
+      let saved;
+      try {
+        saved = JSON.parse(element.getAttribute(attribute));
+      } catch {
+        // A page may edit or truncate the mirrored record. Its declarations
+        // then have no verifiable original to restore.
+        return;
+      }
+      if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
+      for (const [property, record] of Object.entries(saved)) {
+        if (record && ["value", "priority", "appliedValue", "appliedPriority"]
+          .every((key) => typeof record[key] === "string")) {
+          restoreStyleOverride(element, property, record);
         }
       }
     }
 
     function restoreElement(element) {
       const styles = originalStyles.get(element);
-      if (styles) restoreStyleOverrides(element, styles);
+      if (styles) {
+        for (const [property, item] of Object.entries(styles)) restoreStyleOverride(element, property, item);
+      } else if (element.hasAttribute(STYLE_OVERRIDES_ATTRIBUTE)) {
+        restoreSavedOverrides(element, STYLE_OVERRIDES_ATTRIBUTE);
+      } else if (element.getAttribute(HAD_STYLE_ATTRIBUTE) === "true") {
+        // Clean up snapshots left by versions that stored the whole style.
+        element.setAttribute("style", element.getAttribute(ORIGINAL_STYLE_ATTRIBUTE) || "");
+      } else if (element.getAttribute(HAD_STYLE_ATTRIBUTE) === "false") {
+        element.removeAttribute("style");
+      }
       originalStyles.delete(element);
       dirtyElements.delete(element);
       element.removeAttribute(TINT_ATTRIBUTE);
@@ -1720,27 +1780,13 @@
     }
 
     function restoreStaleTintedElements() {
-      const selector = `[${TINT_ATTRIBUTE}]`;
-      discoverShadowRoots(document);
-      const staleElements = [
-        ...(document.documentElement.matches(selector) ? [document.documentElement] : []),
-        ...document.querySelectorAll(selector),
-        ...[...shadowRoots].flatMap((shadow) => [...shadow.querySelectorAll(selector)])
-      ];
-      for (const element of staleElements) {
-        if (element.hasAttribute(STYLE_OVERRIDES_ATTRIBUTE)) {
-          restoreStyleOverrides(element, JSON.parse(element.getAttribute(STYLE_OVERRIDES_ATTRIBUTE)));
-        } else if (element.getAttribute(HAD_STYLE_ATTRIBUTE) === "true") {
-          // Clean up snapshots left by versions that stored the whole style.
-          element.setAttribute("style", element.getAttribute(ORIGINAL_STYLE_ATTRIBUTE) || "");
-        } else if (element.getAttribute(HAD_STYLE_ATTRIBUTE) === "false") {
-          element.removeAttribute("style");
-        }
-        element.removeAttribute(TINT_ATTRIBUTE);
-        element.removeAttribute(STYLE_OVERRIDES_ATTRIBUTE);
-        element.removeAttribute(HAD_STYLE_ATTRIBUTE);
-        element.removeAttribute(ORIGINAL_STYLE_ATTRIBUTE);
+      const root = document.documentElement;
+      if (root.hasAttribute(CSS_VAR_OVERRIDES_ATTRIBUTE)) {
+        restoreSavedOverrides(root, CSS_VAR_OVERRIDES_ATTRIBUTE);
+        root.removeAttribute(CSS_VAR_OVERRIDES_ATTRIBUTE);
       }
+      discoverShadowRoots(document);
+      restoreTintedElements();
     }
 
     function tintBorders(element, snapshot, palette, fill) {
@@ -1758,6 +1804,8 @@
         const color = parseColor(value);
         // A stroke that matches the fill was an invisible seam.
         if (isOpaqueColor(fill) && colorsSharePaper(color, fill)) {
+          const surface = surfaceRecords.get(element);
+          if (surface) setStyle(element, property, surface.fill);
           continue;
         }
         // Wide, background-colored borders can supply layout spacing (the
@@ -2009,9 +2057,9 @@
     }
 
     function isProtectedElement(element) {
-      if (!ignoredSelector && !playerRoots.size) return false;
+      if (!ignoredMatchers.length && !playerRoots.size) return false;
       for (let current = element; current; current = composedParent(current)) {
-        if (playerRoots.has(current) || (ignoredSelector && current.matches(ignoredSelector))) return true;
+        if (playerRoots.has(current) || matchesIgnoredRoot(current)) return true;
       }
       return false;
     }
@@ -2085,15 +2133,42 @@
       playerLayoutTargets = targets;
     }
 
-    function queryableSelectors(selectors) {
-      return selectors.filter((selector) => {
+    function compileIgnoredRules(rules) {
+      const matchers = [];
+      const legacy = [];
+      for (const rule of rules) {
+        const scoped = rule.startsWith(PICKER_PREFIX);
+        if (scoped && window.top !== window) continue;
+        const path = scoped ? rule.slice(PICKER_PREFIX.length).split(SHADOW_BOUNDARY) : [rule];
         try {
-          document.documentElement.matches(selector);
-          return true;
+          for (const part of path) document.documentElement.matches(part);
         } catch {
-          return false;
+          continue;
         }
-      });
+        if (!scoped) {
+          legacy.push(rule);
+          continue;
+        }
+        // Each step must match in the exact tree identified by its host.
+        matchers.push((element) => {
+          for (let i = path.length - 1; i > 0; i--) {
+            if (!element.matches(path[i])) return false;
+            const root = element.getRootNode();
+            if (root === document || !root.host) return false;
+            element = root.host;
+          }
+          return element.matches(path[0]) && element.getRootNode() === document;
+        });
+      }
+      if (legacy.length) {
+        const selector = legacy.join(", ");
+        matchers.push((element) => element.matches(selector));
+      }
+      return matchers;
+    }
+
+    function matchesIgnoredRoot(element) {
+      return ignoredMatchers.some((matches) => matches(element));
     }
 
     function coversViewport(element) {
@@ -2194,13 +2269,21 @@
       textRecords.delete(element);
     }
 
-    // Queue a subtree in document order so ancestors are painted before
-    // descendants. Restoring descendants is deferred to their own slice, so
-    // elements keep their previous tint instead of flashing page colors.
-    function enqueueSubtree(root, restoreDescendants) {
-      enqueueElement(root, false);
-      enqueueShadowContent(root, restoreDescendants);
-      enqueueDescendants(root, restoreDescendants);
+    // NodeIterator tracks removals between frames. A detached cursor must
+    // not cause the rest of its connected siblings to miss their first tint.
+    function* walkElements(root) {
+      const cursor = document.createNodeIterator(root, 1); // NodeFilter.SHOW_ELEMENT
+      for (let element = cursor.nextNode(); element; element = cursor.nextNode()) {
+        yield element;
+        if (element.shadowRoot) {
+          rememberShadowRoot(element.shadowRoot);
+          yield* walkElements(element.shadowRoot);
+        }
+      }
+    }
+
+    function enqueueSubtree(root, restore) {
+      scanQueue.push({ root, restore, cursor: walkElements(root), skipped: new WeakSet() });
     }
 
     function scanOptions(element) {
@@ -2214,43 +2297,37 @@
       };
     }
 
-    function enqueueElement(element, restore) {
-      if (ignoredSelector && !element.hasAttribute(IGNORED_ATTRIBUTE) && element.matches(ignoredSelector)) {
-        element.setAttribute(IGNORED_ATTRIBUTE, "");
-      }
-      const scan = scanOptions(element);
-      // Protected formula nodes must not split useful work into hundreds of
-      // tiny read/write batches. Keep old overrides queued until restored.
-      if (scan.tint || scan.font || (restore && element.hasAttribute(TINT_ATTRIBUTE))) {
-        scanQueue.push([element, restore]);
-      }
-      return scan;
-    }
-
-    function enqueueDescendants(root, restore) {
-      const skipped = new WeakSet();
+    function collectScanBatch(limit) {
+      const elements = [];
       const mathFont = activeFonts.some((face) => face.family === "RosewashMath");
-      const skipDescendants = (element, scan) => !scan.tint && !scan.font
-        && (!mathFont || element.closest(FONT_SKIP_SELECTOR) || element.closest("math"));
-      if (isElementNode(root) && skipDescendants(root, scanOptions(root))) skipped.add(root);
-      for (const element of root.querySelectorAll("*")) {
-        // A protected formula's children share its decision. Avoid walking
-        // their ancestors again for every nested span and MathML symbol.
-        if (skipped.has(element.parentElement)) {
-          skipped.add(element);
-          if (restore && element.hasAttribute(TINT_ATTRIBUTE)) scanQueue.push([element, true]);
-        } else {
-          const scan = enqueueElement(element, restore);
-          if (skipDescendants(element, scan)) skipped.add(element);
+      for (let visited = 0; visited < limit && scanIndex < scanQueue.length; visited += 1) {
+        const job = scanQueue[scanIndex];
+        const { done, value: element } = job.cursor.next();
+        if (done || job.root.isConnected === false) {
+          scanIndex += 1;
+          continue;
         }
-        enqueueShadowContent(element, restore);
+        if (element.isConnected === false) continue;
+        // Restore old declarations before checking the element's new location.
+        // The root itself was restored before its theme tokens were applied.
+        if (job.restore && element !== job.root) forgetElement(element);
+        const ignored = matchesIgnoredRoot(element);
+        if (ignored && !element.hasAttribute(IGNORED_ATTRIBUTE)) element.setAttribute(IGNORED_ATTRIBUTE, "");
+        else if (!ignored && element.hasAttribute(IGNORED_ATTRIBUTE)) element.removeAttribute(IGNORED_ATTRIBUTE);
+        if (job.skipped.has(element.parentElement)) {
+          job.skipped.add(element);
+          continue;
+        }
+        const scan = scanOptions(element);
+        if (scan.tint || scan.font) {
+          elements.push([element, scan.font]);
+        } else if (!mathFont || element.closest(FONT_SKIP_SELECTOR) || element.closest("math")) {
+          // Descendants share a formula's protection. Open shadow roots start
+          // a new selector scope and continue through their own cursor.
+          job.skipped.add(element);
+        }
       }
-    }
-
-    function enqueueShadowContent(host, restore) {
-      if (!host.shadowRoot) return;
-      rememberShadowRoot(host.shadowRoot);
-      enqueueDescendants(host.shadowRoot, restore);
+      return elements;
     }
 
     function resetScanQueue() {
@@ -2259,24 +2336,13 @@
     }
 
     // Large pages are tinted across frames instead of one long task.
-    function drainScanQueue() {
+    function drainScanQueue(batchSize = SCAN_BATCH_SIZE) {
       const started = window.performance.now();
       while (scanIndex < scanQueue.length) {
-        const batch = scanQueue.slice(scanIndex, scanIndex + SCAN_BATCH_SIZE);
-        scanIndex += batch.length;
-        const elements = batch.filter(([element]) => element.isConnected !== false);
-        for (const [element, restoreFirst] of elements) {
-          if (restoreFirst) forgetElement(element);
-        }
+        const elements = collectScanBatch(batchSize);
+        batchSize = SCAN_BATCH_SIZE;
         // Read the whole batch before writing, so styles recalculate once.
-        const snapshots = [];
-        for (const [element] of elements) {
-          // Recheck because a page can change classes between scan slices.
-          const scan = scanOptions(element);
-          if (scan.tint || scan.font) {
-            snapshots.push(readTintSnapshot(element, scan.font));
-          }
-        }
+        const snapshots = elements.map(([element, font]) => readTintSnapshot(element, font));
         for (const snapshot of snapshots) processSnapshot(snapshot, activeTheme);
         if (window.performance.now() - started >= SCAN_BUDGET_MS) break;
       }
@@ -2403,7 +2469,8 @@
             if (isElementNode(node)) {
               const styles = node.tagName === "STYLE" ? [node] : node.querySelectorAll("style");
               for (const element of styles) scheduleStyleSheet(element.sheet);
-              scheduleScan(node);
+              // Added nodes include moves and detached trees with previous inline tints.
+              scheduleScan(node, true);
             }
           }
         }
@@ -2472,7 +2539,8 @@
 
     function restoreCssVarOverrides() {
       const root = document.documentElement;
-      restoreStyleOverrides(root, Object.fromEntries(cssVarOverrides));
+      for (const [property, item] of cssVarOverrides) restoreStyleOverride(root, property, item);
+      root.removeAttribute(CSS_VAR_OVERRIDES_ATTRIBUTE);
       cssVarOverrides = new Map();
     }
 
@@ -2491,7 +2559,7 @@
         if (next.has(name)) {
           continue;
         }
-        restoreStyleOverrides(root, { [name]: item });
+        restoreStyleOverride(root, name, item);
         cssVarOverrides.delete(name);
       }
 
@@ -2514,6 +2582,16 @@
         }
         item.appliedValue = root.style.getPropertyValue(name);
         item.appliedPriority = root.style.getPropertyPriority(name);
+      }
+      // Extension reloads discard the engine's map while its inline variables
+      // survive. Persist the original values and ownership just like element styles.
+      if (cssVarOverrides.size) {
+        const records = JSON.stringify(Object.fromEntries(cssVarOverrides));
+        if (root.getAttribute(CSS_VAR_OVERRIDES_ATTRIBUTE) !== records) {
+          root.setAttribute(CSS_VAR_OVERRIDES_ATTRIBUTE, records);
+        }
+      } else {
+        root.removeAttribute(CSS_VAR_OVERRIDES_ATTRIBUTE);
       }
     }
 
@@ -2544,19 +2622,30 @@
       restoreTintedElements();
       restoreCssVarOverrides();
       surfaceRecords = new WeakMap();
-      ignoredSelector = "";
+      ignoredMatchers = [];
+      ignoredRulesKey = "[]";
       clearMarks();
       clearImageDimming(document.documentElement);
       activePresetLight = null;
       activePresetDark = null;
       activeAppearance = null;
       activeTheme = null;
+      document.documentElement.removeAttribute(SCANNING_ATTRIBUTE);
       clearThemeTokens(document.documentElement);
     }
 
     function apply(settings) {
-      if (!activeTheme) {
-        restoreStaleTintedElements();
+      const root = document.documentElement;
+      if (!initialized) {
+        // Shadow-only font overrides also mark the root. Older instances
+        // marked ordinary tinted elements, including the root on tinted palettes.
+        if (root.hasAttribute(SCANNING_ATTRIBUTE) || root.hasAttribute(TINT_ATTRIBUTE)
+          || root.hasAttribute(CSS_VAR_OVERRIDES_ATTRIBUTE) || document.querySelector(`[${TINT_ATTRIBUTE}]`)) {
+          restoreStaleTintedElements();
+          clearMarks();
+        }
+        root.removeAttribute(SCANNING_ATTRIBUTE);
+        initialized = true;
       }
 
       const normalized = normalizeSettings(settings);
@@ -2564,15 +2653,20 @@
       const themeAllowed = isHostEnabled(host, normalized);
       const fontsAllowed = isHostEnabled(host, normalized, "fonts");
       if (!normalized.enabled || (!themeAllowed && !fontsAllowed)) {
-        clear();
+        if (activeTheme) clear();
+        else {
+          clearImageDimming(root);
+          clearThemeTokens(root);
+        }
         return { enabled: false, theme: null, tinted: 0 };
       }
 
       const definitions = fontsAllowed ? fontDefinitions(normalized) : [];
       const fontsChanged = JSON.stringify(definitions) !== fontKey;
-      const nextIgnoredSelector = queryableSelectors(ignoredSelectorsForHost(host, normalized)).join(", ");
+      const rules = normalized.ignoredElements[host] || [];
+      const nextIgnoredRulesKey = JSON.stringify(rules);
       // New fonts or picker rules restore and rescan like a palette change.
-      const rulesChanged = fontsChanged || (Boolean(activeTheme) && nextIgnoredSelector !== ignoredSelector);
+      const rulesChanged = fontsChanged || (Boolean(activeTheme) && nextIgnoredRulesKey !== ignoredRulesKey);
       const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
       const theme = resolveSettingsThemeKey({
         ...normalized, colorOverridesEnabled: normalized.colorOverridesEnabled && themeAllowed
@@ -2594,7 +2688,7 @@
       // every load flashed the whole page white.
       const scans = tintEnabled || definitions.length > 0;
       // A new content-script instance, palette, or rule set rebuilds the marks during the rescan.
-      if (!activeTheme || themeChanged || rulesChanged) clearMarks();
+      if (themeChanged || rulesChanged) clearMarks();
       if (themeChanged || rulesChanged) {
         disconnectObserver();
         // A rescan restores each element in its own slice.
@@ -2604,7 +2698,10 @@
       }
 
       if (fontsChanged) replaceFonts(definitions);
-      ignoredSelector = nextIgnoredSelector;
+      if (nextIgnoredRulesKey !== ignoredRulesKey) {
+        ignoredMatchers = compileIgnoredRules(rules);
+        ignoredRulesKey = nextIgnoredRulesKey;
+      }
       const redundant = Boolean(activeTheme) && !themeChanged && !rulesChanged;
       activePresetLight = normalized.presetLight;
       activePresetDark = normalized.presetDark;
@@ -2614,12 +2711,14 @@
       applyImageDimming(document.documentElement, normalized, theme);
       if (scans) {
         if (!redundant) {
+          root.setAttribute(SCANNING_ATTRIBUTE, "");
           if (tintEnabled) updateVideoPlayers(false);
           enqueueSubtree(document.documentElement, themeChanged || rulesChanged);
-          drainScanQueue();
+          drainScanQueue(INITIAL_SCAN_BATCH_SIZE);
         }
         observe();
       } else {
+        root.removeAttribute(SCANNING_ATTRIBUTE);
         disconnectObserver();
       }
       checkBackdrops();
@@ -2629,7 +2728,7 @@
         presetLight: normalized.presetLight,
         presetDark: normalized.presetDark,
         appearance: normalized.appearance,
-        tinted: connectedTintedElements().length
+        tinted: scans ? connectedTintedElements().length : 0
       };
     }
 
@@ -2639,7 +2738,8 @@
         presetDark: activePresetDark,
         appearance: activeAppearance,
         theme: activeTheme,
-        tinted: connectedTintedElements().length
+        tinted: activeTheme && (PALETTES[activeTheme].tint !== false || activeFonts.length)
+          ? connectedTintedElements().length : 0
       };
     }
 
@@ -2659,6 +2759,7 @@
     listPresets,
     createEngine,
     selectorForElement,
+    pickerRuleForElement,
     imageDimmingActive,
     ignoredSelectorsForHost,
     addIgnoredSelector,

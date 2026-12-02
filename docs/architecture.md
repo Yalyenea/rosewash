@@ -34,7 +34,9 @@ rules; both Settings and the popup's collapsed Page cleanup section edit it.
 X has a separate Hide ads switch that hides promoted feed rows while Rosewash
 is enabled, independently of the theme and compact layout.
 
-An element picker in the top frame saves CSS selectors per site. The engine
+The top-frame picker saves the document selector or the path through the
+selected element's shadow hosts. Private windows use existing rules and
+disable site-specific writes. The engine
 leaves matched elements and their contents untouched and marks the matched
 roots `data-rosewash-ignored`, so `theme.css` rules skip them too. With image
 dimming on, a tinted dark palette lowers the brightness of images outside
@@ -313,7 +315,8 @@ elements their color, border, font, or custom-property rules select; unreadable
 sheets refresh the whole page. Requests coalesce into the next frame; nested
 subtrees are scanned only through their queued ancestor.
 
-Scans run in slices of about 8 ms per frame, in document order. Each batch
+DOM discovery and style processing share a frame budget of about 8 ms.
+An iterator resumes traversal in document order on the next frame. Each batch
 restores the elements it refreshes, reads their computed styles, then writes
 inline tints, so elements waiting for a later slice keep their previous tint.
 If the resolved theme, appearance, or custom font selection changes, the

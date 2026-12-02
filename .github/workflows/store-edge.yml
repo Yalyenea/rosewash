@@ -27,7 +27,7 @@ on:
         required: true
         type: string
       submit:
-        description: Submit the uploaded package for certification
+        description: Submit a newly uploaded package for certification
         type: boolean
         default: true
       check_only:
@@ -35,7 +35,7 @@ on:
         type: boolean
         default: false
       resume_upload_id:
-        description: Existing upload operation GUID to resume without uploading again
+        description: Existing upload operation GUID to check without uploading or submitting
         type: string
         default: ''
 
@@ -79,5 +79,5 @@ jobs:
           gh release download "$TAG_NAME" --repo "$GITHUB_REPOSITORY" \
             --pattern "rosewash-${TAG_NAME}-edge.zip" --dir .tmp
 
-      - name: Upload package and optionally submit for certification
+      - name: Check upload status or upload and optionally submit a package
         run: node scripts/upload-edge.mjs ".tmp/rosewash-${TAG_NAME}-edge.zip"

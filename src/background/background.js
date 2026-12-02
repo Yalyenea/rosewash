@@ -6,6 +6,8 @@ if (typeof importScripts === "function") importScripts("../content/core.js");
 const core = globalThis.RosewashCore;
 const TOGGLE_SITE_COMMAND = "toggle-current-site";
 const TOGGLE_ENABLED_COMMAND = "toggle-enabled";
+const PRIVATE_SITE_MESSAGE = "Site rules are read-only in private windows.";
+const SITE_RULE_KEYS = ["enabledHosts", "disabledHosts", "fontEnabledHosts", "fontDisabledHosts", "ignoredElements"];
 const ICON_SIZES = [16, 32, 48, 128];
 const iconPaths = (state) => Object.fromEntries(
   ICON_SIZES.map((size) => [size, `/icons/icon${state}-${size}.png`])
@@ -44,7 +46,7 @@ function notifySaved(tabId) {
 
 async function toggleCurrentSite(tab) {
   if (!tab) [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab || core.pageRestrictionForUrl(tab.url)) return;
+  if (!tab || tab.incognito || core.pageRestrictionForUrl(tab.url)) return;
   const host = core.hostFromUrl(tab.url);
   if (!host) return;
   await persistSettings((settings) => core.toggleHostEnabled(host, settings));
@@ -57,12 +59,40 @@ async function toggleEnabled() {
 }
 
 async function ignoreElement(tab, selector) {
+  if (tab.incognito) throw new Error(PRIVATE_SITE_MESSAGE);
   const host = core.hostFromUrl(tab.url);
   if (!host || core.pageRestrictionForUrl(tab.url)) throw new TypeError("Unsupported page");
-  if (typeof selector !== "string" || !selector.trim()) throw new TypeError("Missing selector");
   const settings = await persistSettings((latest) => core.addIgnoredSelector(host, selector, latest));
   notifySaved(tab.id);
   return settings;
+}
+
+async function saveUiRequest(message, sender, optionsPage) {
+  if (message.type === "rosewash:set-host-policy") {
+    // A popup may close or lose focus before its turn in the queue. Verify the
+    // original tab, including its host, instead of consulting the new active tab.
+    const tab = await chrome.tabs.get(message.tabId);
+    if (tab.incognito || sender.tab?.incognito) throw new Error(PRIVATE_SITE_MESSAGE);
+    const host = core.hostFromUrl(tab.url);
+    if (!host || host !== message.host || core.pageRestrictionForUrl(tab.url)) {
+      throw new Error("The site has changed or is unavailable.");
+    }
+    return persistSettings((latest) => core.setHostPolicy(host, message.policy, latest, message.feature));
+  }
+  return persistSettings((latest) => {
+    if (message.type === "rosewash:reset-settings") {
+      if (!optionsPage || sender.tab?.incognito) throw new Error("Open Settings in a regular window to reset site rules.");
+      return core.plainSettings(core.DEFAULT_SETTINGS);
+    }
+    if (!message.baseline || !message.settings) throw new TypeError("Missing settings edit");
+    const next = core.mergeSettingsEdits(latest, message.baseline, message.settings);
+    // Only the standalone settings editor accepts manually entered site rules.
+    if ((!optionsPage || sender.tab?.incognito)
+      && SITE_RULE_KEYS.some((key) => JSON.stringify(next[key]) !== JSON.stringify(latest[key]))) {
+      throw new Error(sender.tab?.incognito ? PRIVATE_SITE_MESSAGE : "Site edits require a verified tab.");
+    }
+    return next;
+  });
 }
 
 // Mirror the popup's Site control; independent font rules do not keep it lit.
@@ -206,24 +236,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     "rosewash:reset-settings", "rosewash:reapply"
   ].includes(message?.type)) return false;
   // Only extension UI pages can request writes; page content scripts only receive updates.
-  if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL(""))) return false;
+  const senderPage = sender.url?.split(/[?#]/, 1)[0];
+  const optionsPage = senderPage === chrome.runtime.getURL("options.html");
+  if (sender.id !== chrome.runtime.id || (!optionsPage && senderPage !== chrome.runtime.getURL("popup.html"))) return false;
 
   if (message.type === "rosewash:reapply") {
-    // The popup's Refresh targets the tab it was opened on.
-    notifySaved(message.tabId);
-    sendResponse({ ok: true });
-    return false;
+    // Unlike save notifications, an explicit refresh reports delivery failures.
+    chrome.tabs.sendMessage(message.tabId, { type: "rosewash:reapply" }).then(
+      (result) => sendResponse({ ok: result?.ok === true }),
+      (error) => sendResponse({ ok: false, error: error.message })
+    );
+    return true;
   }
 
-  const saved = enqueueSettings(() => persistSettings((latest) => {
-    if (message.type === "rosewash:reset-settings") return core.plainSettings(core.DEFAULT_SETTINGS);
-    if (message.type === "rosewash:set-host-policy") {
-      if (typeof message.host !== "string" || !message.host.trim()) throw new TypeError("Missing site hostname");
-      return core.setHostPolicy(message.host, message.policy, latest, message.feature);
-    }
-    if (!message.baseline || !message.settings) throw new TypeError("Missing settings edit");
-    return core.mergeSettingsEdits(latest, message.baseline, message.settings);
-  }));
+  const saved = enqueueSettings(() => saveUiRequest(message, sender, optionsPage));
   saved.then((settings) => {
     notifySaved();
     sendResponse({ ok: true, settings });

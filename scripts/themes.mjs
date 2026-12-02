@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
@@ -18,6 +18,8 @@ for (const preset of Object.values(core.PRESETS)) {
     if (!palette || palette.tint === false) continue;
     const directory = join(destination, themeDirectory(preset.id, variant));
     await mkdir(directory, { recursive: true });
+    // Each theme folder can be installed and distributed separately.
+    await cp(join(root, "LICENSE"), join(directory, "LICENSE"));
     await writeFile(
       join(directory, "manifest.json"),
       JSON.stringify(chromiumThemeManifest(preset, variant, version), null, 2) + "\n"

@@ -2,6 +2,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { packageManifestVersion } from './release-package.mjs';
 
 // Publish API v1.1 changes authentication, while the endpoint path remains /v1.
 const API = 'https://api.addons.microsoftedge.microsoft.com/v1';
@@ -21,7 +22,7 @@ export function edgeConfig(env = process.env) {
   if (!GUID.test(env.EDGE_PRODUCT_ID)) {
     throw new Error('EDGE_PRODUCT_ID must be the Partner Center product GUID, not the store or CRX ID.');
   }
-  if (env.TAG_NAME && !/^v\d+\.\d+\.\d+(?:\.\d+)?$/.test(env.TAG_NAME)) {
+  if (!/^v\d+\.\d+\.\d+(?:\.\d+)?$/.test(env.TAG_NAME)) {
     throw new Error('TAG_NAME must be a version tag such as v0.2.7.');
   }
   if (env.EDGE_RESUME_UPLOAD_ID && !GUID.test(env.EDGE_RESUME_UPLOAD_ID)) {
@@ -31,6 +32,7 @@ export function edgeConfig(env = process.env) {
     productId: env.EDGE_PRODUCT_ID,
     clientId: env.EDGE_CLIENT_ID,
     apiKey: env.EDGE_API_KEY,
+    version: env.TAG_NAME.slice(1),
     submit: boolean(env.SUBMIT, 'SUBMIT', true),
     checkOnly: boolean(env.CHECK_ONLY, 'CHECK_ONLY', false),
     resumeUploadId: env.EDGE_RESUME_UPLOAD_ID || undefined,
@@ -69,6 +71,9 @@ export async function uploadEdge(config, bytes, {
   pollLimit = 60,
   pollIntervalMs = 10_000,
 } = {}) {
+  if ((!config.resumeUploadId || config.checkOnly) && packageManifestVersion(bytes, 'Edge') !== config.version) {
+    throw new Error('Edge package manifest version does not match TAG_NAME.');
+  }
   // Edge has no documented read-only credentials/product endpoint. A local
   // check must not claim server authentication or create a draft to test it.
   if (config.checkOnly) {
@@ -122,15 +127,17 @@ export async function uploadEdge(config, bytes, {
     throw new Error(`Edge ${label} polling timed out for operation ${id}. Check Partner Center before rerunning.`);
   }
 
-  let uploadId;
+  const packageUrl = `${productUrl}/draft/package`;
   if (config.resumeUploadId) {
-    log(`Edge: resuming upload operation ${config.resumeUploadId}; the package will not be uploaded again.`);
-    uploadId = await pollOperation(`${productUrl}/draft/package`, config.resumeUploadId, 'upload');
-  } else {
-    uploadId = await runOperation(`${productUrl}/draft/package`, {
-      method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: bytes,
-    }, 'upload');
+    // A historical operation may refer to a package that a newer draft replaced.
+    log(`Edge: checking upload operation ${config.resumeUploadId}.`);
+    const uploadId = await pollOperation(packageUrl, config.resumeUploadId, 'upload');
+    return { uploadId, submitted: false };
   }
+
+  const uploadId = await runOperation(packageUrl, {
+    method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: bytes,
+  }, 'upload');
   if (!config.submit) return { uploadId, submitted: false };
   const publishId = await runOperation(productUrl, { method: 'POST' }, 'submission');
   log('Edge: submission created for certification; store approval is pending.');

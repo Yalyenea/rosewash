@@ -85,7 +85,19 @@ test("delayed bars inside navigation hide independently and restore when disable
   pending();
   assert.equal(hidden.size, 0);
   visible = true;
-  callback();
+  callback([]);
+  pending();
+  assert.equal(hidden.size, 1);
+
+  // The old subtree can be detached and reused for critical content before
+  // the observer runs. A stale hide mark would keep it out of hit testing.
+  banner.textContent = "Scheduled maintenance tomorrow";
+  callback([{ removedNodes: [{ contains: (element) => element === banner }] }]);
+  pending();
+  assert.equal(hidden.size, 0);
+
+  banner.textContent = promo.text;
+  callback([]);
   pending();
   assert.equal(hidden.size, 1);
   controller.setEnabled(false);

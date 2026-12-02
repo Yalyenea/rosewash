@@ -67,17 +67,18 @@
     const fontsAllowed = core.isHostEnabled(activeHost, settings, "fonts");
     const unavailable = Boolean(restriction) || !activeHost;
     // While paused, a click would silently change a rule the user cannot see take effect.
-    siteButton.disabled = unavailable || !settings.enabled;
+    siteButton.disabled = unavailable || Boolean(activeTab?.incognito) || !settings.enabled;
     siteButton.textContent = unavailable ? "Unavailable" : !settings.enabled ? "Paused" : allowed ? "Allowed" : "Blocked";
     siteButton.setAttribute("aria-pressed", String(allowed));
-    siteButton.title = !settings.enabled ? "Resume Rosewash to change this site" : "Toggle theme on this site";
+    const privateNotice = activeTab?.incognito ? "Site rules are read-only in private windows." : "";
+    siteButton.title = privateNotice || (!settings.enabled ? "Resume Rosewash to change this site" : "Toggle theme on this site");
     customFontsInput.checked = fontsAllowed;
     customFontsInput.disabled = siteButton.disabled;
     const siteStatus = document.querySelector("#site-status");
-    siteStatus.hidden = !restriction;
+    siteStatus.hidden = !restriction && !privateNotice;
     siteStatus.textContent = restriction === "webstore"
       ? "The browser blocks extensions on the Web Store and its developer dashboard."
-      : restriction ? "Rosewash cannot run on this page." : "";
+      : restriction ? "Rosewash cannot run on this page." : privateNotice;
     refreshButton.disabled = Boolean(restriction);
     pickButton.disabled = siteButton.disabled || (!allowed && !fontsAllowed);
     paintPopupChrome();
@@ -137,7 +138,7 @@
   }
   function updateSitePolicy(feature, policy) {
     updateSettings(core.setHostPolicy(activeHost, policy, settings, feature), {
-      type: "rosewash:set-host-policy", host: activeHost, policy, feature
+      type: "rosewash:set-host-policy", tabId: activeTab.id, host: activeHost, policy, feature
     });
   }
   siteButton.addEventListener("click", () => {
@@ -147,6 +148,7 @@
     if (!customFontsInput.disabled) updateSitePolicy("fonts", customFontsInput.checked ? "on" : "off");
   });
   pickButton.addEventListener("click", async () => {
+    if (pickButton.disabled) return;
     try {
       // The picker takes over the page, so the popup gets out of the way.
       const response = await chrome.tabs.sendMessage(activeTab.id, { type: "rosewash:start-picker" }, { frameId: 0 });

@@ -2,9 +2,10 @@ import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { browsers, manifestForBrowser } from "./browsers.mjs";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const manifestPath = join(root, "manifest.json");
 const packagePath = join(root, "package.json");
 
@@ -12,6 +13,7 @@ const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
 const pkg = JSON.parse(await readFile(packagePath, "utf8"));
 
 const requiredFiles = [
+  "LICENSE",
   "popup.html",
   "options.html",
   ...(manifest.background?.service_worker ? [manifest.background.service_worker] : []),
@@ -26,7 +28,7 @@ const requiredFiles = [
 
 const missing = requiredFiles.filter((file) => !existsSync(join(root, file)));
 if (missing.length > 0) {
-  throw new Error(`Missing manifest files: ${missing.join(", ")}`);
+  throw new Error(`Missing required files: ${missing.join(", ")}`);
 }
 
 if (manifest.manifest_version !== 3) {
@@ -61,6 +63,7 @@ const scriptFiles = [
   "scripts/browsers.mjs",
   "scripts/dist.mjs",
   "scripts/themes.mjs",
+  "scripts/release-package.mjs",
   "scripts/release-notes.mjs",
   "scripts/upload-chrome.mjs",
   "scripts/upload-edge.mjs",

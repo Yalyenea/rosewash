@@ -3,9 +3,10 @@ import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const workflow = await readFile(join(root, ".github/workflows/release.yml"), "utf8");
 const lines = workflow.split("\n");
 const start = lines.findIndex((line) => line.includes("- name: Select store uploads"));
@@ -34,14 +35,15 @@ async function fixture(t) {
     ], { cwd: repo, encoding: "utf8" });
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
   };
   let counter = 0;
-  const route = async (event, tag, store = "") => {
+  const route = async (event, tag, store = "", eventSha = git("rev-parse", "HEAD")) => {
     const output = join(directory, `output-${counter++}`);
     await writeFile(output, "");
     const result = spawnSync("bash", ["--noprofile", "--norc", "-e", "-o", "pipefail", "-c", script], {
       cwd: repo, encoding: "utf8",
-      env: { ...process.env, EVENT_NAME: event, TAG_NAME: tag, STORE_INPUT: store, GITHUB_OUTPUT: output }
+      env: { ...process.env, EVENT_NAME: event, EVENT_SHA: eventSha, TAG_NAME: tag, STORE_INPUT: store, GITHUB_OUTPUT: output }
     });
     return { ...result, output: (await readFile(output, "utf8")).trim() };
   };
@@ -50,6 +52,9 @@ async function fixture(t) {
 
 test("tag annotations can skip every store and unreadable tags stop release routing", async (t) => {
   const { git, route, directory } = await fixture(t);
+  // The lightweight tag points to a commit with the marker in its message.
+  const commit = git("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "Commit message\n\n[skip stores]");
+  git("update-ref", "HEAD", commit);
   git("tag", "-a", "fixture-skip", "-m", "GitHub archives only\n\n[skip stores]");
   git("tag", "-a", "fixture-normal", "-m", "Normal release");
   git("tag", "-a", "fixture-prose", "-m", "Mention [skip stores] in prose");
@@ -66,21 +71,45 @@ test("tag annotations can skip every store and unreadable tags stop release rout
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.output, `store=${expected}`, tag);
   }
+  const annotatedSha = git("rev-parse", "refs/tags/fixture-skip");
+  assert.equal((await route("push", "fixture-skip", "", annotatedSha)).output, "store=none");
   const missing = await route("push", "fixture-missing");
   assert.notEqual(missing.status, 0);
   assert.equal(missing.output, "");
 });
 
 test("manual releases retain explicit store choices without reading tag annotations", async (t) => {
-  const { route } = await fixture(t);
+  const { git, route } = await fixture(t);
+  git("tag", "-a", "fixture-tag", "-m", "[skip stores]");
   for (const store of ["none", "chrome", "edge", "firefox", "all"]) {
-    const result = await route("workflow_dispatch", "fixture-missing", store);
+    const result = await route("workflow_dispatch", "fixture-tag", store);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.output, `store=${store}`);
   }
-  const invalid = await route("workflow_dispatch", "fixture-missing", "invalid");
+  const invalid = await route("workflow_dispatch", "fixture-tag", "invalid");
   assert.notEqual(invalid.status, 0);
   assert.equal(invalid.output, "");
+});
+
+test("release checkout must be the qualified tag and match the checked-out and pushed commits", async (t) => {
+  const { git, route } = await fixture(t);
+  const current = git("rev-parse", "HEAD");
+  const previous = git("rev-parse", "HEAD^");
+  git("tag", "fixture-current", current);
+  git("tag", "fixture-previous", previous);
+  assert.match(workflow, /ref: \$\{\{ format\('refs\/tags\/\{0\}', env\.TAG_NAME\) \}\}/);
+
+  const missing = await route("workflow_dispatch", "fixture-missing", "all");
+  assert.notEqual(missing.status, 0);
+  assert.equal(missing.output, "");
+
+  const wrongCheckout = await route("workflow_dispatch", "fixture-previous", "all");
+  assert.notEqual(wrongCheckout.status, 0);
+  assert.match(wrongCheckout.stderr, /does not match release tag/);
+
+  const moved = await route("push", "fixture-current", "", previous);
+  assert.notEqual(moved.status, 0);
+  assert.match(moved.stderr, /moved after the push/);
 });
 
 test("every store job uses the resolved release output and skips when it is none", () => {

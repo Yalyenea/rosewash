@@ -183,12 +183,15 @@ layout follows its own switch and the global `enabled` setting.
 
 Normalization lives in `RosewashCore.normalizeSettings()`:
 
-- Hosts lowercased, leading dots stripped, deduped, sorted.
+- Hosts are lowercased, stripped of leading dots and a trailing DNS root dot,
+  deduplicated, and sorted.
 - Missing font host lists inherit the existing theme host lists. The next save
   stores them separately, preserving old choices while allowing independent edits.
 - `ignoredElements` hosts follow the same rules; selectors are trimmed,
   deduped, sorted, and dropped beyond 300 characters. Hosts without selectors
-  are removed.
+  are removed. Pick reports overlong selections before saving. New rules use
+  the `pick: ` prefix and a ` >>> ` separator for each shadow host. A rule with
+  no prefix retains its original CSS selector behavior.
 - In storage, picker rules live in one `ignored:<host>` item per site, which
   keeps each item under the sync 8 KB per-item quota. `normalizeSettings`
   assembles them into `ignoredElements`, merging any legacy `ignoredElements`
@@ -472,8 +475,9 @@ Pseudo-elements cannot take per-element inline tints.
 ### Scan slices
 
 Scans run through a queue in document order, so ancestors are painted before
-their descendants. Each frame processes batches of 1000 elements until 8 ms
-have passed, then continues in the next frame. Protected formula subtrees
+their descendants. A DOM iterator discovers nodes within the same 8 ms
+budget as style processing. The initial batch visits up to 128 nodes and
+subsequent batches visit up to 512. Protected formula subtrees
 skip style reads; inherited custom fonts and unchanged theme tokens avoid
 redundant writes. A batch restores the elements
 it is about to refresh, reads all of their computed styles, then writes, so
@@ -648,7 +652,8 @@ propagate to the existing error logger.
 The `toggle-current-site` command resolves the command tab (or active tab),
 skips protected pages, and calls `toggleHostEnabled` against current settings.
 After saving, it notifies that tab; UI saves notify all tabs, and the popup's
-Refresh notifies only the tab it was opened on. Notifications
+Refresh requests a rescan in each frame of its tab. The top frame acknowledges
+the request and the popup reports a delivery failure. Save notifications
 contain only `{ type: "rosewash:settings-updated" }`. Content scripts read
 current storage before applying, so delayed notifications cannot restore an
 old snapshot. Notification responses never block the next save.
@@ -662,9 +667,12 @@ old snapshot. Notification responses never block the next save.
 - Pick sits immediately before Allowed / Blocked. The site button saves an
   explicit on/off rule. While Rosewash is paused globally it shows Paused and
   is disabled. Storage changes update the open popup.
+- Private tabs use existing site rules. The popup disables the site and font
+  toggles and Pick. The background skips the site shortcut in private tabs and
+  verifies the source tab before persisting a site rule or selection.
 - X, Zhihu, Bilibili, YouTube, and arXiv layout switches appear only on their matching hosts. Font
   choices, image dimming, widths, site lists, and shortcut bindings live in
-  settings. The popup Fonts switch shares `customFontsEnabled` with settings.
+  settings. The popup Fonts switch edits the current site's font rule.
 - Browser-protected pages show Unavailable with a reason and disable the site
   button, picker, and Refresh.
 - Every edit sends its baseline and edited settings to the worker immediately.
@@ -931,7 +939,7 @@ shared persistence of the layout and width settings.
 | `rosewash:edit-settings` | popup / options → background | Merge `baseline` and edited `settings` into current storage |
 | `rosewash:set-host-policy` | popup → background | Apply `host` and `policy` for `feature: theme|fonts` (theme by default) to current settings |
 | `rosewash:reset-settings` | options → background | Save defaults through the write queue |
-| `rosewash:reapply` | popup → background | Notify the popup's tab (`tabId`) to read and apply current storage |
+| `rosewash:reapply` | popup → background → content | Read current settings and rescan the target tab. The top frame acknowledges the request. |
 | `rosewash:start-picker` | popup → content (top frame) | Start the element picker |
 | `rosewash:ignore-element` | picker → background | Save `selector` for the sender tab's host |
 | `rosewash:settings-updated` | background → content | Read current storage, apply, and respond with `stats` |
@@ -978,7 +986,9 @@ their protocol tests run with `just check`.
 
 If a job stops after a store accepted its upload, inspect that upload before
 rerunning. The manual Edge workflow accepts `resume_upload_id` to continue
-polling an existing upload operation. Firefox accepts `upload_id` to validate
+polling an existing upload operation. To submit to Edge, start a fresh upload
+of the target tag's ZIP. The workflow checks its manifest version before
+uploading and submitting the draft. Firefox accepts `upload_id` to validate
 and submit an existing upload. Both recovery paths skip the package upload.
 
 Prepare a new release by updating both version fields and adding its changelog
@@ -988,7 +998,7 @@ version. Store reviews are separate from successful API submission.
 ```sh
 just test       # node --test test/*.test.js
 just validate   # manifest + required files + --check scripts
-just check      # test + validate
+just check      # tests, browser manifests, and website assets, translations, and contrast
 just dist       # copy manifest + html + src → dist/ (Load unpacked)
 just reload     # macOS Ardia / Helium: stage dist/ and reload its installed extension
 just package    # check + dist + zip → release/rosewash-vX.Y.Z.zip

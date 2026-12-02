@@ -46,29 +46,28 @@ html[data-rosewash-theme] a:not([data-rosewash-ignore], [data-rosewash-ignored],
 }
 
 /* Site shells that paint top bars via CSS-in-JS (e.g. Zhihu AppHeader, Bilibili header). */
-html[data-rosewash-theme] .AppHeader,
-html[data-rosewash-theme] .LeanAppHeaderBar,
-html[data-rosewash-theme] .MobileAppHeader,
-html[data-rosewash-theme] .bili-header__bar.slide-down,
-html[data-rosewash-theme] .bili-header .mini-header {
+html[data-rosewash-theme] :is(.AppHeader, .LeanAppHeaderBar, .MobileAppHeader, .bili-header__bar.slide-down, .bili-header .mini-header):not(
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]),
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]) *
+) {
   background-color: var(--rosewash-base) !important;
   background-image: none !important;
   color: var(--rosewash-text) !important;
 }
 
-html[data-rosewash-theme] .AppHeader :is(div, span, p, a, h1, h2, h3, li, button, label, strong, em, i, b),
-html[data-rosewash-theme] .LeanAppHeaderBar :is(div, span, p, a, h1, h2, h3, li, button, label, strong, em, i, b),
-html[data-rosewash-theme] .MobileAppHeader :is(div, span, p, a, h1, h2, h3, li, button, label, strong, em, i, b),
-html[data-rosewash-theme] .bili-header__bar.slide-down :is(div, span, p, a, h1, h2, h3, li, button, label, strong, em, i, b),
-html[data-rosewash-theme] .bili-header .mini-header :is(div, span, p, a, h1, h2, h3, li, button, label, strong, em, i, b) {
+html[data-rosewash-theme] :is(.AppHeader, .LeanAppHeaderBar, .MobileAppHeader, .bili-header__bar.slide-down, .bili-header .mini-header)
+  :is(div, span, p, h1, h2, h3, li, button, label, strong, em, i, b):not(
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]),
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]) *
+) {
   color: var(--rosewash-text) !important;
 }
 
-html[data-rosewash-theme] .AppHeader a:not([data-rosewash-ignore]),
-html[data-rosewash-theme] .LeanAppHeaderBar a:not([data-rosewash-ignore]),
-html[data-rosewash-theme] .MobileAppHeader a:not([data-rosewash-ignore]),
-html[data-rosewash-theme] .bili-header__bar.slide-down a:not([data-rosewash-ignore]),
-html[data-rosewash-theme] .bili-header .mini-header a:not([data-rosewash-ignore]) {
+html[data-rosewash-theme] :is(.AppHeader, .LeanAppHeaderBar, .MobileAppHeader, .bili-header__bar.slide-down, .bili-header .mini-header)
+  a:not(
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]),
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]) *
+) {
   color: var(--rosewash-link) !important;
 }
 

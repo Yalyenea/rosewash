@@ -1,5 +1,4 @@
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 
 const tag = process.argv[2];
 if (!tag) {
@@ -11,8 +10,7 @@ if (!/^\d+\.\d+\.\d+(?:\.\d+)?$/.test(version)) {
   throw new Error(`Release tags must look like vX.Y.Z, got: ${tag}`);
 }
 
-const root = new URL("..", import.meta.url).pathname;
-const changelog = await readFile(join(root, "changelog.md"), "utf8");
+const changelog = await readFile(new URL("../changelog.md", import.meta.url), "utf8");
 const heading = new RegExp(`^## ${version.replaceAll(".", "\\.")}(?:[ \\t].*)?$`, "m");
 const match = changelog.match(heading);
 if (!match) {

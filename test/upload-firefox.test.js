@@ -88,9 +88,11 @@ test("Firefox uploads multipart, polls validation, then creates listed version",
 });
 
 test("Firefox submit=false validates only and does not create a version", async () => {
-  const h = harness([["POST", "/addons/upload/", validated]], { submit: false });
+  const logs = [];
+  const h = harness([["POST", "/addons/upload/", validated]], { submit: false }, { log: (message) => logs.push(message) });
   assert.deepEqual(await h.run(), { action: "validated", uploadId: uuid });
   assert.equal(h.calls.filter((call) => call.method === "POST").length, 1);
+  assert.ok(logs.some((message) => message.includes(uuid)));
 });
 
 test("Firefox validation failure, timeout and package version mismatch never submit", async () => {
@@ -99,9 +101,11 @@ test("Firefox validation failure, timeout and package version mismatch never sub
     [{ ...validated, version: "0.2.6" }, /does not match/, {}],
     [{ ...validated, processed: false }, /timed out/, { validationTimeoutMs: 0 }]
   ]) {
-    const h = harness([["POST", "/addons/upload/", upload]], {}, options);
+    const logs = [];
+    const h = harness([["POST", "/addons/upload/", upload]], {}, { ...options, log: (message) => logs.push(message) });
     await assert.rejects(h.run, expected);
     assert.equal(h.calls.length, 4);
+    assert.ok(logs.some((message) => message.includes(uuid)));
   }
 });
 

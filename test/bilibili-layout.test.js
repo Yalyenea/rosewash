@@ -5,6 +5,7 @@ import vm from "node:vm";
 
 const runtimeSource = await readFile(new URL("../src/sites/bilibili.js", import.meta.url), "utf8");
 const layoutAttribute = "data-rosewash-bilibili-layout";
+const commentPanelAttribute = "data-rosewash-bilibili-comment-panel";
 const pageAttributes = [
   "data-rosewash-bilibili-dynamic",
   "data-rosewash-bilibili-home",
@@ -19,6 +20,7 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
   const root = {
     hasAttribute: (name) => attributes.has(name),
     toggleAttribute: (name, active) => active ? attributes.add(name) : attributes.delete(name),
+    removeAttribute: (name) => attributes.delete(name),
     style: {
       getPropertyValue: (name) => properties.get(name) || "",
       setProperty: (name, value) => properties.set(name, value),
@@ -53,6 +55,7 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
   let resized;
   const contentBounds = { left: 804, bottom: 400, width: 390 };
   let collection = null;
+  let rightContentPresent = true;
   const rightContent = {
     getBoundingClientRect: () => contentBounds,
     querySelector: (selector) => selector === ".video-pod" ? collection : null
@@ -90,7 +93,7 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
     if (!ready) return null;
     if (selector === "#commentapp") return commentNode;
     if (selector === ".left-container") return leftColumn;
-    if (selector === ".right-container-inner") return rightContent;
+    if (selector === ".right-container-inner" && rightContentPresent) return rightContent;
     return null;
   };
   document.createElement = (tagName) => {
@@ -108,7 +111,7 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
     });
   };
   const window = Object.assign(new EventTarget(), {
-    location, navigation, history: { ...pageHistory }, innerHeight: 900,
+    location, navigation, history: { ...pageHistory }, innerWidth: 1280, innerHeight: 900,
     setTimeout(callback) { timers.set(++timerId, callback); return timerId; },
     clearTimeout(id) { timers.delete(id); }
   });
@@ -138,11 +141,16 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
     pageHistory,
     leftColumn,
     get commentNode() { return commentNode; },
+    get commentPanelActive() { return attributes.has(commentPanelAttribute); },
     get scrollEvents() { return scrollEvents; },
     properties,
     resizeRightContent(bounds) {
       Object.assign(contentBounds, bounds);
       resize(rightContent);
+    },
+    setRightContentPresent(value) {
+      rightContentPresent = value;
+      mutation(root);
     },
     replaceComment() {
       const previous = commentNode;
@@ -267,6 +275,7 @@ test("positions comments beside the player without reconnecting them and clears 
   const runtime = layoutRuntime({ path: "/video/BV1xx411c7mD" });
   const comment = runtime.commentNode;
   const top = "--rosewash-bilibili-comment-top";
+  assert.equal(runtime.commentPanelActive, true);
   assert.equal(runtime.properties.get(top), "418px");
   assert.equal(runtime.properties.get("--rosewash-bilibili-comment-x"), "804px");
   assert.equal(runtime.properties.get("--rosewash-bilibili-comment-width"), "390px");
@@ -283,6 +292,7 @@ test("positions comments beside the player without reconnecting them and clears 
   runtime.flush();
   assert.equal(runtime.properties.get(top), "618px");
   runtime.setEnabled(false);
+  assert.equal(runtime.commentPanelActive, false);
   assert.equal(runtime.properties.size, 0);
   assert.equal(comment.parentNode, runtime.leftColumn);
   runtime.setEnabled(true);
@@ -293,6 +303,7 @@ test("positions comments beside the player without reconnecting them and clears 
 
 test("handles delayed video containers and comments replaced by the site", () => {
   const runtime = layoutRuntime({ path: "/video/BV1xx411c7mD", ready: false });
+  assert.equal(runtime.commentPanelActive, false);
   assert.equal(runtime.properties.size, 0);
   runtime.setReady(true);
   runtime.flush();
@@ -304,6 +315,44 @@ test("handles delayed video containers and comments replaced by the site", () =>
   assert.equal(previous.parentNode, null);
   assert.equal(runtime.commentNode.parentNode, runtime.leftColumn);
   assert.equal(runtime.properties.get("--rosewash-bilibili-comment-top"), "418px");
+});
+
+test("keeps comments in native flow when the side panel cannot fit or its anchor is replaced", async () => {
+  const runtime = layoutRuntime({ path: "/video/BV1xx411c7mD" });
+  const comments = runtime.defineComments(runtime.mountComments());
+  const header = comments.defineHeader(comments.replaceHeader());
+  runtime.flush();
+  assert.equal(runtime.commentPanelActive, true);
+  assert.equal(header.children.length, 1);
+
+  runtime.resizeRightContent({ bottom: 900 });
+  runtime.flush();
+  assert.equal(runtime.commentPanelActive, false);
+  assert.equal(runtime.properties.size, 0);
+  assert.equal(header.children.length, 0);
+  runtime.commentNode.dispatchEvent(new Event("scroll"));
+  assert.equal(runtime.scrollEvents, 0);
+
+  runtime.resizeRightContent({ bottom: 400, left: 1000 });
+  runtime.flush();
+  assert.equal(runtime.commentPanelActive, false);
+  runtime.resizeRightContent({ left: 804 });
+  runtime.flush();
+  assert.equal(runtime.commentPanelActive, true);
+  assert.equal(header.children.length, 1);
+
+  runtime.pageHistory.pushState(null, "", "/video/BV1yy411c7mD");
+  runtime.setRightContentPresent(false);
+  runtime.flush();
+  assert.equal(runtime.commentPanelActive, false);
+  assert.equal(runtime.properties.size, 0);
+  assert.equal(runtime.commentNode.parentNode, runtime.leftColumn);
+  runtime.setRightContentPresent(true);
+  runtime.flush();
+  assert.equal(runtime.commentPanelActive, true);
+
+  const css = await readFile(new URL("../src/sites/bilibili.css", import.meta.url), "utf8");
+  assert.match(css, new RegExp(`\\[${commentPanelAttribute}\\] \\.left-container #commentapp \\{\\s*position: fixed`));
 });
 
 test("updates and removes layout controls as Bilibili replaces the video components", () => {

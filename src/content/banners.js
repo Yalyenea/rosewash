@@ -30,10 +30,24 @@
       if (enabled && !timer) timer = window.setTimeout(scan, 120);
     }
 
+    function handleMutations(records) {
+      // A SPA can remove and reuse a bar before the next scan. Release it as
+      // soon as its old subtree leaves so its new content can be evaluated.
+      for (const { removedNodes } of records) {
+        for (const removed of removedNodes) {
+          for (const element of hidden) {
+            if (!removed.contains(element)) continue;
+            element.removeAttribute(HIDDEN);
+            hidden.delete(element);
+          }
+        }
+      }
+      schedule();
+    }
+
     function scan() {
       timer = 0;
       if (!enabled || !document.body) return;
-      for (const element of hidden) if (!element.isConnected) hidden.delete(element);
 
       // Hit-testing bounds the work to the visible top of the page, even on
       // long feeds. Ancestors catch full-width bars whose text is centered.
@@ -99,7 +113,7 @@
       if (enabled === next) return;
       if (!next) { disconnect(); return; }
       enabled = true;
-      observer = new window.MutationObserver(schedule);
+      observer = new window.MutationObserver(handleMutations);
       observer.observe(document, {
         childList: true, subtree: true, characterData: true,
         attributes: true, attributeFilter: ["class", "id", "hidden", "aria-hidden"]

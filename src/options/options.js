@@ -104,6 +104,7 @@
   let statusTimer = 0;
   let saveRevision = 0;
   let pendingSaves = 0;
+  let settingsRead = 0;
 
   const panels = Array.from(document.querySelectorAll(".tab-panel"));
   const tabs = Array.from(document.querySelectorAll("[data-panel]"));
@@ -333,6 +334,12 @@
 
   function render(settings) {
     const normalized = core.plainSettings(settings);
+    for (const [key, input] of [["disabledHosts", hostTextarea], ["enabledHosts", enabledHostsTextarea]]) {
+      // The background diffs each list against what the editor actually showed.
+      // Keep that baseline with the focused draft so unseen external rules survive.
+      if (loaded && document.activeElement === input) normalized[key] = formBaseline[key];
+      else input.value = normalized[key].join("\n");
+    }
     formBaseline = normalized;
     enabledInput.checked = normalized.enabled;
     defaultInput.checked = normalized.defaultEnabled;
@@ -360,26 +367,22 @@
     ignoredElements = normalized.ignoredElements;
     renderIgnoredElements();
     document.querySelector(`input[name='appearance'][value='${normalized.appearance}']`).checked = true;
-    // A focused list keeps the user's typing; its normalized form matches storage.
-    if (document.activeElement !== hostTextarea) hostTextarea.value = normalized.disabledHosts.join("\n");
-    if (document.activeElement !== enabledHostsTextarea) enabledHostsTextarea.value = normalized.enabledHosts.join("\n");
     selectLight(normalized.presetLight);
     selectDark(normalized.presetDark);
   }
 
-  async function load() {
-    const raw = await chrome.storage.sync.get(null);
-    render(raw);
-    loaded = true;
-    await fontPicker.load();
-  }
-
   // Popup edits, picker rules, and shortcuts change storage while this page is open.
-  // Pending input wins; the next settled save reloads storage.
+  // A newer read wins even when the initial storage request finishes last.
   async function reloadFromStorage() {
-    if (!loaded || saveTimer || pendingSaves) return;
+    if (loaded && (saveTimer || pendingSaves)) return;
+    const read = ++settingsRead;
     const raw = await chrome.storage.sync.get(null);
-    if (!saveTimer && !pendingSaves) render(raw);
+    if (read !== settingsRead || (loaded && (saveTimer || pendingSaves))) return;
+    render(raw);
+    if (!loaded) {
+      loaded = true;
+      await fontPicker.load();
+    }
   }
 
   function formSettings() {
@@ -414,11 +417,16 @@
   }
 
   async function saveSettings() {
+    const hadPendingInput = Boolean(saveTimer);
     window.clearTimeout(saveTimer);
     saveTimer = 0;
     if (!loaded) return;
     const next = formSettings();
-    if (JSON.stringify(next) === JSON.stringify(formBaseline)) return;
+    if (JSON.stringify(next) === JSON.stringify(formBaseline)) {
+      // A debounced no-op can still have held back another editor's update.
+      if (hadPendingInput) await reloadFromStorage();
+      return;
+    }
     const baseline = formBaseline;
     formBaseline = next;
     const revision = ++saveRevision;
@@ -453,6 +461,7 @@
   for (const input of [hostTextarea, enabledHostsTextarea]) {
     input.addEventListener("input", scheduleSave);
     input.addEventListener("change", saveSettings);
+    input.addEventListener("blur", reloadFromStorage);
   }
   for (const { input } of fontFields) input.addEventListener("input", scheduleSave);
   for (const input of [xSingleWidthInput, zhihuWidthInput, bilibiliWidthInput, arxivWidthInput, brightnessInput]) {
@@ -513,5 +522,5 @@
   fillPresetList(darkList, "dark", (id) => { selectDark(id); return saveSettings(); });
   paintSettingsChrome();
   refreshShortcut();
-  load();
+  reloadFromStorage();
 })();

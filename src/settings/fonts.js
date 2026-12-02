@@ -163,6 +163,7 @@
         input.setAttribute("aria-label", field.input.getAttribute("aria-label"));
         input.placeholder = "Page default";
         input.autocomplete = "off";
+        input.addEventListener("blur", () => { input.value = input.value.trim(); });
         field.input.replaceWith(input);
         field.input = input;
       }
@@ -176,7 +177,8 @@
 
     function fill(input, value) {
       if (!canListFonts) {
-        input.value = value;
+        // The debounced save trims names. A trailing space may begin the next word.
+        if (document.activeElement !== input || input.value.trim() !== value) input.value = value;
         return;
       }
       input.replaceChildren(new Option("Page default", ""));

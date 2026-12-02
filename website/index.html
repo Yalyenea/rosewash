@@ -1,152 +1,470 @@
 <!doctype html>
-<html lang="zh-CN" data-palette="rose-pine" data-mode="light" data-font="serif">
+<html lang="en" data-palette="rose-pine" data-mode="light">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="自定义网页配色、字体和阅读布局。Rosewash 是一款免费、开源的浏览器扩展。">
+    <meta name="description" content="28 paper-warm palettes, local fonts, Element Picker, and calm reading layouts. Free, open source, and local only.">
     <meta name="theme-color" content="#faf4ed">
-    <title>Rosewash · 让网页更顺眼</title>
+    <title>Rosewash · Read the web in colors you choose</title>
     <link rel="canonical" href="https://rosewash.yfff.me/">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Rosewash">
-    <meta property="og:description" content="Your colors, fonts, and reading layouts across the web.">
+    <meta property="og:title" content="Rosewash — Read the web in colors you choose">
+    <meta property="og:description" content="28 paper-warm palettes, local typography, Element Picker, and calm reading layouts across Chrome, Edge, and Firefox.">
     <meta property="og:url" content="https://rosewash.yfff.me/">
+    <meta property="og:image" content="https://rosewash.yfff.me/assets/og-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Rosewash — Read the web in colors you choose">
+    <meta name="twitter:description" content="28 paper-warm palettes, local typography, Element Picker, and calm reading layouts across Chrome, Edge, and Firefox.">
+    <meta name="twitter:image" content="https://rosewash.yfff.me/assets/og-card.png">
     <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="./styles.css">
     <script type="module" src="./app.js"></script>
   </head>
   <body>
-    <a class="skip-link" href="#main" data-i18n="skip">跳到正文</a>
-    <div class="page">
-      <header class="header">
-        <a class="brand" href="#" aria-label="Rosewash">
-          <img src="./assets/icon.svg" width="28" height="28" alt="">
-          <span>Rosewash</span>
-        </a>
-        <nav class="header-actions" aria-label="导航" data-i18n-aria="navigation">
-          <button class="language-button" id="language-button" type="button" lang="en" aria-label="Switch to English">EN</button>
-          <a class="button github-link" href="https://github.com/Yalyenea/rosewash" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
-        </nav>
-      </header>
+    <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
 
-      <main id="main">
-        <section class="hero" aria-labelledby="headline">
-          <div class="intro">
-            <h1 id="headline" data-i18n="headline">让网页更顺眼。</h1>
-            <p class="description" data-i18n="description">自定义网页配色、字体和阅读布局。</p>
-            <div class="install-links desktop-install">
-              <a class="button primary" href="https://chromewebstore.google.com/detail/rosewash/jklllohlbljogmomdfhggfojpgellcmh" target="_blank" rel="noopener noreferrer"><span data-i18n="installChrome">安装到 Chrome</span> <span aria-hidden="true">↗</span></a>
-              <a class="button" href="https://microsoftedge.microsoft.com/addons/detail/gjbmoakfjmbcnahoigepocgbngiekhjj" target="_blank" rel="noopener noreferrer">Edge <span aria-hidden="true">↗</span></a>
-              <a class="button" href="https://addons.mozilla.org/en-US/firefox/addon/rosewash/" target="_blank" rel="noopener noreferrer">Firefox <span aria-hidden="true">↗</span></a>
-            </div>
-            <a class="button primary mobile-install" href="#download"><span data-i18n="desktopDownload">桌面版下载</span> <span aria-hidden="true">↓</span></a>
-            <p class="smallprint" data-i18n="free">免费 · 开源</p>
-          </div>
-
-          <div class="demo" aria-label="主题演示" data-i18n-aria="themeDemo">
-            <div class="preview-card">
-              <div class="preview-header">
-                <span class="preview-label" data-i18n="preview">预览</span>
-                <div class="segmented" role="group" aria-label="效果对比" data-i18n-aria="comparison">
-                  <button class="button" type="button" data-preview="original" aria-pressed="false" data-i18n="original">原始</button>
-                  <button class="button" type="button" data-preview="applied" aria-pressed="true" data-i18n="applied">应用</button>
-                </div>
-              </div>
-              <article class="specimen" id="specimen" data-preview="applied" aria-label="阅读示例" data-i18n-aria="readingSample">
-                <h2 lang="en">Typography</h2>
-                <p class="sample-english" lang="en"><span>The shape of a letter.</span> <span>The space between lines.</span></p>
-                <p class="sample-body" data-i18n="sampleBody">字体、行距与行长，影响着一段文字的阅读体验。</p>
-                <div class="glyphs" aria-hidden="true">
-                  <span class="sample-link">Aa Bb Cc</span>
-                  <span lang="zh-CN">中文排版</span>
-                  <span>012345</span>
-                </div>
-              </article>
-              <div class="preview-toolbar">
-                <label class="font-picker">
-                  <span class="sr-only" data-i18n="font">示例字体</span>
-                  <select id="font-select">
-                    <option value="serif" data-i18n="serif">衬线</option>
-                    <option value="sans" data-i18n="sans">无衬线</option>
-                  </select>
-                  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="m2 3.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
-                </label>
-                <div class="segmented appearance" role="group" aria-label="外观" data-i18n-aria="appearance">
-                  <button class="button" type="button" data-mode="light" aria-pressed="true" data-i18n="light">浅色</button>
-                  <button class="button" type="button" data-mode="dark" aria-pressed="false" data-i18n="dark">深色</button>
-                </div>
-              </div>
-            </div>
-            <div class="palette-picker" role="group" aria-label="配色" data-i18n-aria="palette">
-              <button class="button palette" type="button" data-palette="rose-pine" aria-pressed="true">Rose Pine <span class="check" aria-hidden="true">✓</span></button>
-              <button class="button palette" type="button" data-palette="catppuccin" aria-pressed="false">Catppuccin <span class="check" aria-hidden="true">✓</span></button>
-              <button class="button palette" type="button" data-palette="gruvbox" aria-pressed="false">Gruvbox <span class="check" aria-hidden="true">✓</span></button>
-            </div>
-            <p class="preference-error" id="preference-error" role="status" hidden data-i18n="preferenceError">当前选择已生效，但浏览器无法保存偏好。</p>
-          </div>
-        </section>
-
-        <section class="examples" aria-labelledby="examples-title">
-          <h2 id="examples-title" data-i18n="examples">实际效果</h2>
-          <div class="gallery" id="gallery" tabindex="0" aria-label="网页效果图" data-i18n-aria="gallery">
-            <figure>
-              <button class="screenshot-button" type="button" data-image="arxiv" aria-label="放大 arXiv 截图" data-i18n-aria="zoomArxiv">
-                <img src="./assets/arxiv.png" width="1800" height="1200" alt="arXiv 使用 Rose Pine 浅色配色的效果" data-i18n-alt="arxivAlt">
-              </button>
-              <figcaption>arXiv · Rose Pine</figcaption>
-            </figure>
-            <figure>
-              <button class="screenshot-button" type="button" data-image="python" aria-label="放大 Python 文档截图" data-i18n-aria="zoomPython">
-                <img src="./assets/python.png" width="1800" height="1200" alt="Python 文档使用 Tokyo Night 深色配色的效果" data-i18n-alt="pythonAlt" loading="lazy">
-              </button>
-              <figcaption>Python Docs · Tokyo Night</figcaption>
-            </figure>
-          </div>
-          <div class="gallery-controls">
-            <button class="button" id="previous-image" type="button" aria-label="上一张截图" data-i18n-aria="previousImage">←</button>
-            <span id="gallery-count" aria-live="polite">1 / 2</span>
-            <button class="button" id="next-image" type="button" aria-label="下一张截图" data-i18n-aria="nextImage">→</button>
-          </div>
-        </section>
-
-        <section class="downloads" id="download" aria-labelledby="download-title">
-          <h2 id="download-title" data-i18n="desktopDownload">桌面版下载</h2>
-          <div class="install-links">
-            <a class="button" href="https://chromewebstore.google.com/detail/rosewash/jklllohlbljogmomdfhggfojpgellcmh" target="_blank" rel="noopener noreferrer">Chrome <span aria-hidden="true">↗</span></a>
-            <a class="button" href="https://microsoftedge.microsoft.com/addons/detail/gjbmoakfjmbcnahoigepocgbngiekhjj" target="_blank" rel="noopener noreferrer">Edge <span aria-hidden="true">↗</span></a>
-            <a class="button" href="https://addons.mozilla.org/en-US/firefox/addon/rosewash/" target="_blank" rel="noopener noreferrer">Firefox <span aria-hidden="true">↗</span></a>
-          </div>
-        </section>
-      </main>
-
-      <footer class="footer">
-        <a class="wordmark" href="#">Rosewash</a>
-        <nav aria-label="帮助" data-i18n-aria="help">
-          <button class="button" type="button" data-dialog="privacy-dialog" data-i18n="privacy">隐私</button>
-          <button class="button" type="button" data-dialog="faq-dialog" data-i18n="faq">常见问题</button>
-          <a class="button" href="https://github.com/Yalyenea/rosewash/issues" target="_blank" rel="noopener noreferrer"><span data-i18n="feedback">反馈</span> <span aria-hidden="true">↗</span></a>
-        </nav>
-      </footer>
+    <!-- Floating Top-Right Utility Pill (Jump style) -->
+    <div class="top-pill" role="region" aria-label="Website theme and language" data-i18n-aria="themeControls">
+      <button class="pill-btn" id="language-button" type="button" lang="zh-CN" aria-label="切换为中文">中文</button>
+      <span class="pill-sep" aria-hidden="true"></span>
+      <button class="pill-orb" id="cycle-palette" type="button" title="Rose Pine" aria-label="Cycle website palette" data-i18n-aria="cyclePalette"></button>
+      <button class="pill-btn pill-icon" id="mode-toggle" type="button" aria-label="Dark website theme" data-i18n-aria="darkTheme" aria-pressed="false">
+        <svg class="icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
     </div>
 
+    <main id="main">
+      <!-- 1. Hero -->
+      <section class="hero">
+        <div class="hero-brand">
+          <img src="./assets/icon.svg" width="22" height="22" alt="">
+          <span>Rosewash</span>
+        </div>
+        <div class="hero-rule" aria-hidden="true"></div>
+
+        <h1>
+          <span data-i18n="heroLine1">Read the web in</span><br>
+          <span data-i18n="heroLine2Prefix">colors you </span><em data-i18n="heroLine2Em">choose</em>
+        </h1>
+        <p class="hero-sub" data-i18n="heroSubtitle">Built for calm reading. Your palettes, local typography, and focused layouts across the web.</p>
+
+        <div class="cta-pair">
+          <a class="cta-card primary" id="hero-cta-primary" href="https://chromewebstore.google.com/detail/rosewash/jklllohlbljogmomdfhggfojpgellcmh" target="_blank" rel="noopener noreferrer">
+            <strong id="hero-cta-primary-title" data-i18n="ctaChromeTitle">Add to Chrome</strong>
+            <span id="hero-cta-primary-sub" data-i18n="ctaChromeSub">Chrome · Brave · Helium</span>
+          </a>
+          <a class="cta-card" id="hero-cta-secondary" href="https://addons.mozilla.org/en-US/firefox/addon/rosewash/" target="_blank" rel="noopener noreferrer">
+            <strong id="hero-cta-secondary-title" data-i18n="ctaFirefoxTitle">Add to Firefox</strong>
+            <span id="hero-cta-secondary-sub" data-i18n="ctaFirefoxSub">Desktop 148+ · Android</span>
+          </a>
+        </div>
+        <p class="hero-footnote">
+          <a href="https://microsoftedge.microsoft.com/addons/detail/gjbmoakfjmbcnahoigepocgbngiekhjj" target="_blank" rel="noopener noreferrer" data-i18n="edgeLink">Edge Add-ons</a>
+          · <span data-i18n="openSource">Free and open source</span> ·
+          <a href="https://github.com/Yalyenea/rosewash" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        </p>
+
+        <!-- Captured pages keep the palette of their original screenshot. -->
+        <div class="hero-stage">
+          <div class="browser-shell">
+            <div class="browser-chrome">
+              <div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="browser-tabs" role="tablist" aria-label="Screenshots" data-i18n-aria="shotZoomLabel">
+                <button class="btab" type="button" role="tab" id="shot-arxiv" aria-controls="hero-panel" tabindex="0" data-hero-shot="arxiv" data-src="./assets/arxiv.png" data-alt="shotArxiv" aria-selected="true">arXiv · Rose Pine</button>
+                <button class="btab" type="button" role="tab" id="shot-wikipedia" aria-controls="hero-panel" tabindex="-1" data-hero-shot="wikipedia" data-src="./assets/wikipedia.png" data-alt="shotWikipedia" aria-selected="false">Wikipedia · Catppuccin</button>
+                <button class="btab" type="button" role="tab" id="shot-python" aria-controls="hero-panel" tabindex="-1" data-hero-shot="python" data-src="./assets/python.png" data-alt="shotPython" aria-selected="false">Python · Tokyo Night</button>
+              </div>
+              <span class="toolbar-badge" aria-hidden="true">R</span>
+            </div>
+
+            <div class="browser-viewport" id="hero-panel" role="tabpanel" tabindex="0" aria-labelledby="shot-arxiv">
+              <img id="hero-img" src="./assets/arxiv.png" width="1800" height="1200" alt="arXiv paper abstract in Rose Pine Dawn">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Chapter 1: 28 Curated Palettes -->
+      <section class="chapter">
+        <span class="eyebrow" data-i18n="ch1Eyebrow">28 Curated Palettes</span>
+        <h2 data-i18n="ch1Title">Colors that belong on paper</h2>
+        <p class="chapter-sub" data-i18n="ch1Body">Choose separate palettes for light and dark mode, or let Rosewash follow your system appearance.</p>
+
+        <div class="stage-card">
+          <div class="palette-ribbon" id="palette-ribbon" role="group"></div>
+          <div class="curtain-box" id="curtain-box" style="--split: 56%;">
+            <article class="curtain-layer curtain-original" aria-hidden="true">
+              <div class="curtain-meta">
+                <span>en.wikipedia.org/wiki/Typography</span>
+                <span data-i18n="curtainOriginal">Original</span>
+              </div>
+              <h3 data-i18n="curtainTitle">Paper warmth, preserved contrast</h3>
+              <p class="curtain-en">
+                <span data-i18n="curtainEnPrefix">Calm paper tones replace harsh glare while keeping</span>
+                <span class="curtain-link" data-i18n="curtainLink">links crisp</span>
+                <span data-i18n="curtainEnSuffix">and text contrast at or above</span>
+                <code>4.5:1</code>.
+              </p>
+              <p class="curtain-zh" data-i18n="curtainZh">保留按钮彩标、图表差异与视频原生画质，只重塑背景与中性阅读层级。</p>
+              <div class="curtain-foot">
+                <span class="curtain-pill" data-i18n="curtainPill">Chromatic Hold</span>
+              </div>
+            </article>
+
+            <article class="curtain-layer curtain-applied">
+              <div class="curtain-meta">
+                <span>en.wikipedia.org/wiki/Typography</span>
+                <span data-i18n="curtainApplied">Rosewash</span>
+              </div>
+              <h3 data-i18n="curtainTitle">Paper warmth, preserved contrast</h3>
+              <p class="curtain-en">
+                <span data-i18n="curtainEnPrefix">Calm paper tones replace harsh glare while keeping</span>
+                <span class="curtain-link" data-i18n="curtainLink">links crisp</span>
+                <span data-i18n="curtainEnSuffix">and text contrast at or above</span>
+                <code>4.5:1</code>.
+              </p>
+              <p class="curtain-zh" data-i18n="curtainZh">保留按钮彩标、图表差异与视频原生画质，只重塑背景与中性阅读层级。</p>
+              <div class="curtain-foot">
+                <span class="curtain-pill" data-i18n="curtainPill">Chromatic Hold</span>
+              </div>
+            </article>
+
+            <input class="curtain-range" id="curtain-range" type="range" min="4" max="96" value="56" aria-label="Compare original and Rosewash" data-i18n-aria="curtainCompare">
+            <div class="curtain-line" aria-hidden="true"><span class="curtain-knob">↔</span></div>
+          </div>
+          <p class="curtain-contrast">
+            Rosewash · <span data-i18n="textRatio">Text</span> <span id="text-ratio">7.00:1</span> ·
+            <span data-i18n="linkRatio">Links</span> <span id="link-ratio">5.88:1</span>
+          </p>
+        </div>
+      </section>
+
+      <!-- 3. Chapter 2: Local Typography -->
+      <section class="chapter">
+        <span class="eyebrow" data-i18n="ch2Eyebrow">Local Typography</span>
+        <h2 data-i18n="ch2Title">Every script, in your own face</h2>
+        <p class="chapter-sub" data-i18n="ch2Body">Pick installed fonts separately for English, Chinese, native MathML formulas, and code while preserving weights and line spacing.</p>
+
+        <div class="stage-card typo-stage" id="typo-stage" data-script-en="custom" data-script-zh="custom" data-script-math="custom" data-script-code="custom">
+          <div class="script-rail">
+            <button class="script-btn" type="button" data-script="en" aria-pressed="true">
+              <span data-i18n="scriptEn">English</span>
+              <small data-script-state="en">Local font</small>
+            </button>
+            <button class="script-btn" type="button" data-script="zh" aria-pressed="true">
+              <span data-i18n="scriptZh">Chinese</span>
+              <small data-script-state="zh">Local font</small>
+            </button>
+            <button class="script-btn" type="button" data-script="math" aria-pressed="true">
+              <span data-i18n="scriptMath">MathML</span>
+              <small data-script-state="math">Local font</small>
+            </button>
+            <button class="script-btn" type="button" data-script="code" aria-pressed="true">
+              <span data-i18n="scriptCode">Monospace</span>
+              <small data-script-state="code">Local font</small>
+            </button>
+          </div>
+
+          <div class="typo-canvas">
+            <p class="t-en" data-i18n="typoEn">Good typography balances rhythm, weight hierarchy, and quiet margins.</p>
+            <p class="t-zh" data-i18n="typoZh">中英混排时各自匹配顺眼的本机字体，标题粗细、斜体与行高保持原貌。</p>
+            <div class="t-mix">
+              <span class="t-math">∫₀^∞ e⁻ˣ² dx = √π / 2</span>
+              <code class="t-code">contrast(fg, bg) &gt;= 4.5</code>
+            </div>
+            <p class="t-note" data-i18n="typoNote">Protected code editors and rendered formulas stay untouched. Search installed fonts in Chromium, or toggle per site.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Chapter 3: Element Picker -->
+      <section class="chapter">
+        <span class="eyebrow" data-i18n="ch3Eyebrow">Element Picker</span>
+        <h2 data-i18n="ch3Title">Keep any detail untouched</h2>
+        <p class="chapter-sub" data-i18n="ch3Body">Hover any chart, card, or embed and click once to preserve its native colors on that site. Press Esc anytime to cancel.</p>
+
+        <div class="stage-card picker-stage">
+          <div class="picker-bar">
+            <span class="picker-hint" data-i18n="pickerHint">Hover and click any block to toggle Original vs. Rosewash</span>
+            <button class="mini-reset" id="picker-reset" type="button" data-i18n="pickerReset">Reset all</button>
+          </div>
+          <div class="picker-page">
+            <button class="pickable" type="button" data-pick-id="nav" aria-pressed="false">
+              <span class="pick-tag">header.top-nav</span>
+              <strong data-i18n="pickerBlockNav">Header Bar</strong>
+              <span class="pick-desc">Docs · Reference · Search</span>
+            </button>
+
+            <button class="pickable" type="button" data-pick-id="lead" aria-pressed="false">
+              <span class="pick-tag">article.summary</span>
+              <strong data-i18n="pickerBlockLead">Article Lead</strong>
+              <span class="pick-desc" data-i18n="pickerCardBody">Ignored elements keep their original backgrounds, link colors, and image brightness for that site.</span>
+            </button>
+
+            <button class="pickable" type="button" data-pick-id="chart" aria-pressed="true">
+              <span class="pick-tag">section.brand-chart</span>
+              <strong data-i18n="pickerBlockChart">Brand Chart</strong>
+              <span class="pick-bars" aria-hidden="true">
+                <i style="height: 22px; background: #e15759;"></i>
+                <i style="height: 34px; background: #4e79a7;"></i>
+                <i style="height: 28px; background: #59a14f;"></i>
+                <i style="height: 38px; background: #f28e2b;"></i>
+              </span>
+            </button>
+
+            <button class="pickable" type="button" data-pick-id="card" aria-pressed="false">
+              <span class="pick-tag">div.color-card</span>
+              <strong data-i18n="pickerBlockCard">Color Swatch Card</strong>
+              <span class="pick-dots" aria-hidden="true">
+                <i style="background:#eb6f92"></i><i style="background:#f6c177"></i><i style="background:#9ccfd8"></i><i style="background:#c4a7e7"></i>
+              </span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Chapter 4: Calm Reading Layouts -->
+      <section class="chapter">
+        <span class="eyebrow" data-i18n="ch4Eyebrow">Calm Reading Layouts</span>
+        <h2 data-i18n="ch4Title">Clear away the noise</h2>
+        <p class="chapter-sub" data-i18n="ch4Body">Optional focused layouts for X, Zhihu, Bilibili, YouTube, and arXiv — off by default, alongside global top-banner cleanup.</p>
+
+        <div class="stage-card layouts-stage" id="layouts-stage" data-site="x" data-clean="true" data-banners="hidden">
+          <div class="layouts-bar">
+            <div class="site-tabs" role="group">
+              <button class="site-tab" type="button" data-layout-site="x" aria-pressed="true">X</button>
+              <button class="site-tab" type="button" data-layout-site="zhihu" aria-pressed="false">知乎</button>
+              <button class="site-tab" type="button" data-layout-site="bilibili" aria-pressed="false">哔哩哔哩</button>
+              <button class="site-tab" type="button" data-layout-site="youtube" aria-pressed="false">YouTube</button>
+              <button class="site-tab" type="button" data-layout-site="arxiv" aria-pressed="false">arXiv</button>
+            </div>
+            <div class="layout-toggles">
+              <button class="toggle-chip" id="toggle-clean-layout" type="button" aria-pressed="true">
+                <i aria-hidden="true"></i>
+                <span data-i18n="cleanLayout">Clean layout</span>
+              </button>
+              <button class="toggle-chip" id="toggle-hide-banners" type="button" aria-pressed="true">
+                <i aria-hidden="true"></i>
+                <span data-i18n="hideBanners">Hide top banners</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="wf-canvas">
+            <div class="wf-promo-banner" id="wf-banner">Announcement: Upgrade to Premium today</div>
+            <div class="wf-body">
+              <aside class="wf-nav" aria-hidden="true">
+                <span></span><span></span><span></span><span></span>
+              </aside>
+              <div class="wf-main">
+                <h3 id="wf-title">Centered timeline · Auto-expanded replies</h3>
+                <p id="wf-desc">Trending sidebars and promoted posts step aside, the navigation rail turns compact, and truncated reply threads unfold automatically.</p>
+                <div class="wf-grid-cards" aria-hidden="true">
+                  <div></div><div></div><div></div>
+                </div>
+                <div class="wf-reply" id="wf-reply">Expanded reply text stays readable in full without extra clicks.</div>
+              </div>
+              <aside class="wf-side">
+                <div class="wf-side-box side-a" id="wf-aside-a">Trending · What's happening</div>
+                <div class="wf-side-box side-b" id="wf-aside-b">Promoted post</div>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Alternating Split Rows (Jump style) -->
+      <section class="split-rows">
+        <!-- Row 1: Contrast & Video Protection -->
+        <article class="split-row">
+          <div class="row-copy">
+            <span class="eyebrow" data-i18n="row1Eyebrow">Contrast &amp; Video Protection</span>
+            <h3 data-i18n="row1Title">Bright where it matters</h3>
+            <p data-i18n="row1Body">Rosewash checks adjusted text against its identified background for at least 4.5:1 contrast. Chart colors stay distinct, and you can dim bright photos in dark mode while videos keep their native brightness.</p>
+          </div>
+          <div class="row-visual dark-lab" id="dim-lab" data-dim="80">
+            <div class="dim-controls">
+              <span data-i18n="dimLabel">Dim images</span>
+              <div class="dim-pills" role="group">
+                <button type="button" data-dim-val="100" aria-pressed="false" data-i18n="dimOff">Off</button>
+                <button type="button" data-dim-val="90" aria-pressed="false">90%</button>
+                <button type="button" data-dim-val="80" aria-pressed="true">80%</button>
+                <button type="button" data-dim-val="70" aria-pressed="false">70%</button>
+              </div>
+            </div>
+            <div class="media-trio">
+              <div class="video-mock">
+                <div class="play-tri" aria-hidden="true">▶</div>
+                <small data-i18n="videoBadge">Video player · Native brightness</small>
+              </div>
+              <div class="photo-mock">
+                <div class="photo-art" id="dim-photo"></div>
+                <small data-i18n="photoBadge">Article photo</small>
+              </div>
+              <div class="chart-mock">
+                <div class="mini-bars" aria-hidden="true">
+                  <span style="height:60%; background:#eb6f92"></span>
+                  <span style="height:90%; background:#9ccfd8"></span>
+                  <span style="height:72%; background:#f6c177"></span>
+                </div>
+                <small data-i18n="chartBadge">Chart hues held</small>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Row 2: Shortcuts & Per-site Rules -->
+        <article class="split-row flip">
+          <div class="row-visual shortcut-lab">
+            <div class="keycap-row">
+              <button class="keycap-btn" id="kbd-site" type="button">
+                <span class="caps"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>B</kbd></span>
+                <small data-i18n="shortcutSiteDesc">Toggle current site</small>
+              </button>
+              <button class="keycap-btn" id="kbd-pause" type="button">
+                <span class="caps"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>P</kbd></span>
+                <small data-i18n="shortcutPauseDesc">Pause / resume all</small>
+              </button>
+            </div>
+            <div class="status-board">
+              <div><span data-i18n="stateGlobal">Global</span><strong id="st-global" data-on="true" data-i18n="valOn">Active</strong></div>
+              <div><span data-i18n="stateSite">Site Theme</span><strong id="st-site" data-on="true" data-i18n="valAllowed">Allowed</strong></div>
+              <div><span data-i18n="stateFonts">Site Fonts</span><button class="st-font-btn" id="st-fonts" type="button" data-on="true" data-i18n="valOn">Active</button></div>
+            </div>
+          </div>
+          <div class="row-copy">
+            <span class="eyebrow" data-i18n="row2Eyebrow">Shortcuts &amp; Site Rules</span>
+            <h3 data-i18n="row2Title">One keystroke away</h3>
+            <p data-i18n="row2Body">Theme and font rules are stored independently per host. Toggle the current site or pause Rosewash everywhere in a single chord.</p>
+          </div>
+        </article>
+
+        <!-- Row 3: Browser Frame Sync -->
+        <article class="split-row">
+          <div class="row-copy">
+            <span class="eyebrow" data-i18n="row3Eyebrow">Browser Frame Sync</span>
+            <h3 data-i18n="row3Title">Seamless to the edges</h3>
+            <p data-i18n="row3Body">On desktop Firefox, your tab bar, toolbar, and omnibox follow the active palette automatically. Static companion themes ship for Chrome and Edge.</p>
+          </div>
+          <div class="row-visual frame-sync-lab">
+            <div class="fx-window">
+              <div class="fx-tabs">
+                <span class="fx-tab active"><i class="fx-dot"></i>arXiv · Attention Is All You Need</span>
+                <span class="fx-tab">Wikipedia · Typography</span>
+              </div>
+              <div class="fx-toolbar">
+                <span class="fx-nav" aria-hidden="true">← &nbsp; → &nbsp; ↻</span>
+                <span class="fx-omnibox">https://arxiv.org/abs/1706.03762</span>
+              </div>
+              <div class="fx-page">
+                <strong>Attention Is All You Need</strong>
+                <p>The dominant sequence transduction models share the exact same paper tone as your browser toolbar.</p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Row 4: Walkthrough Video & Zoomable Gallery -->
+        <article class="split-row flip">
+          <div class="row-visual cinema-lab">
+            <div class="cinema-box">
+              <video id="walkthrough-video" src="./assets/intro.mp4" poster="./assets/og-card.png" playsinline muted loop preload="metadata"></video>
+              <button class="cinema-btn" id="video-toggle" type="button" data-i18n="videoPlay">Play</button>
+              <div class="cinema-bar" aria-hidden="true"><span id="video-progress"></span></div>
+            </div>
+            <div class="shot-chips">
+              <span class="shot-chips-label" data-i18n="shotZoomLabel">Full screenshots</span>
+              <button type="button" data-zoom-src="./assets/arxiv.png" data-alt="shotArxiv" data-zoom-title="arXiv · Rose Pine">arXiv</button>
+              <button type="button" data-zoom-src="./assets/wikipedia.png" data-alt="shotWikipedia" data-zoom-title="Wikipedia · Catppuccin">Wikipedia</button>
+              <button type="button" data-zoom-src="./assets/python.png" data-alt="shotPython" data-zoom-title="Python · Tokyo Night">Python</button>
+              <button type="button" data-zoom-src="./assets/arxiv-dark.png" data-alt="shotArxivDark" data-zoom-title="arXiv · Gruvbox">arXiv Dark</button>
+            </div>
+          </div>
+          <div class="row-copy">
+            <span class="eyebrow" data-i18n="row4Eyebrow">In Action</span>
+            <h3 data-i18n="row4Title">Thirty-six seconds in motion</h3>
+            <p data-i18n="row4Body">See palettes, local fonts, Element Picker, and reading layouts working together on real pages. Click any screenshot below to inspect in full.</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- 7. And the quiet details (Jump 3-column hairline strip) -->
+      <section class="quiet-details">
+        <h2 data-i18n="detailsTitle">And the quiet details</h2>
+        <div class="details-grid">
+          <div class="detail-col">
+            <h3 data-i18n="detail1Title">Early page tinting</h3>
+            <p data-i18n="detail1Body">Rosewash starts at document_start and applies the palette once it reads the site rule. It follows system appearance changes using the settings already in memory.</p>
+          </div>
+          <div class="detail-col">
+            <h3 data-i18n="detail2Title">Reversible by design</h3>
+            <p data-i18n="detail2Body">Tracks every modified inline property and root CSS token so toggling off restores original page styles and preserves later site updates.</p>
+          </div>
+          <div class="detail-col">
+            <h3 data-i18n="detail3Title">Local by default</h3>
+            <p data-i18n="detail3Body">Zero analytics, zero telemetry, zero remote scripts. Every calculation runs on your device under the MIT License.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. Get Rosewash Closing Band -->
+      <section class="closing-cta">
+        <h2 data-i18n="getTitle">Get Rosewash</h2>
+        <p class="closing-sub" data-i18n="getSub">Free and open source. Pick your browser and make the web calmer.</p>
+        <div class="store-row">
+          <a class="cta-card" href="https://chromewebstore.google.com/detail/rosewash/jklllohlbljogmomdfhggfojpgellcmh" target="_blank" rel="noopener noreferrer">
+            <strong>Chrome Web Store</strong>
+            <span>Chrome · Brave · Helium</span>
+          </a>
+          <a class="cta-card" href="https://microsoftedge.microsoft.com/addons/detail/gjbmoakfjmbcnahoigepocgbngiekhjj" target="_blank" rel="noopener noreferrer">
+            <strong>Edge Add-ons</strong>
+            <span>Microsoft Edge</span>
+          </a>
+          <a class="cta-card" href="https://addons.mozilla.org/en-US/firefox/addon/rosewash/" target="_blank" rel="noopener noreferrer">
+            <strong>Firefox Add-ons</strong>
+            <span>Firefox 148+</span>
+          </a>
+          <a class="cta-card" href="https://addons.mozilla.org/en-US/android/addon/rosewash/" target="_blank" rel="noopener noreferrer">
+            <strong>Firefox for Android</strong>
+            <span>Android 148+</span>
+          </a>
+        </div>
+        <p class="closing-compat" data-i18n="getCompat">Also works on Brave, Helium, and Zen · Firefox 148+ · Firefox for Android</p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-links">
+        <button type="button" data-dialog="privacy-dialog" data-i18n="privacy">Privacy</button>
+        <button type="button" data-dialog="faq-dialog" data-i18n="faq">FAQ</button>
+        <a href="https://github.com/Yalyenea/rosewash/issues" target="_blank" rel="noopener noreferrer"><span data-i18n="feedback">Feedback</span> ↗</a>
+        <a href="https://github.com/Yalyenea/rosewash" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+      <p data-i18n="footerCopy">© 2026 Rosewash · MIT Open Source</p>
+    </footer>
+
     <dialog class="info-dialog" id="privacy-dialog" aria-labelledby="privacy-title">
-      <div class="dialog-heading"><h2 id="privacy-title" data-i18n="privacy">隐私</h2><button class="button close-dialog" type="button" aria-label="关闭" data-i18n-aria="close">×</button></div>
-      <p data-i18n="privacyPages">Rosewash 在设备上处理网页，不记录浏览历史，不向开发者发送网页内容或浏览活动。</p>
-      <p data-i18n="privacySync">扩展设置可通过浏览器账户同步。开发者无法读取这些设置。</p>
-      <p data-i18n="privacyWebsite">官网只在当前浏览器保存语言与演示偏好，不使用广告或访问统计。</p>
-      <a class="text-link" href="https://github.com/Yalyenea/rosewash/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer"><span data-i18n="fullPrivacy">完整隐私说明</span> <span aria-hidden="true">↗</span></a>
+      <div class="dialog-heading"><h2 id="privacy-title" data-i18n="privacy">Privacy</h2><button class="close-dialog" type="button" aria-label="Close" data-i18n-aria="close">×</button></div>
+      <p data-i18n="privacyPages">Rosewash styles pages locally on your device. It never records browsing history or sends page content or activity to the developer.</p>
+      <p data-i18n="privacySync">Desktop browsers can sync your preferences through your browser account; Firefox for Android stores them on your device. The developer cannot read them.</p>
+      <p data-i18n="privacyWebsite">This website stores only your language and demo choices in this browser, with zero ads or analytics.</p>
+      <a class="text-link" href="https://github.com/Yalyenea/rosewash/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer"><span data-i18n="fullPrivacy">Full privacy policy</span> ↗</a>
     </dialog>
 
     <dialog class="info-dialog" id="faq-dialog" aria-labelledby="faq-title">
-      <div class="dialog-heading"><h2 id="faq-title" data-i18n="faq">常见问题</h2><button class="button close-dialog" type="button" aria-label="关闭" data-i18n-aria="close">×</button></div>
-      <details open><summary data-i18n="faqBrowsers">支持哪些浏览器？</summary><p data-i18n="faqBrowsersAnswer">支持桌面版 Chrome、Edge、Firefox，以及 Helium、Brave 等兼容浏览器。Firefox 需要 148 或更新版本。</p></details>
-      <details><summary data-i18n="faqPermissions">为什么需要访问网页？</summary><p data-i18n="faqPermissionsAnswer">修改配色和字体需要读取网页元素及其样式。这些处理在你的设备上完成。</p></details>
-      <details><summary data-i18n="faqSites">可以只在部分网站启用吗？</summary><p data-i18n="faqSitesAnswer">可以。在扩展弹窗中开关当前网站，也可以选取需要保留原样的元素。</p></details>
-      <details><summary data-i18n="faqUnavailable">为什么有些页面没有变化？</summary><p data-i18n="faqUnavailableAnswer">浏览器设置页和扩展商店等受保护页面不允许扩展修改。其他网站出现问题时，可以先关闭该网站的效果，再通过反馈链接报告。</p></details>
+      <div class="dialog-heading"><h2 id="faq-title" data-i18n="faq">FAQ</h2><button class="close-dialog" type="button" aria-label="Close" data-i18n-aria="close">×</button></div>
+      <details open><summary data-i18n="faqBrowsers">Which browsers are supported?</summary><p data-i18n="faqBrowsersAnswer">Desktop Chrome, Edge, and Firefox 148+, plus compatible browsers such as Brave, Helium, and Zen, and Firefox for Android 148+.</p></details>
+      <details><summary data-i18n="faqPermissions">Why does Rosewash need page access?</summary><p data-i18n="faqPermissionsAnswer">Applying palettes, fonts, and layout rules requires reading page elements and styles. All processing happens locally on your device.</p></details>
+      <details><summary data-i18n="faqSites">Can I control specific sites or elements?</summary><p data-i18n="faqSitesAnswer">Yes. Toggle theme and fonts independently per site in the popup, or use Pick to leave individual blocks untouched.</p></details>
+      <details><summary data-i18n="faqLayouts">Are site reading layouts turned on automatically?</summary><p data-i18n="faqLayoutsAnswer">No. Optional layouts for X, Zhihu, Bilibili, YouTube, and arXiv, along with banner cleanup, are off by default. Desktop Firefox also matches the browser frame to your palette.</p></details>
+      <details><summary data-i18n="faqUnavailable">Why do some browser pages stay unchanged?</summary><p data-i18n="faqUnavailableAnswer">Browsers restrict extensions from modifying internal settings and extension store pages. If a regular site looks off, toggle that site off and report it via Feedback.</p></details>
     </dialog>
 
     <dialog class="image-dialog" id="image-dialog" aria-labelledby="image-title">
-      <div class="dialog-heading"><h2 id="image-title"></h2><button class="button close-dialog" type="button" aria-label="关闭" data-i18n-aria="close">×</button></div>
+      <div class="dialog-heading"><h2 id="image-title"></h2><button class="close-dialog" type="button" aria-label="Close" data-i18n-aria="close">×</button></div>
       <img id="large-image" width="1800" height="1200" alt="">
     </dialog>
   </body>

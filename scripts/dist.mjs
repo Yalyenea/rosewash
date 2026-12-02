@@ -13,7 +13,7 @@ const directory = distDirectory(browser);
 const destination = join(root, directory);
 await rm(destination, { recursive: true, force: true });
 await mkdir(join(destination, "icons"), { recursive: true });
-for (const file of ["popup.html", "options.html", "src"]) {
+for (const file of ["LICENSE", "popup.html", "options.html", "src"]) {
   await cp(join(root, file), join(destination, file), {
     recursive: true, filter: (path) => !path.endsWith(".DS_Store")
   });
