@@ -778,10 +778,13 @@ when Rosewash is enabled, X is not blocked, and `xCompactLayout` is true.
 
 - From 720px, `x.css` collapses X's native navigation to an 88px rail and
   hides the right sidebar and floating dock. The main column and timeline
-  share the selected width through X's CSS variables. The column centers in
-  the viewport when space permits and keeps at least 12px clear of the rail.
+  share the selected width. The column centers in the viewport when space
+  permits and keeps at least 12px clear of the rail.
   The rail and profile cards use X's native interactions. Below 720px, the
   layout follows X's defaults.
+- During the rollout, the marked `Legacy X (rweb)` block handles pages with
+  the original timeline structure. Remove that block once X finishes migrating
+  signed-in traffic.
 - The independent `xAutoExpandReplies` switch in Settings → Sites → X.com
   defaults to off. The content runtime sets `data-rosewash-x-expand-replies`
   while Rosewash and the site are enabled. At any viewport width, `x.js` finds
