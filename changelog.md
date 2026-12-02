@@ -10,6 +10,8 @@
   rail in narrow windows.
 - Restore the compact layout on legacy X pages during the redesigned site's
   rollout.
+- Keep the legacy X navigation rail in place when switching pages and apply
+  Hide ads to legacy promoted posts.
 - Fold Bilibili video collections by default and keep expanded episode lists
   scrollable. Remove duplicate editor space when the floating comment input
   is visible.

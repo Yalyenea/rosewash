@@ -45,9 +45,15 @@ html[data-rosewash-x-hide-ads]
   }
 }
 
-/* Legacy X (rweb). Remove this block after the signed-in rollout completes. */
+/* Legacy X (rweb). Remove the following rules after the signed-in rollout completes. */
+html[data-rosewash-x-hide-ads] #react-root
+  [data-testid="cellInnerDiv"]:has([data-testid="placementTracking"] > article[data-testid="tweet"]) {
+  display: none !important;
+}
+
 @media (min-width: 720px) {
-  html[data-rosewash-x-compact] #react-root:has(main[role="main"] [data-testid="primaryColumn"]) {
+  /* The banner stays mounted while rweb replaces the primary column. */
+  html[data-rosewash-x-compact] #react-root:has(header[role="banner"]) {
     header[role="banner"] {
       flex: 0 0 var(--rosewash-x-rail) !important;
 
@@ -94,7 +100,7 @@ html[data-rosewash-x-hide-ads]
       }
     }
 
-    main[role="main"] {
+    main[role="main"]:has([data-testid="primaryColumn"]) {
       min-inline-size: 0 !important;
 
       > div:has([data-testid="primaryColumn"]) {

@@ -782,9 +782,9 @@ when Rosewash is enabled, X is not blocked, and `xCompactLayout` is true.
   permits and keeps at least 12px clear of the rail.
   The rail and profile cards use X's native interactions. Below 720px, the
   layout follows X's defaults.
-- During the rollout, the marked `Legacy X (rweb)` block handles pages with
-  the original timeline structure. Remove that block once X finishes migrating
-  signed-in traffic.
+- The `Legacy X (rweb)` section scopes the old layout to the banner, which
+  stays mounted while navigation replaces the primary column. Remove the
+  section once X finishes migrating signed-in traffic.
 - The independent `xAutoExpandReplies` switch in Settings → Sites → X.com
   defaults to off. The content runtime sets `data-rosewash-x-expand-replies`
   while Rosewash and the site are enabled. At any viewport width, `x.js` finds
@@ -794,8 +794,9 @@ when Rosewash is enabled, X is not blocked, and `xCompactLayout` is true.
   navigation events trigger checks. A `WeakMap` tracks clicked buttons by
   post ID so recycled buttons can expand a different reply.
 - When `xHideAds` is enabled, the content runtime sets `data-rosewash-x-hide-ads`
-  on the top-level X page. `x.css` hides promoted feed rows by X's disclosure
-  markers, including newly mounted rows. Pausing Rosewash restores the rows.
+  on the top-level X page. `x.css` hides promoted feed rows using the legacy
+  placement wrapper or the redesigned site's disclosure markers. The rules
+  also apply to newly mounted rows. Pausing Rosewash restores the rows.
 - `test/x-layout.test.js` covers the rail, centering, timeline width, and
   reply expansion across navigation and virtualized rows.
 
