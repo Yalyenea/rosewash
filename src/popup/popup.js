@@ -28,7 +28,7 @@
 
   function paintPopupChrome() {
     const themeKey = core.resolveSettingsThemeKey(settings, systemAppearance.matches);
-    const palette = core.PALETTES[themeKey];
+    const palette = core.paletteForTheme(themeKey, settings);
     const root = document.documentElement;
     root.dataset.theme = themeKey;
     for (const token of ["base", "surface", "overlay", "text", "muted"]) {
@@ -39,12 +39,32 @@
     root.style.colorScheme = core.isDarkThemeKey(themeKey) ? "dark" : "light";
   }
 
+  let renderedPalettes;
+  function renderPaletteChoices() {
+    const signature = JSON.stringify(settings.customPalettes);
+    if (signature === renderedPalettes) return;
+    renderedPalettes = signature;
+    for (const [select, variant] of [[lightSelect, "light"], [darkSelect, "dark"]]) {
+      const presets = document.createElement("optgroup");
+      presets.label = "Built-in";
+      for (const preset of core.listPresets(variant)) presets.appendChild(new Option(preset.label, preset.id));
+      const group = document.createElement("optgroup");
+      group.label = "Custom";
+      for (const [id, entry] of core.listCustomPalettes(settings.customPalettes, variant)) {
+        group.appendChild(new Option(entry.label, id));
+      }
+      select.replaceChildren(presets);
+      if (group.children.length) select.appendChild(group);
+    }
+  }
+
   function render() {
     const restriction = core.pageRestrictionForUrl(activeTab?.url);
     enabledInput.checked = settings.enabled;
     enabledInput.title = settings.enabled ? "Pause Rosewash on all sites" : "Resume Rosewash on all sites";
     document.querySelector("#host").textContent = activeHost || "unsupported page";
     document.querySelector("#host").title = activeHost;
+    renderPaletteChoices();
     lightSelect.value = settings.presetLight;
     darkSelect.value = settings.presetDark;
     xLayoutInput.checked = settings.xCompactLayout;
@@ -182,9 +202,6 @@
   });
 
   async function init() {
-    for (const [select, variant] of [[lightSelect, "light"], [darkSelect, "dark"]]) {
-      for (const preset of core.listPresets(variant)) select.add(new Option(preset.label, preset.id));
-    }
     const read = ++settingsRead;
     const [tabs, raw] = await Promise.all([
       chrome.tabs.query({ active: true, currentWindow: true }), chrome.storage.sync.get(null)

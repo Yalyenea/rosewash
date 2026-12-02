@@ -368,6 +368,22 @@ test("Firefox keeps the browser frame on the resolved palette", async () => {
   assert.equal(runtime.themeCalls.length, 3);
 });
 
+test("Firefox updates the frame when a selected custom palette changes in place", async () => {
+  const runtime = background({ firefox: true });
+  const id = "custom-00000000-0000-4000-8000-000000000001";
+  const colors = { base: "#f0f0f0", surface: "#ffffff", overlay: "#eeeeee", text: "#333333", muted: "#777777", link: "#2266aa" };
+  const palette = { label: "Paper", variant: "light", colors, accents: Array(8).fill("#eeeeee") };
+  const stored = { presetLight: id, [`palette:${id}`]: palette };
+  for (const text of ["#333333", "#226644"]) {
+    colors.text = text;
+    runtime.store(stored);
+    runtime.storageChanged();
+    await flush();
+    assert.equal(runtime.themeCalls.at(-1).update.colors.tab_text, text);
+  }
+  assert.equal(runtime.themeCalls.length, 2);
+});
+
 test("toolbar icon is gray when the tab's site is off, paused, or protected", async () => {
   const runtime = background();
   // Independent font permissions must not mask the site's theme-off indicator.

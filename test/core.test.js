@@ -457,6 +457,78 @@ test("resolves independent light and dark presets", async () => {
   }, false), "tokyo-night-dark");
 });
 
+const daylightId = "custom-00000000-0000-4000-8000-000000000001";
+const nightId = "custom-00000000-0000-4000-8000-000000000002";
+
+function customPalette(core, variant) {
+  const preset = core.PRESETS["rose-pine"];
+  return { label: "My palette", variant, colors: { ...preset[variant] }, accents: [...preset.accents] };
+}
+
+test("custom palettes round-trip in separate sync items and resolve only for their variant", async () => {
+  const core = await loadCore();
+  const day = customPalette(core, "light");
+  const night = customPalette(core, "dark");
+  const settings = core.plainSettings({
+    presetLight: daylightId, presetDark: nightId,
+    customPalettes: { [daylightId]: day, [nightId]: night }
+  });
+  const stored = core.storageChanges({}, settings).set;
+  assert.equal("customPalettes" in stored, false);
+  assert.ok(core.isSettingsStorageKey(`palette:${nightId}`));
+  assert.deepEqual(plain(core.plainSettings(stored)), plain(settings));
+  assert.deepEqual(plain(core.storageChanges(stored, settings)), { set: {}, remove: [] });
+  assert.equal(core.resolveSettingsThemeKey(stored, true), nightId + "-dark");
+  assert.equal(core.resolveSettingsThemeKey(stored, false), daylightId + "-light");
+  assert.equal(core.normalizeSettings({ ...stored, presetDark: daylightId }).presetDark, "rose-pine");
+  const broken = { ...stored, [`palette:${daylightId}`]: { ...day, colors: { ...day.colors, link: "invalid" } } };
+  assert.equal(core.normalizeSettings(broken).presetLight, "rose-pine");
+  assert.deepEqual(plain(core.listCustomPalettes(settings.customPalettes, "dark")).map(([id]) => id), [nightId]);
+  const deleted = core.storageChanges(stored, { ...settings, customPalettes: { [daylightId]: day } });
+  assert.deepEqual(plain(deleted), { set: { presetDark: "rose-pine" }, remove: [`palette:${nightId}`] });
+});
+
+test("custom palette saves merge by id and reject stale changes to the same palette", async () => {
+  const core = await loadCore();
+  const day = customPalette(core, "light");
+  const night = customPalette(core, "dark");
+  const baseline = core.plainSettings({ presetLight: daylightId, customPalettes: { [daylightId]: day } });
+  const latest = { ...baseline, presetLight: "catppuccin", customPalettes: { ...baseline.customPalettes, [nightId]: night } };
+  const renamed = { ...baseline, customPalettes: { [daylightId]: { ...day, label: "Paper" } } };
+  const merged = core.mergeSettingsEdits(latest, baseline, renamed);
+  assert.equal(merged.customPalettes[daylightId].label, "Paper");
+  assert.equal(merged.customPalettes[nightId].variant, "dark");
+  const deletion = { ...baseline, customPalettes: {} };
+  const deleted = core.mergeSettingsEdits(latest, baseline, deletion);
+  assert.equal(deleted.presetLight, "catppuccin");
+  assert.deepEqual(Object.keys(deleted.customPalettes), [nightId]);
+  assert.throws(() => core.mergeSettingsEdits(deleted, baseline, renamed), /another window/);
+  assert.throws(() => core.mergeSettingsEdits(merged, baseline, deletion), /another window/);
+});
+
+test("editing a selected custom palette repaints colors and semantic accents under the same id", async () => {
+  const core = await loadCore();
+  const dark = customPalette(core, "dark");
+  const settings = { appearance: "dark", presetDark: nightId, dimImages: true, customPalettes: { [nightId]: dark } };
+  const { document, window, byId } = createMockDom({ tree: [{ id: "error", color: "#e53935" }, { id: "link", tag: "a" }] });
+  const engine = core.createEngine({ document, window });
+  assert.equal(engine.apply(settings).theme, nightId + "-dark");
+  assert.ok(core.imageDimmingActive(settings, false));
+  assert.ok(document.documentElement.hasAttribute("data-rosewash-dim"));
+  const previousError = byId.get("error").style.getPropertyValue("color");
+  dark.accents[0] = "#22ff33";
+  engine.apply(settings);
+  const palette = core.paletteForTheme(nightId + "-dark", core.plainSettings(settings));
+  const expectedError = core.chromaticTextFor(core.parseColor("#e53935"), palette);
+  assert.notEqual(expectedError, previousError);
+  assert.equal(byId.get("error").style.getPropertyValue("color"), expectedError);
+  dark.colors.link = "#ffeb95";
+  engine.apply(settings);
+  assert.equal(byId.get("link").style.getPropertyValue("color"), dark.colors.link);
+  assert.equal(engine.apply({ ...settings, customPalettes: {} }).theme, "rose-pine-dark");
+  assert.equal(byId.get("link").style.getPropertyValue("color"), core.PALETTES.moon.link);
+});
+
 test("engine applies the matching variant preset", async () => {
   const core = await loadCore();
   const { document, window } = createMockDom({
@@ -707,6 +779,7 @@ test("plainSettings freezes a storage-safe settings blob", async () => {
     dimImages: false,
     imageBrightness: 80,
     ignoredElements: {},
+    customPalettes: {},
     presetLight: "catppuccin",
     customFontsEnabled: false,
     fontEnglish: "",
@@ -2832,6 +2905,7 @@ test("normalizes settings and blocked hosts", async () => {
     dimImages: false,
     imageBrightness: 80,
     ignoredElements: {},
+    customPalettes: {},
     presetLight: "rose-pine",
     presetDark: "rose-pine",
     customFontsEnabled: false,
@@ -2870,6 +2944,7 @@ test("normalizes settings and blocked hosts", async () => {
     dimImages: false,
     imageBrightness: 80,
     ignoredElements: {},
+    customPalettes: {},
     presetLight: "catppuccin",
     presetDark: "catppuccin",
     fontDisabledHosts: [],
@@ -2908,6 +2983,7 @@ test("normalizes settings and blocked hosts", async () => {
     dimImages: false,
     imageBrightness: 80,
     ignoredElements: {},
+    customPalettes: {},
     presetLight: "rose-pine",
     presetDark: "dracula",
     fontDisabledHosts: [],

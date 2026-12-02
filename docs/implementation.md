@@ -111,7 +111,7 @@ extension and do not follow its palette, Auto mode, or pause switch.
 
 ## Settings schema
 
-Stored in **`chrome.storage.sync`**.
+The normalized settings below are backed by **`chrome.storage.sync`**.
 
 ```json
 {
@@ -125,6 +125,7 @@ Stored in **`chrome.storage.sync`**.
   "fontMonospace": "",
   "presetLight": "rose-pine",
   "presetDark": "rose-pine",
+  "customPalettes": {},
   "appearance": "auto",
   "xCompactLayout": false,
   "xAutoExpandReplies": false,
@@ -155,8 +156,8 @@ Stored in **`chrome.storage.sync`**.
 | `colorOverridesEnabled` | boolean | Enables theme overrides; true for existing installs. Turning it off keeps palettes saved and custom fonts active. |
 | `customFontsEnabled` | boolean | Enables custom page fonts; off by default |
 | `fontEnglish`, `fontChinese`, `fontMath`, `fontMonospace` | string | Local font family or face names; empty preserves page typography |
-| `presetLight` | preset id with a light variant | Palette used when appearance resolves to light |
-| `presetDark` | preset id with a dark variant | Palette used when appearance resolves to dark |
+| `presetLight` | built-in or custom light palette ID | Palette used when appearance resolves to light |
+| `presetDark` | built-in or custom dark palette ID | Palette used when appearance resolves to dark |
 | `appearance` | `auto` \| `light` \| `dark` | `auto` follows `prefers-color-scheme` |
 | `xCompactLayout` | boolean | Enables Rosewash's compact single-column layout on X |
 | `xAutoExpandReplies` | boolean | Automatically expands truncated reply text on X post pages, independently of compact layout |
@@ -196,6 +197,11 @@ Normalization lives in `RosewashCore.normalizeSettings()`:
   keeps each item under the sync 8 KB per-item quota. `normalizeSettings`
   assembles them into `ignoredElements`, merging any legacy `ignoredElements`
   item. `isSettingsStorageKey` recognizes settings, legacy, and `ignored:` keys.
+- Each custom palette has its own `palette:custom-<UUID>` storage item.
+  Normalization collects these into `customPalettes`, keyed by ID. Each entry
+  contains a label, a light or dark variant, six color tokens and eight accent
+  seeds. The blue seed follows the link color. Settings edits merge by ID
+  and report conflicts when another window has changed the same palette.
 - Unknown or variant-missing `presetLight` / `presetDark` become `rose-pine`.
 - Unknown `appearance` falls back to `auto`.
 - Legacy blobs with only `preset` copy that family into both slots when the
@@ -690,7 +696,11 @@ old snapshot. Notification responses never block the next save.
 
 - Theme, Fonts, and Sites each have a tab. Browsers with the commands API
   also have a Shortcuts tab.
-- Light and dark palettes remain expanded in equal-width button grids.
+- Theme groups built-in and custom palettes separately for each appearance.
+  **Custom → New** starts a named copy from any palette of the same appearance.
+  Saving a new palette selects it. Editing keeps the current selection and
+  refreshes open pages when their active colors change. Deleting the selected
+  palette restores Rose Pine for that appearance.
   Settings chrome follows the selected palette and system appearance, and
   turns plain when Override theme is off, matching the popup.
 - Override theme and Override fonts are independent switches. Theme overrides

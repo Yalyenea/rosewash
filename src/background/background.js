@@ -168,22 +168,20 @@ function firefoxTheme(palette, variant) {
 async function syncBrowserTheme() {
   if (!chrome.theme) return;
   const settings = core.plainSettings(await chrome.storage.sync.get(null));
-  let key = "";
-  let palette;
+  let theme = null;
   if (settings.enabled) {
     const resolved = core.resolveSettingsThemeKey(
       settings, matchMedia("(prefers-color-scheme: dark)").matches
     );
-    const candidate = core.PALETTES[resolved];
-    if (candidate && candidate.tint !== false) {
-      key = resolved;
-      palette = candidate;
-    }
+    const palette = core.paletteForTheme(resolved, settings);
+    if (palette.tint !== false) theme = firefoxTheme(palette, core.isDarkThemeKey(resolved) ? "dark" : "light");
   }
+  // A saved palette can change colors without changing its id.
+  const key = JSON.stringify(theme);
   if (key === browserThemeKey) return;
   browserThemeKey = key;
-  if (palette) {
-    await chrome.theme.update(firefoxTheme(palette, key.endsWith("-dark") ? "dark" : "light"));
+  if (theme) {
+    await chrome.theme.update(theme);
   } else {
     await chrome.theme.reset();
   }

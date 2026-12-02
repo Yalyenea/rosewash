@@ -57,6 +57,7 @@ const scriptFiles = [
   "src/background/background.js",
   "src/popup/popup.js",
   "src/options/options.js",
+  "src/options/palette-editor.js",
   "src/settings/fonts.js",
   ...(manifest.content_scripts || []).flatMap((entry) => entry.js || []),
   "scripts/validate.mjs",

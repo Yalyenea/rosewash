@@ -42,8 +42,13 @@
   const arxivLayoutInput = document.querySelector("#arxiv-layout");
   const arxivWidthInput = document.querySelector("#arxiv-column-width");
   const arxivWidthValue = document.querySelector("#arxiv-column-width-value");
-  const lightList = document.querySelector("#preset-light-list");
-  const darkList = document.querySelector("#preset-dark-list");
+  const variants = ["light", "dark"];
+  const presetLists = {};
+  const customLists = {};
+  for (const variant of variants) {
+    presetLists[variant] = document.querySelector(`#preset-${variant}-list`);
+    customLists[variant] = document.querySelector(`#custom-${variant}-list`);
+  }
   const hostTextarea = document.querySelector("#disabled-hosts");
   const enabledHostsTextarea = document.querySelector("#enabled-hosts");
   const fontPicker = globalThis.RosewashFonts.createPicker({
@@ -96,8 +101,7 @@
     if (!document.hidden) refreshShortcut();
   });
 
-  let selectedLight = DEFAULT_SETTINGS.presetLight;
-  let selectedDark = DEFAULT_SETTINGS.presetDark;
+  const selected = { light: DEFAULT_SETTINGS.presetLight, dark: DEFAULT_SETTINGS.presetDark };
   let formBaseline = DEFAULT_SETTINGS;
   let loaded = false;
   let saveTimer = 0;
@@ -140,11 +144,12 @@
   function paintSettingsChrome() {
     const themeKey = core.resolveSettingsThemeKey({
       colorOverridesEnabled: colorsInput.checked,
+      customPalettes: formBaseline.customPalettes,
       appearance: selectedAppearance(),
-      presetLight: selectedLight,
-      presetDark: selectedDark
+      presetLight: selected.light,
+      presetDark: selected.dark
     }, systemAppearance.matches);
-    const palette = core.PALETTES[themeKey];
+    const palette = core.paletteForTheme(themeKey, formBaseline);
     const root = document.documentElement;
     root.dataset.theme = themeKey;
     for (const token of ["base", "surface", "overlay", "text"]) {
@@ -207,7 +212,8 @@
     brightnessInput.disabled = !dimInput.checked;
     const form = {
       colorOverridesEnabled: colorsInput.checked,
-      dimImages: dimInput.checked, appearance: selectedAppearance(), presetLight: selectedLight, presetDark: selectedDark
+      customPalettes: formBaseline.customPalettes,
+      dimImages: dimInput.checked, appearance: selectedAppearance(), presetLight: selected.light, presetDark: selected.dark
     };
     document.querySelector("#dim-status").textContent = !dimInput.checked
       ? "Lower image brightness with dark palettes"
@@ -264,72 +270,98 @@
     }, 1600);
   }
 
-  function swatchColors(tokens) {
-    return {
-      base: tokens.base,
-      surface: tokens.surface,
-      text: tokens.text,
-      link: tokens.link
-    };
+  function paletteCard(variant, id, label, colors, custom = false) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "preset-card";
+    button.dataset.preset = id;
+    if (!custom) button.setAttribute("role", "option");
+
+    const swatches = document.createElement("span");
+    swatches.className = "swatches";
+    swatches.setAttribute("aria-hidden", "true");
+    for (const color of [colors.base, colors.surface, colors.text, colors.link]) {
+      const swatch = document.createElement("span");
+      swatch.style.background = color;
+      swatches.appendChild(swatch);
+    }
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = label;
+    button.title = label;
+    button.appendChild(swatches);
+    button.appendChild(name);
+    button.addEventListener("click", () => {
+      selectPalette(variant, id);
+      return saveSettings();
+    });
+    return button;
   }
 
-  function fillPresetList(list, variant, onSelect) {
-    list.replaceChildren();
-
-    for (const preset of core.listPresets(variant)) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "preset-card";
-      button.dataset.preset = preset.id;
-      button.setAttribute("role", "option");
-      button.setAttribute("aria-selected", "false");
-
-      const colors = swatchColors(preset[variant]);
-      // Assign text and styles directly so store review needs no HTML sanitization exception.
-      const swatches = document.createElement("span");
-      swatches.className = "swatches";
-      swatches.setAttribute("aria-hidden", "true");
-      for (const color of Object.values(colors)) {
-        const swatch = document.createElement("span");
-        swatch.style.background = color;
-        swatches.appendChild(swatch);
+  function selectPalette(variant, id) {
+    selected[variant] = id;
+    const custom = formBaseline.customPalettes[id];
+    const heading = document.querySelector(`.palette-group[data-variant='${variant}'] .selected-name`);
+    heading.textContent = custom ? `Custom · ${custom.label}` : core.PRESETS[id].label;
+    for (const list of [presetLists[variant], customLists[variant]]) {
+      for (const button of list.querySelectorAll(".preset-card")) {
+        const active = button.dataset.preset === id;
+        button.setAttribute(list === customLists[variant] ? "aria-pressed" : "aria-selected", String(active));
+        button.classList.toggle("is-selected", active);
       }
-      const name = document.createElement("span");
-      name.className = "name";
-      name.textContent = preset.label;
-      button.appendChild(swatches);
-      button.appendChild(name);
-
-      button.addEventListener("click", () => {
-        onSelect(preset.id);
-      });
-
-      list.appendChild(button);
     }
-  }
-
-  function markSelected(list, presetId) {
-    for (const button of list.querySelectorAll(".preset-card")) {
-      const on = button.dataset.preset === presetId;
-      button.setAttribute("aria-selected", String(on));
-      button.classList.toggle("is-selected", on);
-    }
-  }
-
-  function selectLight(presetId) {
-    selectedLight = presetId;
-    document.querySelector(".palette-group[data-variant='light'] .selected-name").textContent = core.PRESETS[presetId].label;
-    markSelected(lightList, presetId);
     paintSettingsChrome();
     renderImageDimming();
   }
 
-  function selectDark(presetId) {
-    selectedDark = presetId;
-    document.querySelector(".palette-group[data-variant='dark'] .selected-name").textContent = core.PRESETS[presetId].label;
-    markSelected(darkList, presetId);
-    paintSettingsChrome();
-    renderImageDimming();
+  let editorBaseline;
+  const paletteEditor = globalThis.createPaletteEditor({
+    onSave: savePaletteEdit,
+    onDelete: (id) => savePaletteEdit(id, null)
+  });
+
+  function openPaletteEditor(variant, editId) {
+    if (!loaded) return;
+    // Diff against what the editor opened, even if another tab changes storage.
+    editorBaseline = formBaseline;
+    paletteEditor.open({ variant, selectedId: selected[variant], editId, customPalettes: editorBaseline.customPalettes });
+  }
+
+  async function savePaletteEdit(id, entry) {
+    const customPalettes = { ...editorBaseline.customPalettes };
+    const next = { ...editorBaseline, customPalettes };
+    if (entry) {
+      if (!customPalettes[id]) next[entry.variant === "light" ? "presetLight" : "presetDark"] = id;
+      customPalettes[id] = entry;
+    } else {
+      delete customPalettes[id];
+    }
+    const response = await chrome.runtime.sendMessage({
+      type: "rosewash:edit-settings", baseline: editorBaseline, settings: next
+    });
+    if (!response?.ok) throw new Error(response?.error || "Could not update the palette.");
+    await reloadFromStorage();
+  }
+
+  function renderCustomPalettes(customPalettes) {
+    for (const variant of variants) {
+      const rows = [];
+      for (const [id, entry] of core.listCustomPalettes(customPalettes, variant)) {
+        const row = document.createElement("div");
+        row.className = "custom-palette-card";
+        row.appendChild(paletteCard(variant, id, entry.label, entry.colors, true));
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "palette-edit";
+        edit.textContent = "Edit";
+        edit.dataset.editId = id;
+        edit.setAttribute("aria-label", `Edit ${entry.label}`);
+        edit.addEventListener("click", () => openPaletteEditor(variant, id));
+        row.appendChild(edit);
+        rows.push(row);
+      }
+      customLists[variant].replaceChildren(...rows);
+    }
   }
 
   function render(settings) {
@@ -339,6 +371,9 @@
       // Keep that baseline with the focused draft so unseen external rules survive.
       if (loaded && document.activeElement === input) normalized[key] = formBaseline[key];
       else input.value = normalized[key].join("\n");
+    }
+    if (!loaded || JSON.stringify(formBaseline.customPalettes) !== JSON.stringify(normalized.customPalettes)) {
+      renderCustomPalettes(normalized.customPalettes);
     }
     formBaseline = normalized;
     enabledInput.checked = normalized.enabled;
@@ -367,8 +402,8 @@
     ignoredElements = normalized.ignoredElements;
     renderIgnoredElements();
     document.querySelector(`input[name='appearance'][value='${normalized.appearance}']`).checked = true;
-    selectLight(normalized.presetLight);
-    selectDark(normalized.presetDark);
+    selectPalette("light", normalized.presetLight);
+    selectPalette("dark", normalized.presetDark);
   }
 
   // Popup edits, picker rules, and shortcuts change storage while this page is open.
@@ -393,8 +428,8 @@
       colorOverridesEnabled: colorsInput.checked,
       customFontsEnabled: customFontsInput.checked,
       ...fontPicker.values(),
-      presetLight: selectedLight,
-      presetDark: selectedDark,
+      presetLight: selected.light,
+      presetDark: selected.dark,
       appearance: selectedAppearance(),
       xCompactLayout: xCompactInput.checked,
       xAutoExpandReplies: xAutoExpandInput.checked,
@@ -518,8 +553,12 @@
     if (areaName === "sync") reloadFromStorage();
   });
 
-  fillPresetList(lightList, "light", (id) => { selectLight(id); return saveSettings(); });
-  fillPresetList(darkList, "dark", (id) => { selectDark(id); return saveSettings(); });
+  for (const variant of variants) {
+    for (const preset of core.listPresets(variant)) {
+      presetLists[variant].appendChild(paletteCard(variant, preset.id, preset.label, preset[variant]));
+    }
+    document.querySelector(`#new-${variant}-palette`).addEventListener("click", () => openPaletteEditor(variant));
+  }
   paintSettingsChrome();
   refreshShortcut();
   reloadFromStorage();

@@ -33,6 +33,50 @@ test("Settings lists a scoped picker path and removes only that rule", async () 
   await ui.done();
   assert.deepEqual(ui.raw()[key], ["#legacy"]);
 });
+
+test("custom palettes can be copied, edited, switched in the popup and deleted independently", async () => {
+  const ui = await settingsUI("options", { presetLight: "github" });
+  const submit = () => ui.element("#palette-editor-form").emit("submit", { preventDefault() {} });
+  await ui.element("#new-light-palette").emit("click");
+  assert.equal(ui.element("#palette-source").value, "github");
+  ui.element("#palette-name").value = "Morning";
+  const base = ui.element("#palette-color-fields").children[0].children[1].children[1];
+  base.value = "#efe";
+  await base.emit("input");
+  await submit();
+  const first = ui.raw().presetLight;
+  assert.match(first, /^custom-/);
+  assert.equal(ui.raw()[`palette:${first}`].colors.base, "#eeffee");
+
+  await ui.element("#new-light-palette").emit("click");
+  assert.equal(ui.element("#palette-source").value, first);
+  ui.element("#palette-name").value = "Notebook";
+  await submit();
+  const second = ui.raw().presetLight;
+  assert.notEqual(first, second);
+  const customs = ui.element("#custom-light-list");
+  assert.equal(customs.children.length, 2);
+  await customs.children[0].children[1].emit("click");
+  ui.element("#palette-name").value = "Morning paper";
+  await submit();
+  assert.equal(ui.raw().presetLight, second);
+
+  const popup = await settingsUI("popup", ui.raw());
+  const light = popup.element("#preset-light");
+  assert.deepEqual(light.children.map(group => group.label), ["Built-in", "Custom"]);
+  assert.deepEqual(light.children[1].children.map(option => option.text), ["Morning paper", "Notebook"]);
+  assert.equal(popup.element("#preset-dark").children.length, 1);
+  light.value = first;
+  await popup.change("#preset-light");
+  assert.equal(popup.raw().presetLight, first);
+
+  await customs.children[1].children[1].emit("click");
+  await ui.element("#palette-delete").emit("click");
+  await submit();
+  assert.equal(ui.raw().presetLight, "rose-pine");
+  assert.equal(ui.raw()[`palette:${second}`], undefined);
+  assert.equal(ui.raw()[`palette:${first}`].label, "Morning paper");
+});
 function deferred() {
   let resolve;
   const promise = new Promise((done) => { resolve = done; });
@@ -47,6 +91,7 @@ async function settingsUI(page, initial = {}, browser = "chrome", fontList = [],
       this.value = "";
       this._checked = false;
       this.disabled = false;
+      this.validity = { valid: true };
       this.options = [];
       this.children = [];
       this.dataset = {};
@@ -69,7 +114,17 @@ async function settingsUI(page, initial = {}, browser = "chrome", fontList = [],
     replaceChildren(...children) { this.options = children; this.children = children; }
     add(option) { this.options.push(option); }
     appendChild(child) { child.parentElement = this; this.children.push(child); }
-    querySelectorAll() { return this.children; }
+    querySelectorAll(selector) {
+      return this.children.flatMap(child => [
+        ...(selector === `.${child.className}` ? [child] : []),
+        ...(child.querySelectorAll?.(selector) || [])
+      ]);
+    }
+    showModal() { this.open = true; }
+    close() { this.open = false; }
+    select() {}
+    setCustomValidity(message) { this.validity.valid = !message; }
+    reportValidity() { return true; }
     focus() { document.activeElement = this; }
     blur() { document.activeElement = null; return this.emit("blur"); }
     scrollIntoView() {}
@@ -180,7 +235,7 @@ async function settingsUI(page, initial = {}, browser = "chrome", fontList = [],
   backgroundContext.importScripts = () => vm.runInContext(source("src/content/core.js"), backgroundContext);
   vm.runInContext(source("src/background/background.js"), backgroundContext);
   const context = vm.createContext({
-    URL, console, document, Event, navigator: { userAgent: browser === "edge" ? "Edg/150.0" : "Firefox/150.0" },
+    URL, console, document, Event, crypto, navigator: { userAgent: browser === "edge" ? "Edg/150.0" : "Firefox/150.0" },
     Option: class { constructor(label, value) { this.text = label; this.value = value; } },
     window: {
       innerHeight: 800,
@@ -209,7 +264,8 @@ async function settingsUI(page, initial = {}, browser = "chrome", fontList = [],
       tabs
     }
   });
-  for (const path of ["src/content/core.js", "src/settings/fonts.js", `src/${page}/${page}.js`]) {
+  const editorScripts = page === "options" ? ["src/options/palette-editor.js"] : [];
+  for (const path of ["src/content/core.js", "src/settings/fonts.js", ...editorScripts, `src/${page}/${page}.js`]) {
     vm.runInContext(source(path), context);
   }
   await settle();

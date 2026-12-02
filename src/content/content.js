@@ -105,7 +105,7 @@
       return;
     }
 
-    const settings = core.normalizeSettings(settingsCache);
+    const settings = settingsCache;
     const host = window.location.hostname.toLowerCase();
     // Site layouts belong to the top-level page, never to embedded frames.
     const allowed = window.top === window

@@ -44,7 +44,7 @@ function picker({ holdRead = false, failRead = false, touch = false, pickerRuleF
     window, document,
     RosewashCore: {
       plainSettings: (value) => value,
-      PALETTES: { test: {} }, resolveSettingsThemeKey: () => "test",
+      paletteForTheme: () => ({}), resolveSettingsThemeKey: () => "test",
       pickerRuleForElement
     },
     chrome: {

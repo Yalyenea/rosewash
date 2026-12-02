@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Create light or dark custom palettes from a built-in theme or a saved copy.
+  Preview individual color edits in Settings and switch palettes from the popup.
 - Keep site rules and element picks read-only in private windows. Concurrent
   settings edits preserve rules added elsewhere and Firefox keeps spaces in
   font names while typing. Refresh can recover from a temporary storage error.

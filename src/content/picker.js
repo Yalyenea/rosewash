@@ -207,7 +207,7 @@
       const settings = core.plainSettings(await chrome.storage.sync.get(null));
       if (session !== current) return;
       const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      current.overlay = createOverlay(core.PALETTES[core.resolveSettingsThemeKey(settings, dark)], touch);
+      current.overlay = createOverlay(core.paletteForTheme(core.resolveSettingsThemeKey(settings, dark), settings), touch);
       for (const [type, listener] of listeners) window.addEventListener(type, listener, true);
       window.addEventListener("scroll", paint, true);
       window.addEventListener("resize", paint);

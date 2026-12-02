@@ -214,6 +214,15 @@
   });
 
   const PRESET_IDS = Object.freeze(Object.keys(PRESETS));
+  const PALETTE_TOKENS = ["base", "surface", "overlay", "muted", "text", "link"];
+  const CUSTOM_PALETTE_ID = /^custom-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+  const PALETTE_KEY_PREFIX = "palette:";
+
+  function listCustomPalettes(customPalettes, variant) {
+    return Object.entries(customPalettes)
+      .filter(([, entry]) => !variant || entry.variant === variant)
+      .sort(([idA, a], [idB, b]) => a.label.localeCompare(b.label) || idA.localeCompare(idB));
+  }
 
   function listPresets(variant) {
     return Object.values(PRESETS)
@@ -250,6 +259,17 @@
     return Object.freeze(map);
   })());
 
+  function paletteForTheme(theme, settings) {
+    if (Object.hasOwn(PALETTES, theme)) return PALETTES[theme];
+    if (typeof theme !== "string") return null;
+    const split = theme.lastIndexOf("-");
+    const entry = settings?.customPalettes?.[theme.slice(0, split)];
+    if (entry && entry.variant === theme.slice(split + 1)) {
+      return { ...entry.colors, variant: entry.variant, accents: entry.accents };
+    }
+    return null;
+  }
+
   const X_SINGLE_COLUMN_WIDTHS = Object.freeze([520, 600, 680, 760]);
   const ZHIHU_ARTICLE_WIDTHS = Object.freeze([720, 840, 960, 1080]);
   const BILIBILI_COLUMN_WIDTHS = Object.freeze([720, 840, 960, 1080]);
@@ -270,6 +290,7 @@
     fontMonospace: "",
     presetLight: "rose-pine",
     presetDark: "rose-pine",
+    customPalettes: Object.freeze({}),
     appearance: "auto",
     xCompactLayout: false,
     xAutoExpandReplies: false,
@@ -636,8 +657,9 @@
 
   function paletteColorModel(palette) {
     if (!paletteColorModels.has(palette)) {
-      const preset = Object.values(PRESETS).find((entry) => entry.light === palette || entry.dark === palette);
-      const dark = preset.dark === palette;
+      const preset = palette.accents ? palette : Object.values(PRESETS)
+        .find((entry) => entry.light === palette || entry.dark === palette);
+      const dark = palette.variant === "dark" || preset.dark === palette;
       const accents = preset.accents.map((seed, role) => {
         // Website blue commonly marks primary actions and selected states.
         // Use this appearance's theme accent so every theme has its identity.
@@ -1012,6 +1034,28 @@
     }
   }
 
+  function normalizeCustomPalettes(source) {
+    const entries = new Map(isPlainObject(source.customPalettes) ? Object.entries(source.customPalettes) : []);
+    for (const [key, value] of Object.entries(source)) {
+      if (key.startsWith(PALETTE_KEY_PREFIX)) entries.set(key.slice(PALETTE_KEY_PREFIX.length), value);
+    }
+    const result = {};
+    const hex = (value) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+    for (const [id, entry] of entries) {
+      // Synced values also come from other installations. Discard an invalid
+      // palette as a unit so the renderer never receives a partial color model.
+      if (!CUSTOM_PALETTE_ID.test(id) || !isPlainObject(entry)
+        || !["light", "dark"].includes(entry.variant) || typeof entry.label !== "string"
+        || !entry.label.trim() || !PALETTE_TOKENS.every((key) => hex(entry.colors?.[key]))
+        || !Array.isArray(entry.accents) || entry.accents.length !== 8 || !Array.from(entry.accents).every(hex)) continue;
+      const colors = Object.fromEntries(PALETTE_TOKENS.map((key) => [key, entry.colors[key].toLowerCase()]));
+      const accents = entry.accents.map((color) => color.toLowerCase());
+      accents[5] = colors.link;
+      result[id] = { label: entry.label.trim().slice(0, 80), variant: entry.variant, colors, accents };
+    }
+    return result;
+  }
+
   function normalizeSettings(settings) {
     const source = settings && typeof settings === "object" ? settings : {};
     const disabledHosts = Array.isArray(source.disabledHosts)
@@ -1029,6 +1073,7 @@
       appearance = LEGACY_MODE_TO_APPEARANCE[source.mode];
     }
 
+    const customPalettes = normalizeCustomPalettes(source);
     return {
       enabled: source.enabled !== false,
       defaultEnabled: source.defaultEnabled !== false,
@@ -1038,8 +1083,9 @@
       fontChinese: normalizeFontName(source.fontChinese),
       fontMath: normalizeFontName(source.fontMath),
       fontMonospace: normalizeFontName(source.fontMonospace),
-      presetLight: presetIdForVariant(source.presetLight, source.preset, "light"),
-      presetDark: presetIdForVariant(source.presetDark, source.preset, "dark"),
+      presetLight: presetIdForVariant(source.presetLight, source.preset, "light", customPalettes),
+      presetDark: presetIdForVariant(source.presetDark, source.preset, "dark", customPalettes),
+      customPalettes,
       appearance,
       xCompactLayout: source.xCompactLayout === true,
       xAutoExpandReplies: source.xAutoExpandReplies === true,
@@ -1078,19 +1124,20 @@
 
   function isSettingsStorageKey(key) {
     return Object.hasOwn(DEFAULT_SETTINGS, key) || LEGACY_STORAGE_KEYS.includes(key)
-      || key.startsWith(IGNORED_KEY_PREFIX);
+      || key.startsWith(IGNORED_KEY_PREFIX) || key.startsWith(PALETTE_KEY_PREFIX);
   }
 
   // Writes only changed items, so no-op saves cost no sync write quota. Each
-  // site's picker rules get their own item to stay under the 8 KB per-item limit.
+  // site's picker rules and each custom palette get their own sync item.
   function storageChanges(raw, settings) {
-    const { ignoredElements, ...items } = plainSettings(settings);
+    const { ignoredElements, customPalettes, ...items } = plainSettings(settings);
     for (const [host, selectors] of Object.entries(ignoredElements)) items[IGNORED_KEY_PREFIX + host] = selectors;
+    for (const [id, palette] of Object.entries(customPalettes)) items[PALETTE_KEY_PREFIX + id] = palette;
     return {
       set: Object.fromEntries(Object.entries(items)
         .filter(([key, value]) => JSON.stringify(raw[key]) !== JSON.stringify(value))),
       remove: Object.keys(raw).filter((key) => !Object.hasOwn(items, key)
-        && (LEGACY_STORAGE_KEYS.includes(key) || key.startsWith(IGNORED_KEY_PREFIX)))
+        && isSettingsStorageKey(key))
     };
   }
 
@@ -1179,8 +1226,8 @@
     return ["youtube.com", "www.youtube.com"].includes(normalizeHost(host));
   }
 
-  function presetIdForVariant(value, legacyPreset, variant) {
-    if (PRESETS[value] && PRESETS[value][variant]) {
+  function presetIdForVariant(value, legacyPreset, variant, customPalettes) {
+    if (PRESETS[value]?.[variant] || customPalettes[value]?.variant === variant) {
       return value;
     }
     if (PRESETS[legacyPreset] && PRESETS[legacyPreset][variant]) {
@@ -1209,17 +1256,19 @@
     return `${presetId}-light`;
   }
 
-  function resolveSettingsThemeKey(settings, prefersDark) {
-    const normalized = normalizeSettings(settings);
-    const desired = resolveAppearance(normalized.appearance, prefersDark);
+  function themeKeyForSettings(settings, prefersDark, tintAllowed = settings.colorOverridesEnabled) {
+    const desired = resolveAppearance(settings.appearance, prefersDark);
     // Reuse the plain palette path so fonts keep working without page colors.
-    if (!normalized.colorOverridesEnabled) return desired === "dark" ? "dark-dark" : "light-light";
-    const presetId = desired === "dark" ? normalized.presetDark : normalized.presetLight;
+    if (!tintAllowed) return desired === "dark" ? "dark-dark" : "light-light";
+    const presetId = desired === "dark" ? settings.presetDark : settings.presetLight;
     return `${presetId}-${desired}`;
   }
 
-  function applyThemeTokens(root, theme) {
-    const palette = PALETTES[theme];
+  function resolveSettingsThemeKey(settings, prefersDark) {
+    return themeKeyForSettings(normalizeSettings(settings), prefersDark);
+  }
+
+  function applyThemeTokens(root, theme, palette = PALETTES[theme]) {
     if (!root || !palette) {
       return null;
     }
@@ -1230,7 +1279,7 @@
 
     if (root.getAttribute(THEME_ATTRIBUTE) !== theme) root.setAttribute(THEME_ATTRIBUTE, theme);
     // !important so stylesheet fallbacks in theme.css cannot keep Rose Pine.
-    for (const token of ["base", "surface", "overlay", "muted", "text", "link"]) {
+    for (const token of PALETTE_TOKENS) {
       const name = `--rosewash-${token}`;
       if (root.style.getPropertyValue(name) !== palette[token]
         || root.style.getPropertyPriority(name) !== "important") {
@@ -1266,6 +1315,7 @@
       fontMonospace: normalized.fontMonospace,
       presetLight: normalized.presetLight,
       presetDark: normalized.presetDark,
+      customPalettes: normalized.customPalettes,
       appearance: normalized.appearance,
       xCompactLayout: normalized.xCompactLayout,
       xAutoExpandReplies: normalized.xAutoExpandReplies,
@@ -1294,8 +1344,28 @@
     const before = plainSettings(baseline);
     const next = plainSettings(edited);
     const addedHosts = new Map();
+    for (const id of new Set([...Object.keys(before.customPalettes), ...Object.keys(next.customPalettes)])) {
+      const original = JSON.stringify(before.customPalettes[id]);
+      const change = JSON.stringify(next.customPalettes[id]);
+      const current = JSON.stringify(result.customPalettes[id]);
+      if (change === original || change === current) continue;
+      if (current !== original) {
+        throw new Error("This palette changed in another window. Reopen the editor and try again.");
+      }
+      if (next.customPalettes[id]) result.customPalettes[id] = next.customPalettes[id];
+      else delete result.customPalettes[id];
+    }
     for (const [key, value] of Object.entries(next)) {
-      if (JSON.stringify(value) === JSON.stringify(before[key])) continue;
+      if (key === "customPalettes" || JSON.stringify(value) === JSON.stringify(before[key])) continue;
+      if (key === "presetLight" || key === "presetDark") {
+        // Deleting the selected palette releases its slot. Another window may
+        // already have chosen a replacement, which must retain precedence.
+        if (before.customPalettes[before[key]] && !next.customPalettes[before[key]]
+          && value === DEFAULT_SETTINGS[key] && result[key] !== before[key]) continue;
+        if (next.customPalettes[value] && !result.customPalettes[value]) {
+          throw new Error("This palette was deleted in another window. Choose another palette.");
+        }
+      }
       if (["enabledHosts", "disabledHosts", "fontEnabledHosts", "fontDisabledHosts"].includes(key)) {
         const added = value.filter((host) => !before[key].includes(host));
         addedHosts.set(key, added);
@@ -1320,7 +1390,7 @@
         result[opposite] = result[opposite].filter((rule) => rule !== host);
       }
     }
-    return result;
+    return plainSettings(result);
   }
 
   function mergeListEdit(latest, before, edited) {
@@ -1586,18 +1656,18 @@
   }
 
   // Dimming needs a tinted dark palette; plain Dark leaves pages as they are.
-  function themeDimsImages(theme) {
-    const palette = PALETTES[theme];
+  function themeDimsImages(theme, palette) {
     return Boolean(palette) && palette.tint !== false && isDarkThemeKey(theme);
   }
 
   function imageDimmingActive(settings, prefersDark) {
     const normalized = normalizeSettings(settings);
-    return normalized.dimImages && themeDimsImages(resolveSettingsThemeKey(normalized, prefersDark));
+    const theme = themeKeyForSettings(normalized, prefersDark);
+    return normalized.dimImages && themeDimsImages(theme, paletteForTheme(theme, normalized));
   }
 
-  function applyImageDimming(root, settings, theme) {
-    if (settings.dimImages && themeDimsImages(theme)) {
+  function applyImageDimming(root, settings, theme, palette) {
+    if (settings.dimImages && themeDimsImages(theme, palette)) {
       root.setAttribute(DIM_ATTRIBUTE, "");
       root.style.setProperty("--rosewash-image-brightness", String(settings.imageBrightness / 100));
     } else {
@@ -1640,6 +1710,7 @@
     let activePresetDark = null;
     let activeAppearance = null;
     let activeTheme = null;
+    let activePalette = null;
     // original color + assigned palette fill, so nested paper can follow a parent
     let surfaceRecords = new WeakMap();
     // Scratch 2D context for canvas backdrop sampling, created lazily.
@@ -1963,7 +2034,7 @@
       };
     }
 
-    function processSnapshot(snapshot, theme) {
+    function processSnapshot(snapshot) {
       const element = snapshot.element;
       if (activeFonts.length && snapshot.fontFamily) {
         const original = snapshot.fontFamily.replace(/"?Rosewash(?:English|Chinese|Math|Monospace)"?,\s*/g, "");
@@ -1987,7 +2058,7 @@
           setStyle(element, "font-family", prefix + original);
         }
       }
-      const palette = PALETTES[theme];
+      const palette = activePalette;
       if (palette.tint === false || shouldSkipElement(element)) return;
       let background = parseColor(snapshot.backgroundColor);
       const previousSurface = surfaceRecords.get(element);
@@ -2043,7 +2114,7 @@
           && Boolean(element.closest("figure, [role='img']"));
         const fill = chromatic?.fill ?? (neutralMark ? palette.text : resolveSurfaceFill(element, background, palette, {
           pageElement,
-          theme,
+          theme: activeTheme,
           tagName: element.tagName
         }));
         setStyle(element, "background-color", fill);
@@ -2089,7 +2160,7 @@
     }
 
     function requestPlayerUpdate() {
-      if (!activeTheme || PALETTES[activeTheme].tint === false) return;
+      if (!activePalette || activePalette.tint === false) return;
       playerUpdatePending = true;
       requestFlush();
     }
@@ -2221,7 +2292,7 @@
     // Samples landing between the thresholds keep the current state, so an
     // animated backdrop does not flicker between frames.
     function updateBackdropCanvases() {
-      const palette = PALETTES[activeTheme];
+      const palette = activePalette;
       if (!palette || palette.tint === false) return;
       const darkPalette = isDarkThemeKey(activeTheme);
       const canvases = [
@@ -2290,7 +2361,7 @@
       if (isProtectedElement(element)) return { tint: false, font: false };
       const skipElement = shouldSkipElement(element);
       return {
-        tint: PALETTES[activeTheme].tint !== false && !skipElement,
+        tint: activePalette.tint !== false && !skipElement,
         font: activeFonts.length > 0 && !element.closest(FONT_SKIP_SELECTOR)
           && (!skipElement || (element.closest("math")
             && activeFonts.some((face) => face.family === "RosewashMath")))
@@ -2343,7 +2414,7 @@
         batchSize = SCAN_BATCH_SIZE;
         // Read the whole batch before writing, so styles recalculate once.
         const snapshots = elements.map(([element, font]) => readTintSnapshot(element, font));
-        for (const snapshot of snapshots) processSnapshot(snapshot, activeTheme);
+        for (const snapshot of snapshots) processSnapshot(snapshot);
         if (window.performance.now() - started >= SCAN_BUDGET_MS) break;
       }
       flushStyleRecords();
@@ -2384,7 +2455,7 @@
           if (refresh && root === document.documentElement) {
             resetScanQueue();
             restoreCssVarOverrides();
-            applyRootTheme(activeTheme);
+            applyRootTheme();
           }
           enqueueSubtree(root, refresh);
         }
@@ -2487,7 +2558,7 @@
     }
 
     function refresh() {
-      if (activeTheme && (PALETTES[activeTheme].tint !== false || activeFonts.length)) {
+      if (activePalette && (activePalette.tint !== false || activeFonts.length)) {
         scheduleScan(document.documentElement, true);
       }
     }
@@ -2546,8 +2617,7 @@
 
     // Diff against current overrides so re-apply does not tear tokens off
     // (which flashed the underlying site colors between load handlers).
-    function applyCssVarSurfaces(theme) {
-      const palette = PALETTES[theme];
+    function applyCssVarSurfaces(palette) {
       const root = document.documentElement;
       const nextEntries = resolveSurfaceCssVarOverrides(
         listRootCssCustomProperties(window, document),
@@ -2595,18 +2665,17 @@
       }
     }
 
-    function applyRootTheme(theme) {
-      const palette = applyThemeTokens(document.documentElement, theme);
-      if (palette.tint === false) return palette;
+    function applyRootTheme() {
+      const palette = applyThemeTokens(document.documentElement, activeTheme, activePalette);
+      if (palette.tint === false) return;
       setStyle(
         document.documentElement,
         "color-scheme",
-        isDarkThemeKey(theme) ? "dark" : "light"
+        isDarkThemeKey(activeTheme) ? "dark" : "light"
       );
       setStyle(document.documentElement, "scrollbar-color", `${palette.muted} ${palette.base}`);
       flushStyleRecords();
-      applyCssVarSurfaces(theme);
-      return palette;
+      applyCssVarSurfaces(palette);
     }
 
     function replaceFonts(definitions) {
@@ -2630,6 +2699,7 @@
       activePresetDark = null;
       activeAppearance = null;
       activeTheme = null;
+      activePalette = null;
       document.documentElement.removeAttribute(SCANNING_ATTRIBUTE);
       clearThemeTokens(document.documentElement);
     }
@@ -2668,16 +2738,15 @@
       // New fonts or picker rules restore and rescan like a palette change.
       const rulesChanged = fontsChanged || (Boolean(activeTheme) && nextIgnoredRulesKey !== ignoredRulesKey);
       const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      const theme = resolveSettingsThemeKey({
-        ...normalized, colorOverridesEnabled: normalized.colorOverridesEnabled && themeAllowed
-      }, prefersDark);
-      const nextPalette = PALETTES[theme];
+      const theme = themeKeyForSettings(normalized, prefersDark, normalized.colorOverridesEnabled && themeAllowed);
+      const nextPalette = paletteForTheme(theme, normalized);
       const tintEnabled = nextPalette.tint !== false;
       const currentBase = document.documentElement.style.getPropertyValue("--rosewash-base").trim();
       const themeChanged = Boolean(
         activeTheme
         && (
           activeTheme !== theme
+          || (activePalette !== nextPalette && JSON.stringify(activePalette) !== JSON.stringify(nextPalette))
           || activePresetLight !== normalized.presetLight
           || activePresetDark !== normalized.presetDark
           || activeAppearance !== normalized.appearance
@@ -2707,8 +2776,9 @@
       activePresetDark = normalized.presetDark;
       activeAppearance = normalized.appearance;
       activeTheme = theme;
-      applyRootTheme(theme);
-      applyImageDimming(document.documentElement, normalized, theme);
+      if (!redundant) activePalette = nextPalette;
+      applyRootTheme();
+      applyImageDimming(document.documentElement, normalized, theme, activePalette);
       if (scans) {
         if (!redundant) {
           root.setAttribute(SCANNING_ATTRIBUTE, "");
@@ -2738,7 +2808,7 @@
         presetDark: activePresetDark,
         appearance: activeAppearance,
         theme: activeTheme,
-        tinted: activeTheme && (PALETTES[activeTheme].tint !== false || activeFonts.length)
+        tinted: activePalette && (activePalette.tint !== false || activeFonts.length)
           ? connectedTintedElements().length : 0
       };
     }
@@ -2751,12 +2821,14 @@
     PRESETS,
     PRESET_IDS,
     PALETTES,
+    paletteForTheme,
     X_SINGLE_COLUMN_WIDTHS,
     ZHIHU_ARTICLE_WIDTHS,
     BILIBILI_COLUMN_WIDTHS,
     ARXIV_COLUMN_WIDTHS,
     IMAGE_BRIGHTNESS_LEVELS,
     listPresets,
+    listCustomPalettes,
     createEngine,
     selectorForElement,
     pickerRuleForElement,

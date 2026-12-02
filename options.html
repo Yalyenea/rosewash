@@ -63,8 +63,14 @@
                 <span class="selected-name">Rose Pine</span>
               </div>
               <div class="palette-options">
-                <div id="preset-light-list" class="preset-list" role="listbox" aria-label="Light palette">
+                <h3 class="palette-subtitle">Built-in</h3>
+                <div id="preset-light-list" class="preset-list" role="listbox" aria-label="Built-in light palettes">
                 </div>
+                <div class="custom-palette-heading">
+                  <h3 class="palette-subtitle">Custom</h3>
+                  <button id="new-light-palette" type="button" aria-label="New light palette">New</button>
+                </div>
+                <div id="custom-light-list" class="preset-list custom-preset-list" role="group" aria-label="Custom light palettes"></div>
               </div>
             </section>
             <section class="palette-group" data-variant="dark">
@@ -73,8 +79,14 @@
                 <span class="selected-name">Rose Pine</span>
               </div>
               <div class="palette-options">
-                <div id="preset-dark-list" class="preset-list" role="listbox" aria-label="Dark palette">
+                <h3 class="palette-subtitle">Built-in</h3>
+                <div id="preset-dark-list" class="preset-list" role="listbox" aria-label="Built-in dark palettes">
                 </div>
+                <div class="custom-palette-heading">
+                  <h3 class="palette-subtitle">Custom</h3>
+                  <button id="new-dark-palette" type="button" aria-label="New dark palette">New</button>
+                </div>
+                <div id="custom-dark-list" class="preset-list custom-preset-list" role="group" aria-label="Custom dark palettes"></div>
               </div>
             </section>
           </div>
@@ -315,10 +327,48 @@
 <div id="status" class="save-feedback" role="status" aria-live="polite">
 </div>
 </main>
+<dialog id="palette-editor" aria-labelledby="palette-editor-title">
+  <form id="palette-editor-form" novalidate>
+    <h2 id="palette-editor-title"></h2>
+    <fieldset id="palette-editor-fields">
+      <div id="palette-editor-inputs">
+        <div class="palette-metadata">
+          <label id="palette-source-field">Start from
+            <select id="palette-source"></select>
+          </label>
+          <label>Name
+            <input id="palette-name" type="text" maxlength="80" required autocomplete="off">
+          </label>
+        </div>
+        <div id="palette-preview" class="editor-preview">
+          <div>
+            <strong>Palette preview</strong>
+            <span>Secondary text</span>
+            <span class="preview-link">Link</span>
+          </div>
+          <div id="palette-preview-accents" aria-hidden="true"></div>
+        </div>
+        <div id="palette-color-fields" class="palette-color-grid"></div>
+        <details id="palette-accents">
+          <summary>Accent colors</summary>
+          <div id="palette-accent-fields" class="palette-color-grid"></div>
+        </details>
+      </div>
+      <p id="palette-delete-message" hidden></p>
+      <p id="palette-editor-status" role="status"></p>
+      <div class="palette-editor-actions">
+        <button id="palette-delete" type="button">Delete…</button>
+        <button id="palette-cancel" type="button">Cancel</button>
+        <button id="palette-submit" type="submit"></button>
+      </div>
+    </fieldset>
+  </form>
+</dialog>
 <script src="src/content/core.js">
 </script>
 <script src="src/settings/fonts.js">
 </script>
+<script src="src/options/palette-editor.js"></script>
 <script src="src/options/options.js">
 </script>
 </body>
