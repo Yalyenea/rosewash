@@ -245,9 +245,10 @@ effective theme state as an explicit choice; the background shortcut uses this
 helper and leaves font rules unchanged. `hostPolicyForHost` and `setHostPolicy`
 also accept `"fonts"` to read and edit only the font lists.
 
-The popup's Site button controls the theme rule. A single Fonts switch below
-it controls the current site's font rule, independently of Site. The global
-`customFontsEnabled` setting and font selections remain in Settings.
+The popup's Site button controls the theme rule. The Fonts row in the same card controls
+the current site's font rule when **Settings → Fonts → Override fonts** is on.
+Turning that global setting off displays “Off in Settings” and disables the
+popup switch. Turning it back on restores the saved site choice.
 
 ## Manifest details
 

@@ -439,6 +439,37 @@ test("popup font switch controls only this site and ignores the removed Sync set
   assert.deepEqual(reopened.raw().disabledHosts, []);
 });
 
+test("global font changes gate the popup without rewriting its site rule", async () => {
+  const ui = await settingsUI("popup", {
+    disabledHosts: ["example.com"], fontEnabledHosts: ["example.com"], fontDisabledHosts: []
+  });
+  const fonts = ui.element("#custom-fonts-enabled");
+  const note = ui.element("#fonts-off-note");
+  assert.equal(fonts.checked, false);
+  assert.equal(fonts.disabled, true);
+  assert.equal(note.hidden, false);
+  assert.equal(ui.element("#pick-element").disabled, true);
+  await ui.change("#custom-fonts-enabled");
+  assert.equal(ui.requests.length, 0);
+
+  await ui.storage.set({ customFontsEnabled: true });
+  await settle();
+  assert.equal(fonts.checked, true);
+  assert.equal(fonts.disabled, false);
+  assert.equal(note.hidden, true);
+  assert.equal(ui.element("#pick-element").disabled, false);
+  fonts.checked = false;
+  await ui.change("#custom-fonts-enabled");
+  await ui.done();
+  await ui.storage.set({ customFontsEnabled: false });
+  await settle();
+  await ui.storage.set({ customFontsEnabled: true });
+  await settle();
+  assert.equal(fonts.disabled, false);
+  assert.equal(fonts.checked, false);
+  assert.deepEqual(ui.raw().fontDisabledHosts, ["example.com"]);
+});
+
 test("popup sends all edits to the background before closing during a pending save", async () => {
   const ui = await settingsUI("popup", { appearance: "auto", enabled: true });
   const write = ui.holdWrite();
@@ -531,7 +562,7 @@ test("classic popup reports global pause and disables site toggling and picking"
 });
 
 test("private popup shows saved site choices and keeps global preferences editable", async () => {
-  const ui = await settingsUI("popup", { disabledHosts: ["example.com"], fontDisabledHosts: [] },
+  const ui = await settingsUI("popup", { customFontsEnabled: true, disabledHosts: ["example.com"], fontDisabledHosts: [] },
     "chrome", [], "https://example.com/private", true);
   assert.equal(ui.element("#site-toggle").textContent, "Blocked");
   assert.equal(ui.element("#custom-fonts-enabled").checked, true);

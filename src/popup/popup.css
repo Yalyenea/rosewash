@@ -192,6 +192,8 @@ p {
   font-size: 11px;
 }
 
+.switch input:disabled + span { opacity: 0.55; }
+
 #site-toggle {
   background: var(--overlay);
   color: var(--accent);

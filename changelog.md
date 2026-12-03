@@ -4,6 +4,8 @@
 
 - Create light or dark custom palettes from a built-in theme or a saved copy.
   Preview individual color edits in Settings and switch palettes from the popup.
+- Group Fonts under Site in the popup and show it as off while global font overrides are disabled.
+  Turning overrides back on restores the site's saved font choice.
 - Keep site rules and element picks read-only in private windows. Concurrent
   settings edits preserve rules added elsewhere and Firefox keeps spaces in
   font names while typing. Refresh can recover from a temporary storage error.

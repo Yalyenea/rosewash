@@ -82,7 +82,8 @@
       button.setAttribute("aria-pressed", String(button.dataset.appearance === settings.appearance));
     }
     const allowed = core.isHostEnabled(activeHost, settings);
-    const fontsAllowed = core.isHostEnabled(activeHost, settings, "fonts");
+    // Keep the site's saved rule intact while the global font override is off.
+    const fontsAllowed = settings.customFontsEnabled && core.isHostEnabled(activeHost, settings, "fonts");
     const unavailable = Boolean(restriction) || !activeHost;
     // While paused, a click would silently change a rule the user cannot see take effect.
     siteButton.disabled = unavailable || Boolean(activeTab?.incognito) || !settings.enabled;
@@ -90,8 +91,9 @@
     siteButton.setAttribute("aria-pressed", String(allowed));
     const privateNotice = activeTab?.incognito ? "Site rules are read-only in private windows." : "";
     siteButton.title = privateNotice || (!settings.enabled ? "Resume Rosewash to change this site" : "Toggle theme on this site");
-    customFontsInput.checked = fontsAllowed;
-    customFontsInput.disabled = siteButton.disabled;
+    customFontsInput.checked = fontsAllowed && !unavailable && settings.enabled;
+    customFontsInput.disabled = siteButton.disabled || !settings.customFontsEnabled;
+    document.querySelector("#fonts-off-note").hidden = settings.customFontsEnabled;
     const siteStatus = document.querySelector("#site-status");
     siteStatus.hidden = !restriction && !privateNotice;
     siteStatus.textContent = restriction === "webstore"
