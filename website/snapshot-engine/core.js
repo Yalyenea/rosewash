@@ -335,7 +335,7 @@
     ]
   });
   // Declarations that can change colors, borders, or fonts read by the engine.
-  const STYLE_RULE_PROPERTY = /^(?:--|all$|color$|background|border|font|fill(?:-opacity)?$|stroke(?:-opacity)?$|-webkit-text-fill-color$|-webkit-background-clip$)/;
+  const STYLE_RULE_PROPERTY = /^(?:--|all$|color$|background|border|font|(?:-webkit-)?mask(?:-image)?$|fill(?:-opacity)?$|stroke(?:-opacity)?$|-webkit-text-fill-color$|-webkit-background-clip$)/;
   const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
   const SVG_LABEL_SELECTOR = "text, tspan, textPath";
   const SVG_DRAWING_SELECTOR = "rect, line, circle, ellipse, path, polyline, polygon";
@@ -2069,6 +2069,7 @@
         backgroundImage: computedStyle.backgroundImage,
         backgroundClip: computedStyle.backgroundClip,
         webkitBackgroundClip: computedStyle.webkitBackgroundClip,
+        maskImage: computedStyle.maskImage,
         color: computedStyle.color,
         textFill: computedStyle.webkitTextFillColor,
         fontFamily: scanFont ? computedStyle.fontFamily : "",
@@ -2193,6 +2194,10 @@
       }
       const gradientText = generatedBackground
         && (snapshot.backgroundClip === "text" || snapshot.webkitBackgroundClip === "text");
+      // A single-color mask on an empty element can draw a glyph with currentColor.
+      // Keep that paint linked to the foreground when text tinting changes it.
+      const maskedInk = !hasBackgroundImage && snapshot.maskImage && snapshot.maskImage !== "none"
+        && snapshot.backgroundColor === snapshot.color && !element.children.length && !element.textContent?.trim();
       if (gradientText) {
         setStyle(element, "background-image", "none");
         setStyle(element, "-webkit-text-fill-color", "currentColor");
@@ -2203,7 +2208,7 @@
       const knownChromeClass = hasPageChromeClass(elementClassName(element));
       // Semantic headers / known site shells still paint when the root is
       // transparent (background lives on a child or CSS-in-JS layer).
-      const pageChromeTinted = !gradientText && chromeCandidate
+      const pageChromeTinted = !gradientText && !maskedInk && chromeCandidate
         && (knownChromeClass || background?.alpha > 0.05 || generatedBackground)
         && (knownChromeClass || !hasBackgroundImage || generatedBackground);
       if (pageChromeTinted) {
@@ -2216,7 +2221,7 @@
 
       // Full cover: every opaque painted box becomes Rose Pine. Gradient-only
       // fills are flattened; url()/media backgrounds stay untouched.
-      const coverSurface = !gradientText && !pageChromeTinted
+      const coverSurface = !gradientText && !maskedInk && !pageChromeTinted
         && (!hasBackgroundImage || generatedBackground)
         && (isCoverSurfaceBackground(background, { pageElement }) || generatedBackground);
       if (coverSurface) {

@@ -24,10 +24,11 @@ html[data-rosewash-theme] body {
 
 /* Common SPA shells paint white on deep roots, not body — cover them in CSS
    so client navigations do not flash white before the mutation scan.
+   A generic main can be transparent and stacked in front of fixed navigation.
    Substack uses div#main / #entry / .use-theme-bg (not <main>).
    Picker-ignored roots ([data-rosewash-ignored]) and their contents keep page styles. */
 html[data-rosewash-theme] :is(
-  #react-root, #root, #app, #__next, main,
+  #react-root, #root, #app, #__next,
   #entry, #main, .use-theme-bg, .intro-popup, .intro-popup-page
 ):not([data-rosewash-ignored], [data-rosewash-ignored] *, :where([data-rosewash-player], [data-rosewash-player] *)) {
   background-color: var(--rosewash-base) !important;

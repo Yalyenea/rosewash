@@ -1094,6 +1094,7 @@ function createMockDom(nodes) {
       backgroundImage: spec.backgroundImage || "none",
       backgroundClip: spec.backgroundClip || "border-box",
       webkitBackgroundClip: spec.webkitBackgroundClip || "border-box",
+      maskImage: spec.maskImage || "none",
       color: spec.color || "rgb(0, 0, 0)",
       borderTopColor: spec.borderTopColor || "rgb(0, 0, 0)",
       borderRightColor: spec.borderRightColor || "rgb(0, 0, 0)",
@@ -1439,6 +1440,31 @@ test("gradient text stays readable without becoming a painted surface and restor
   assert.equal(title.style.getPropertyValue("background-image"), "");
   assert.equal(title.style.getPropertyValue("-webkit-text-fill-color"), "transparent");
   assert.equal(title.style.getPropertyPriority("-webkit-text-fill-color"), "important");
+});
+
+test("currentColor mask icons follow the foreground without preserving masked surfaces", async () => {
+  const core = await loadCore();
+  const maskImage = 'url("icon.svg")';
+  const ink = "rgb(28, 90, 130)";
+  const { document, window, byId } = createMockDom({ tree: [
+    { id: "icon", tag: "i", maskImage, color: ink, backgroundColor: ink },
+    { id: "surface", maskImage, color: ink, backgroundColor: ink, children: [{ tag: "p" }] },
+    { id: "unmasked", color: ink, backgroundColor: ink }
+  ] });
+  const engine = core.createEngine({ document, window });
+  const icon = byId.get("icon");
+  for (const appearance of ["light", "dark"]) {
+    engine.apply({ appearance });
+    window.flushAllFrames();
+    const palette = core.PALETTES[`rose-pine-${appearance}`];
+    const color = icon.style.getPropertyValue("color");
+    assert.ok(core.contrastRatio(core.parseColor(color), core.parseColor(palette.base)) >= 4.5);
+    assert.equal(icon.style.getPropertyValue("background-color"), "");
+    assert.notEqual(byId.get("surface").style.getPropertyValue("background-color"), "");
+    assert.notEqual(byId.get("unmasked").style.getPropertyValue("background-color"), "");
+  }
+  engine.clear();
+  assert.equal(icon.style.getPropertyValue("color"), "");
 });
 
 test("ordinary code text follows the palette while highlighted code and editors remain protected", async () => {

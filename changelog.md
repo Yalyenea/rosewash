@@ -35,6 +35,8 @@
   labels, legends, and data marks readable when the page changes appearance.
 - Hide marked announcement carousels such as Apollo Research's, including
   when the switch is turned on after scrolling.
+- Keep navigation visible behind transparent main content and preserve contrast
+  on CSS mask icons that use the current text color.
 
 ## 0.2.11 - 2026-11-28
 

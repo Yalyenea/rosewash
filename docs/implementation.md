@@ -423,6 +423,9 @@ For each non-skipped element:
    background to reach at least 4.5:1 contrast, checking rounded sRGB output.
    Inheritance records retain original color identity across scan batches.
    Existing palette text and link tokens retain their roles.
+   For an empty masked element whose solid fill matches its text color, keep
+   the fill declaration so CSS icons drawn with `currentColor` follow the
+   themed foreground.
    Generated gradients clipped to text become palette text rather than a
    painted surface. Their background image is cleared and
    `-webkit-text-fill-color` is set to `currentColor`; the original fill is
@@ -605,9 +608,10 @@ Active only under `html[data-rosewash-theme]`:
 
 - Sets `--rosewash-*` tokens and `color-scheme`.
 - Forces `html`/`body` base + body text.
-- Covers common SPA roots (`#react-root`, `#root`, `#app`, `#__next`,
-  `[data-testid=primaryColumn]`, `main`, …) and Substack shells (`#entry`,
-  `#main`, `.use-theme-bg`, intro popup).
+- Covers common SPA roots (`#react-root`, `#root`, `#app`, `#__next`) and
+  Substack shells (`#entry`, `#main`, `.use-theme-bg`, intro popup). Generic
+  `main` elements use the engine's surface rules so fixed navigation remains
+  visible through transparent content.
 - Forces Zhihu header shells and descendant text/links with `!important`
   (`:is(div, span, a, …)`, not `:not(svg *)`).
 - Selection and default link colors.
