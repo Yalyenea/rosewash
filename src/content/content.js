@@ -182,7 +182,7 @@
     }
 
     syncSiteLayout();
-    engine.apply(settingsCache);
+    engine.apply(settingsCache, { report: false });
     // Cleanup follows the global switch independently of theme and font rules.
     banners.setEnabled(window.top === window && settingsCache.enabled && settingsCache.hideTopBanners);
   }
@@ -244,7 +244,7 @@
     const reply = !refresh || window === window.top;
     loadSettings().then((ok) => {
       if (ok && refresh) engine.refresh();
-      if (reply) sendResponse(ok ? { ok, stats: engine.stats() } : { ok });
+      if (reply) sendResponse({ ok });
     });
     return reply;
   }

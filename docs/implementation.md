@@ -304,6 +304,8 @@ On every page match, roughly:
    ordinary re-applies skip the full DOM walk and only refresh root CSS
    variables. `DOMContentLoaded` and `load` also request a batched refresh
    to cover styles that arrived after the initial scan.
+   The content script skips the diagnostic count of tinted elements when
+   applying settings and acknowledging refresh requests.
 
 ### Extension context safety
 
@@ -493,11 +495,13 @@ budget as style processing. The initial batch visits up to 128 nodes and
 subsequent batches visit up to 512. Protected formula subtrees
 skip style reads; inherited custom fonts and unchanged theme tokens avoid
 redundant writes. A batch restores the elements
-it is about to refresh, reads all of their computed styles, then writes, so
-styles recalculate once per batch. Elements waiting in the queue keep their
-previous tint. When a queued element still has its applied fill, the engine
-uses the recorded original color for the transform. A document refresh, theme
-change, or clear resets the queue.
+it is about to refresh, reads the computed properties it needs, then writes,
+so styles recalculate once per batch. Font-only elements read `font-family`.
+Tinted elements read border widths and colors only for visible border styles.
+Elements waiting in the queue keep their previous tint. When a queued element
+still has its applied fill, the engine transforms the recorded original color.
+A document refresh, theme change, or clear resets the queue. Completed jobs
+release their DOM references as the queue advances.
 
 ### Backdrop canvases
 
@@ -537,9 +541,9 @@ attach a shadow root after their host was scanned, are not covered.
   whose rules cannot be read (cross-origin links) or selectors that cannot be
   queried. Unrelated rules, such as `will-change` styles injected on X, cause
   no refresh.
-- Nested scan requests are folded into their queued ancestor; a child refresh
-  promotes that ancestor to refresh too. Inline style changes made by the
-  engine are not observed, avoiding a scan loop.
+- Pending scan requests share ancestor lookups and refresh only the outermost
+  queued subtrees. A queued document refresh already covers pending stylesheet
+  targets. The observer skips inline style changes to avoid a scan loop.
 - Coalesces to **`requestAnimationFrame`** (not a multi-hundred-ms debounce)
   so SPA navigations cover before the next paint when possible.
 - Restore walks **connected** `[data-rosewash-tinted]` nodes. Detached feed

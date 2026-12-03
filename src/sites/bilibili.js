@@ -62,6 +62,10 @@
       syncEpisodeToggle(null);
       videoObserver.disconnect();
       videoResizeObserver.disconnect();
+      if (videoObserving) {
+        window.removeEventListener("resize", schedule);
+        window.removeEventListener("scroll", schedule);
+      }
       videoObserving = false;
       videoElements = [];
       return;
@@ -72,6 +76,9 @@
         childList: true,
         subtree: true
       });
+      // Only the video comment panel depends on scrolling and viewport geometry.
+      window.addEventListener("resize", schedule);
+      window.addEventListener("scroll", schedule, { passive: true });
       videoObserving = true;
     }
 
@@ -234,8 +241,6 @@
   window.navigation.addEventListener("currententrychange", schedule);
   window.addEventListener("DOMContentLoaded", schedule);
   window.addEventListener("load", schedule);
-  window.addEventListener("resize", schedule);
-  window.addEventListener("scroll", schedule);
   document.addEventListener(LAYOUT_EVENT, handleRootChange);
   rootObserver.observe(document.documentElement, {
     attributes: true,

@@ -340,6 +340,12 @@
   const SVG_LABEL_SELECTOR = "text, tspan, textPath";
   const SVG_DRAWING_SELECTOR = "rect, line, circle, ellipse, path, polyline, polygon";
   const SVG_DEFINITION_SELECTOR = "defs, symbol, marker, mask, clipPath, pattern";
+  const BORDER_SIDES = ["Top", "Right", "Bottom", "Left"].map((side) => ({
+    property: `border-${side.toLowerCase()}-color`,
+    style: `border${side}Style`,
+    width: `border${side}Width`,
+    color: `border${side}Color`
+  }));
 
   const SKIP_SELECTOR = [
     "img",
@@ -1429,16 +1435,16 @@
   }
 
   function isPageChromeCandidate({ tagName, role, className, insideContent, insideChrome }) {
-    if (insideContent) {
-      return false;
-    }
+    if (insideContent) return false;
+    const kind = pageChromeKind(tagName, role, hasPageChromeClass(className));
+    return kind === "header" || (kind === "nav" && !insideChrome);
+  }
 
+  function pageChromeKind(tagName, role, knownClass) {
     const normalizedTag = String(tagName || "").toLowerCase();
     const normalizedRole = String(role || "").toLowerCase();
-    return normalizedTag === "header"
-      || normalizedRole === "banner"
-      || hasPageChromeClass(className)
-      || (normalizedTag === "nav" && !insideChrome);
+    if (knownClass || normalizedTag === "header" || normalizedRole === "banner") return "header";
+    return normalizedTag === "nav" ? "nav" : null;
   }
 
   function isGeneratedBackgroundImage(value) {
@@ -1485,6 +1491,7 @@
     ["--cover_bg_color", "base"],
     ["--cover_bg_color_secondary", "surface"]
   ]);
+  const FORCED_SURFACE_ROLES = new Map(FORCED_SURFACE_VARS);
 
   function paletteColorForSurfaceRole(palette, role) {
     if (role === "surface") {
@@ -1497,10 +1504,11 @@
   }
 
   function classifySurfaceCssVar(name, color) {
+    return isOpaqueColor(color) && color.alpha >= 0.9 ? surfaceCssVarRole(name) : null;
+  }
+
+  function surfaceCssVarRole(name) {
     if (!name || !name.startsWith("--")) {
-      return null;
-    }
-    if (!isOpaqueColor(color) || color.alpha < 0.9) {
       return null;
     }
 
@@ -1522,24 +1530,16 @@
   }
 
   function classifyTextCssVar(name, color) {
-    if (!name || !name.startsWith("--")) {
-      return null;
-    }
-    if (!isOpaqueColor(color) || color.alpha < 0.5) {
-      return null;
-    }
-
-    const normalized = name.toLowerCase();
-    if (TEXT_VAR_EXCLUDE.test(normalized)) {
-      return null;
-    }
-    if (!TEXT_VAR_INCLUDE.test(normalized)) {
-      return null;
-    }
-    return "text";
+    return isOpaqueColor(color) && color.alpha >= 0.5 && isTextCssVar(name) ? "text" : null;
   }
 
-  function listRootCssCustomProperties(window, document) {
+  function isTextCssVar(name) {
+    if (!name || !name.startsWith("--")) return false;
+    const normalized = name.toLowerCase();
+    return !TEXT_VAR_EXCLUDE.test(normalized) && TEXT_VAR_INCLUDE.test(normalized);
+  }
+
+  function listRootCssCustomProperties(window, document, include) {
     const root = document.documentElement;
     if (!root || !window.getComputedStyle) {
       return [];
@@ -1547,9 +1547,9 @@
 
     const styles = window.getComputedStyle(root);
     const entries = [];
-    for (let index = 0; index < styles.length; index += 1) {
+    for (let index = 0, length = styles.length; index < length; index += 1) {
       const name = styles[index];
-      if (!name || !name.startsWith("--")) {
+      if (!name || !name.startsWith("--") || (include && !include(name))) {
         continue;
       }
       const value = String(styles.getPropertyValue(name) || "").trim();
@@ -1577,10 +1577,10 @@
         continue;
       }
       // Unparseable but known surface name (e.g. color(display-p3 …)).
-      const forced = FORCED_SURFACE_VARS.find(([token]) => token === name);
-      if (forced) {
+      const forcedRole = FORCED_SURFACE_ROLES.get(name);
+      if (forcedRole) {
         sawSurfaceToken = true;
-        overrides.set(name, paletteColorForSurfaceRole(palette, forced[1]));
+        overrides.set(name, paletteColorForSurfaceRole(palette, forcedRole));
       }
     }
 
@@ -1700,11 +1700,12 @@
     let activeFonts = [];
     let fontKey = "[]";
     let textRecords = new WeakMap();
+    const parsedColors = new Map();
     const textColorCache = new Map();
     // Original and applied declarations, with the same ownership rules as tints.
     let cssVarOverrides = new Map();
     let observer = null;
-    let pendingRoots = new Map();
+    let pendingRoots = new Set();
     let pendingFrame = null;
     let pendingSheets = new Set();
     // Open shadow roots found while scanning; observed with the document.
@@ -1737,13 +1738,24 @@
         && element.style.getPropertyPriority(property) === item.appliedPriority;
     }
 
+    function readColor(value) {
+      let color = parsedColors.get(value);
+      if (color !== undefined) return color;
+      color = parseColor(value);
+      // Pages can generate unbounded CSS colors as they scroll or animate.
+      if (parsedColors.size >= 2048) parsedColors.clear();
+      parsedColors.set(value, color);
+      return color;
+    }
+
     function setStyle(element, property, value, priority = "") {
       // Full-cover uses !important so SPA/CSS-in-JS layers cannot flash
       // their original white between React commits.
       const nextPriority = priority || "important";
+      const previousValue = element.style.getPropertyValue(property);
+      const previousPriority = element.style.getPropertyPriority(property);
       if (
-        element.style.getPropertyValue(property) === value
-        && element.style.getPropertyPriority(property) === nextPriority
+        previousValue === value && previousPriority === nextPriority
         && element.getAttribute(TINT_ATTRIBUTE) === activeTheme
       ) {
         return;
@@ -1751,11 +1763,9 @@
       const styles = originalStyles.get(element) || {};
       // Record only properties we write. React can add media backgrounds or
       // update an existing declaration after the first tint.
-      if (!styles[property] || !matchesOverride(element, property, styles[property])) {
-        styles[property] = {
-          value: element.style.getPropertyValue(property),
-          priority: element.style.getPropertyPriority(property)
-        };
+      const existing = styles[property];
+      if (!existing || previousValue !== existing.appliedValue || previousPriority !== existing.appliedPriority) {
+        styles[property] = { value: previousValue, priority: previousPriority };
       }
       element.style.setProperty(property, value, nextPriority);
       styles[property].appliedValue = element.style.getPropertyValue(property);
@@ -1874,23 +1884,14 @@
       restoreTintedElements();
     }
 
-    function tintBorders(element, snapshot, palette, fill) {
-      const borderSides = [
-        ["border-top-color", snapshot.borderTopColor, snapshot.borderTopWidth, snapshot.borderTopStyle],
-        ["border-right-color", snapshot.borderRightColor, snapshot.borderRightWidth, snapshot.borderRightStyle],
-        ["border-bottom-color", snapshot.borderBottomColor, snapshot.borderBottomWidth, snapshot.borderBottomStyle],
-        ["border-left-color", snapshot.borderLeftColor, snapshot.borderLeftWidth, snapshot.borderLeftStyle]
-      ];
-
-      for (const [property, value, width, style] of borderSides) {
-        if (!isPaintedBorder(width, style)) {
-          continue;
-        }
-        const color = parseColor(value);
+    function tintBorders(element, borders, palette, fill, surface) {
+      const background = readColor(surface.fill);
+      for (const [property, value, width, style] of borders) {
+        const color = readColor(value);
         // A stroke that matches the fill was an invisible seam.
         if (isOpaqueColor(fill) && colorsSharePaper(color, fill)) {
-          const surface = surfaceRecords.get(element);
-          if (surface) setStyle(element, property, surface.fill);
+          const ownSurface = surfaceRecords.get(element);
+          if (ownSurface) setStyle(element, property, ownSurface.fill);
           continue;
         }
         // Wide, background-colored borders can supply layout spacing (the
@@ -1900,7 +1901,7 @@
           for (let parent = composedParent(element); parent; parent = composedParent(parent)) {
             const record = surfaceRecords.get(parent);
             if (!record) continue;
-            if (colorsSharePaper(color, record.original) || colorsSharePaper(color, parseColor(record.fill))) {
+            if (colorsSharePaper(color, record.original) || colorsSharePaper(color, readColor(record.fill))) {
               paper = record.fill;
             }
             break; // A different nearer surface makes this a visible border.
@@ -1912,7 +1913,7 @@
         }
         // A theme's own muted stroke keeps its token identity on rescan.
         const native = color?.alpha === 1 && hexColor(color) === palette.muted.toLowerCase();
-        const accent = native ? null : chromaticTextFor(color, palette, parseColor(textSurfaceFor(element, palette).fill));
+        const accent = native ? null : chromaticTextFor(color, palette, background);
         if (accent || isCoverBorderColor(color)) {
           setStyle(element, property, accent || palette.muted);
         }
@@ -1961,13 +1962,11 @@
       return { fill: palette.base, strong: false };
     }
 
-    function tintText(element, snapshot, palette) {
-      const surface = textSurfaceFor(element, palette);
-      if (surface.media) return;
+    function tintText(element, snapshot, palette, surface) {
       const explicitFill = snapshot.textFill && snapshot.textFill !== snapshot.color;
-      const color = parseColor(explicitFill ? snapshot.textFill : snapshot.color);
+      const color = readColor(explicitFill ? snapshot.textFill : snapshot.color);
       if (!isOpaqueColor(color)) return;
-      const background = parseColor(surface.fill);
+      const background = readColor(surface.fill);
       // Palette colors may already be inherited from a scanned parent. Keep
       // their identity before considering colored syntax or semantic text.
       const hex = hexColor(color);
@@ -1984,14 +1983,14 @@
       const key = [hex, surface.fill, surface.strong, element.tagName === "A", surface.ink && hexColor(surface.ink), inherited?.fill, activeTheme].join(":");
       let fill = textColorCache.get(key);
       if (!fill) {
-        const original = parseColor(inherited?.original || hex);
+        const original = readColor(inherited?.original || hex);
         const neutral = token === palette.text || accentRoleFor(oklchParts(original)) < 0;
         const target = element.tagName === "A" ? palette.link
           : surface.ink && hexColor(original) === hexColor(surface.ink) ? palette.text
           : token === palette.link ? token
           : neutral ? neutralTextFor(original, palette, background, surface.strong)
           : inherited?.fill || chromaticTextFor(color, palette, background) || hex;
-        fill = readableTextFor(parseColor(target), background);
+        fill = readableTextFor(readColor(target), background);
         // Bound cached color combinations on long-lived single-page apps.
         if (textColorCache.size >= 2048) textColorCache.clear();
         textColorCache.set(key, fill);
@@ -2007,7 +2006,7 @@
         : element.getAttribute("class") || "";
     }
 
-    function isPageChromeElement(element) {
+    function isPageChromeElement(element, knownClass) {
       // Dot's full-width composer fade sits inside main. It belongs to the
       // page canvas; flattening it to a card surface leaves a visible stripe.
       if (element.classList.contains("pointer-events-none")
@@ -2015,22 +2014,18 @@
         && element.closest(".conversation-footer")?.closest(".messaging-root")) {
         return true;
       }
-      return isPageChromeCandidate({
-        tagName: element.tagName,
-        role: element.getAttribute("role"),
-        className: elementClassName(element),
-        insideContent: Boolean(element.closest("main, article")),
-        insideChrome: Boolean(element.parentElement?.closest(
-          "header, [role='banner'], .AppHeader, .LeanAppHeaderBar, .MobileAppHeader"
-        ))
-      });
+      const kind = pageChromeKind(element.tagName, element.getAttribute("role"), knownClass);
+      if (!kind || element.closest("main, article")) return false;
+      return kind === "header" || !element.parentElement?.closest(
+        "header, [role='banner'], .AppHeader, .LeanAppHeaderBar, .MobileAppHeader"
+      );
     }
 
-    function isReadingSurface(element, style) {
+    function isReadingSurface(element, backgroundImage, background) {
       // Size and document content distinguish a page-sized colored sheet from
       // a badge, chart, or illustration that uses color to convey meaning.
       if (!["DIV", "SECTION", "ARTICLE", "MAIN"].includes(element.tagName)
-        || style.backgroundImage !== "none" || !isOpaqueColor(parseColor(style.backgroundColor))
+        || backgroundImage !== "none" || !isOpaqueColor(background)
         || !element.children.length || !element.getBoundingClientRect) return false;
       const rect = element.getBoundingClientRect();
       return rect.width >= window.innerWidth * 0.65 && rect.height >= window.innerHeight * 0.3
@@ -2038,7 +2033,7 @@
         && Boolean(element.querySelector("h1, h2, h3, p, [role='heading']"));
     }
 
-    function readTintSnapshot(element, scanFont, chart) {
+    function readTintSnapshot({ element, font, tint, chart, skipElement }) {
       const computedStyle = window.getComputedStyle(element);
       if (chart && element.ownerSVGElement) {
         const label = element.matches(SVG_LABEL_SELECTOR);
@@ -2062,30 +2057,34 @@
           opacity
         };
       }
+      const fontFamily = font ? computedStyle.fontFamily : "";
+      // Font-only elements have no color or geometry work in this pass.
+      if (!tint) return { element, fontFamily, skipElement };
+
+      const backgroundColor = computedStyle.backgroundColor;
+      const background = readColor(backgroundColor);
+      const backgroundImage = computedStyle.backgroundImage;
+      const hasBackgroundImage = Boolean(backgroundImage && backgroundImage !== "none");
+      const generatedBackground = hasBackgroundImage && isGeneratedBackgroundImage(backgroundImage);
+      const color = computedStyle.color;
+      let borders;
+      for (const side of BORDER_SIDES) {
+        const style = computedStyle[side.style];
+        if (!style || style === "none" || style === "hidden") continue;
+        const width = computedStyle[side.width];
+        if (isPaintedBorder(width, style)) {
+          (borders ??= []).push([side.property, computedStyle[side.color], width, style]);
+        }
+      }
       return {
-        element,
-        readingSurface: isReadingSurface(element, computedStyle),
-        backgroundColor: computedStyle.backgroundColor,
-        backgroundImage: computedStyle.backgroundImage,
-        backgroundClip: computedStyle.backgroundClip,
-        webkitBackgroundClip: computedStyle.webkitBackgroundClip,
-        maskImage: computedStyle.maskImage,
-        color: computedStyle.color,
+        element, tint, skipElement, fontFamily, background, hasBackgroundImage, generatedBackground, color, borders,
+        readingSurface: isReadingSurface(element, backgroundImage, background),
+        gradientText: generatedBackground
+          && (computedStyle.backgroundClip === "text" || computedStyle.webkitBackgroundClip === "text"),
+        maskImage: !hasBackgroundImage && backgroundColor === color ? computedStyle.maskImage : null,
         textFill: computedStyle.webkitTextFillColor,
-        fontFamily: scanFont ? computedStyle.fontFamily : "",
-        borderTopColor: computedStyle.borderTopColor,
-        borderRightColor: computedStyle.borderRightColor,
-        borderBottomColor: computedStyle.borderBottomColor,
-        borderLeftColor: computedStyle.borderLeftColor,
-        borderTopWidth: computedStyle.borderTopWidth,
-        borderRightWidth: computedStyle.borderRightWidth,
-        borderBottomWidth: computedStyle.borderBottomWidth,
-        borderLeftWidth: computedStyle.borderLeftWidth,
-        borderTopStyle: computedStyle.borderTopStyle,
-        borderRightStyle: computedStyle.borderRightStyle,
-        borderBottomStyle: computedStyle.borderBottomStyle,
-        borderLeftStyle: computedStyle.borderLeftStyle,
-        borderRadius: computedStyle.borderRadius
+        borderRadius: !hasBackgroundImage && background?.alpha >= 0.9 && !element.firstChild
+          ? computedStyle.borderRadius : null
       };
     }
 
@@ -2163,7 +2162,7 @@
             families = ["RosewashMath"];
           } else if (element.closest("pre, code, kbd, samp") || /(?:^|,\s*)(?:ui-)?monospace(?:\s*,|$)/i.test(original)) {
             families = ["RosewashMonospace"];
-          } else if (!shouldSkipElement(element)) {
+          } else if (!snapshot.skipElement) {
             families = ["RosewashEnglish", "RosewashChinese"];
           }
         }
@@ -2177,8 +2176,8 @@
         }
       }
       const palette = activePalette;
-      if (!palette || shouldSkipElement(element)) return;
-      let background = parseColor(snapshot.backgroundColor);
+      if (!snapshot.tint) return;
+      let background = snapshot.background;
       const previousSurface = surfaceRecords.get(element);
       const override = originalStyles.get(element)?.["background-color"];
       // A still-owned fill may be read again when queued subtrees overlap.
@@ -2186,31 +2185,28 @@
         && background?.alpha === 1 && hexColor(background) === previousSurface.fill) {
         background = previousSurface.original;
       }
-      const hasBackgroundImage = snapshot.backgroundImage && snapshot.backgroundImage !== "none";
-      const generatedBackground = isGeneratedBackgroundImage(snapshot.backgroundImage);
+      const { hasBackgroundImage, generatedBackground, gradientText } = snapshot;
       if (hasBackgroundImage && !generatedBackground) {
         // Text over an image belongs to that image's own foreground pairing.
         surfaceRecords.set(element, { media: true });
       }
-      const gradientText = generatedBackground
-        && (snapshot.backgroundClip === "text" || snapshot.webkitBackgroundClip === "text");
       // A single-color mask on an empty element can draw a glyph with currentColor.
       // Keep that paint linked to the foreground when text tinting changes it.
-      const maskedInk = !hasBackgroundImage && snapshot.maskImage && snapshot.maskImage !== "none"
-        && snapshot.backgroundColor === snapshot.color && !element.children.length && !element.textContent?.trim();
+      const maskedInk = snapshot.maskImage && snapshot.maskImage !== "none"
+        && !element.children.length && !element.textContent?.trim();
       if (gradientText) {
         setStyle(element, "background-image", "none");
         setStyle(element, "-webkit-text-fill-color", "currentColor");
       }
       const pageElement = isPageElement(element, document);
 
-      const chromeCandidate = isPageChromeElement(element);
       const knownChromeClass = hasPageChromeClass(elementClassName(element));
       // Semantic headers / known site shells still paint when the root is
       // transparent (background lives on a child or CSS-in-JS layer).
-      const pageChromeTinted = !gradientText && !maskedInk && chromeCandidate
+      const pageChromeTinted = !gradientText && !maskedInk
         && (knownChromeClass || background?.alpha > 0.05 || generatedBackground)
-        && (knownChromeClass || !hasBackgroundImage || generatedBackground);
+        && (knownChromeClass || !hasBackgroundImage || generatedBackground)
+        && isPageChromeElement(element, knownChromeClass);
       if (pageChromeTinted) {
         if (generatedBackground || knownChromeClass || hasBackgroundImage) {
           setStyle(element, "background-image", "none", "important");
@@ -2244,13 +2240,16 @@
           tagName: element.tagName
         }));
         setStyle(element, "background-color", fill);
-        rememberSurface(element, background, fill, chromatic?.strong, snapshot.readingSurface ? parseColor(snapshot.color) : null);
+        rememberSurface(element, background, fill, chromatic?.strong, snapshot.readingSurface ? readColor(snapshot.color) : null);
       }
 
       // Background records are now final, including colored buttons in page
       // chrome. Resolve text against that paper, even when its color inherits.
-      tintText(element, gradientText ? { ...snapshot, color: palette.text, textFill: palette.text } : snapshot, palette);
-      if (!textSurfaceFor(element, palette).media) tintBorders(element, snapshot, palette, background);
+      const surface = textSurfaceFor(element, palette);
+      if (!surface.media) {
+        tintText(element, gradientText ? { color: palette.text, textFill: palette.text } : snapshot, palette, surface);
+        if (snapshot.borders) tintBorders(element, snapshot.borders, palette, background, surface);
+      }
     }
 
     function isProtectedElement(element) {
@@ -2308,12 +2307,12 @@
       for (const root of playerRoots) {
         if (nextRoots.has(root)) continue;
         root.removeAttribute(PLAYER_ATTRIBUTE);
-        if (refresh && root.isConnected !== false) pendingRoots.set(root, true);
+        if (refresh && root.isConnected !== false) pendingRoots.add(root);
       }
       for (const root of nextRoots) {
         if (playerRoots.has(root)) continue;
         root.setAttribute(PLAYER_ATTRIBUTE, "");
-        if (refresh) pendingRoots.set(root, true);
+        if (refresh) pendingRoots.add(root);
       }
       playerRoots = nextRoots;
 
@@ -2500,9 +2499,10 @@
         const tint = Boolean(chart)
           && (element === svg || element.matches(SVG_LABEL_SELECTOR + ", " + SVG_DRAWING_SELECTOR));
         // Walk groups and foreignObject to reach their text or HTML contents.
-        return { tint, chart: element === svg ? null : chart };
+        return { element, tint, chart: element === svg ? null : chart };
       }
       return {
+        element, skipElement,
         tint: Boolean(activePalette) && !skipElement,
         font: activeFonts.length > 0 && !element.closest(FONT_SKIP_SELECTOR)
           && (!skipElement || (element.closest("math")
@@ -2517,6 +2517,8 @@
         const job = scanQueue[scanIndex];
         const { done, value: element } = job.cursor.next();
         if (done || job.root.isConnected === false) {
+          // A busy feed can keep the queue nonempty for many frames.
+          scanQueue[scanIndex] = null;
           scanIndex += 1;
           continue;
         }
@@ -2533,7 +2535,7 @@
         }
         const scan = scanOptions(element, job.charts);
         if (scan.tint || scan.font) {
-          elements.push([element, scan.font, scan.chart]);
+          elements.push(scan);
         } else if (scan.prune || (element.namespaceURI !== SVG_NAMESPACE
           && (!mathFont || element.closest(FONT_SKIP_SELECTOR) || element.closest("math")))) {
           // Descendants share a formula's protection. Open shadow roots start
@@ -2556,16 +2558,39 @@
         const elements = collectScanBatch(batchSize);
         batchSize = SCAN_BATCH_SIZE;
         // Read the whole batch before writing, so styles recalculate once.
-        const snapshots = elements.map(([element, font, chart]) => readTintSnapshot(element, font, chart));
+        const snapshots = elements.map(readTintSnapshot);
         for (const snapshot of snapshots) processSnapshot(snapshot);
         if (window.performance.now() - started >= SCAN_BUDGET_MS) break;
       }
       flushStyleRecords();
       if (scanIndex < scanQueue.length) {
+        if (scanIndex >= 1024 && scanIndex * 2 >= scanQueue.length) {
+          scanQueue = scanQueue.slice(scanIndex);
+          scanIndex = 0;
+        }
         requestFlush();
       } else {
         resetScanQueue();
       }
+    }
+
+    function outermostPendingRoots(roots) {
+      if (roots.size < 2) return roots;
+      const outermost = [];
+      const covered = new Map();
+      const path = [];
+      for (const root of roots) {
+        let parent = composedParent(root);
+        while (parent && !roots.has(parent) && !covered.has(parent)) {
+          path.push(parent);
+          parent = composedParent(parent);
+        }
+        // Siblings share their parents' answers, even across shadow hosts.
+        const nested = Boolean(parent && (roots.has(parent) || covered.get(parent)));
+        while (path.length) covered.set(path.pop(), nested);
+        if (!nested) outermost.push(root);
+      }
+      return outermost;
     }
 
     function flushPending() {
@@ -2573,34 +2598,28 @@
       const sheets = pendingSheets;
       pendingSheets = new Set();
       if (!activeTheme) {
-        pendingRoots = new Map();
+        pendingRoots = new Set();
         return;
       }
 
       if (playerUpdatePending) updateVideoPlayers(true);
-      for (const sheet of sheets) markStyleSheetTargets(sheet);
-      const roots = pendingRoots;
-      pendingRoots = new Map();
-      for (const [root, refresh] of roots) {
-        if (!refresh) continue;
-        for (let parent = composedParent(root); parent; parent = composedParent(parent)) {
-          if (roots.has(parent)) roots.set(parent, true);
-        }
+      const documentRoot = document.documentElement;
+      for (const sheet of sheets) {
+        // The full refresh already covers the stylesheet's targets.
+        if (pendingRoots.has(documentRoot)) break;
+        markStyleSheetTargets(sheet);
       }
-      for (const [root, refresh] of roots) {
-        let covered = false;
-        for (let parent = composedParent(root); parent; parent = composedParent(parent)) {
-          if (roots.has(parent)) { covered = true; break; }
-        }
-        if (covered) continue;
+      const roots = pendingRoots;
+      pendingRoots = new Set();
+      for (const root of outermostPendingRoots(roots)) {
         if (isElementNode(root) && root.isConnected !== false) {
-          if (refresh) forgetElement(root);
-          if (refresh && root === document.documentElement) {
+          forgetElement(root);
+          if (root === documentRoot) {
             resetScanQueue();
             restoreCssVarOverrides();
             applyRootTheme();
           }
-          enqueueSubtree(root, refresh);
+          enqueueSubtree(root, true);
         }
       }
       drainScanQueue();
@@ -2609,8 +2628,8 @@
 
     // Coalesce SPA mutations to the next frame — not 250ms — so new white
     // nodes cover before the next paint when possible.
-    function scheduleScan(root, refresh = false) {
-      pendingRoots.set(root, refresh || pendingRoots.get(root) === true);
+    function scheduleScan(root) {
+      pendingRoots.add(root);
       requestFlush();
     }
 
@@ -2637,9 +2656,9 @@
     function markStyleSheetTargets(sheet) {
       try {
         const scope = sheet.ownerNode.getRootNode();
-        collectStyleRuleTargets(scope, sheet.cssRules, (element) => pendingRoots.set(element, true));
+        collectStyleRuleTargets(scope, sheet.cssRules, (element) => pendingRoots.add(element));
       } catch {
-        pendingRoots.set(document.documentElement, true);
+        pendingRoots.add(document.documentElement);
       }
     }
 
@@ -2667,7 +2686,7 @@
 
         for (const record of records) {
           if (record.type === "attributes") {
-            scheduleScan(record.target.ownerSVGElement || record.target, true);
+            scheduleScan(record.target.ownerSVGElement || record.target);
             continue;
           }
           const target = isElementNode(record.target) ? record.target : record.target.parentElement;
@@ -2684,7 +2703,7 @@
               const styles = node.tagName === "STYLE" ? [node] : node.querySelectorAll("style");
               for (const element of styles) scheduleStyleSheet(element.sheet);
               // Added nodes include moves and detached trees with previous inline tints.
-              scheduleScan(node.ownerSVGElement || node, true);
+              scheduleScan(node.ownerSVGElement || node);
             }
           }
         }
@@ -2702,7 +2721,7 @@
 
     function refresh() {
       if (activePalette || activeFonts.length) {
-        scheduleScan(document.documentElement, true);
+        scheduleScan(document.documentElement);
       }
     }
 
@@ -2734,7 +2753,7 @@
       for (const root of playerRoots) root.removeAttribute(PLAYER_ATTRIBUTE);
       playerRoots.clear();
       playerUpdatePending = false;
-      pendingRoots = new Map();
+      pendingRoots = new Set();
       pendingSheets = new Set();
       resetScanQueue();
     }
@@ -2763,7 +2782,8 @@
     function applyCssVarSurfaces(palette) {
       const root = document.documentElement;
       const nextEntries = resolveSurfaceCssVarOverrides(
-        listRootCssCustomProperties(window, document),
+        listRootCssCustomProperties(window, document, (name) =>
+          FORCED_SURFACE_ROLES.has(name) || surfaceCssVarRole(name) || isTextCssVar(name)),
         palette
       );
       const next = new Map(nextEntries);
@@ -2852,7 +2872,7 @@
       clearThemeTokens(document.documentElement);
     }
 
-    function apply(settings) {
+    function apply(settings, { report = true } = {}) {
       const root = document.documentElement;
       if (!initialized) {
         // Shadow-only font overrides also mark the root. Older instances
@@ -2876,7 +2896,7 @@
           clearImageDimming(root);
           clearThemeTokens(root);
         }
-        return { enabled: false, theme: null, tinted: 0 };
+        return report ? { enabled: false, theme: null, tinted: 0 } : undefined;
       }
 
       const definitions = fontsAllowed ? fontDefinitions(normalized) : [];
@@ -2940,6 +2960,8 @@
         disconnectObserver();
       }
       checkBackdrops();
+      // Normal content-script applies have no caller for a document-wide count.
+      if (!report) return;
       return {
         enabled: true,
         theme,

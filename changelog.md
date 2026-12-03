@@ -37,6 +37,8 @@
   when the switch is turned on after scrolling.
 - Keep navigation visible behind transparent main content and preserve contrast
   on CSS mask icons that use the current text color.
+- Reduce work when applying settings, scanning dynamic pages, and overriding
+  fonts. Run Bilibili scroll and resize handling only on active video layouts.
 
 ## 0.2.11 - 2026-11-28
 
