@@ -1453,6 +1453,16 @@
       && /\b(?:linear|radial|conic|repeating-linear|repeating-radial|repeating-conic)-gradient\(/.test(value);
   }
 
+  function isTiledPageBackground(style, image) {
+    // An explicitly sized tile repeated across the document acts as paper.
+    // Default-sized images and layers mixed with gradients may be artwork.
+    if (!/^url\("(?:[^"\\]|\\.)*"\)$/.test(image)
+      || !/^repeat(?: repeat)?$/.test(style.backgroundRepeat)) return false;
+    const dimensions = style.backgroundSize.split(" ");
+    return dimensions.some((value) => value.endsWith("px"))
+      && dimensions.every((value) => value === "auto" || value.endsWith("px"));
+  }
+
   // Design-system tokens often paint ::before/::after. Inline element styles
   // cannot reach pseudo-elements, so root custom properties must move too.
   // Exclude utility-contrast (on-accent labels), not Substack background_contrast_*.
@@ -2066,6 +2076,8 @@
       const backgroundImage = computedStyle.backgroundImage;
       const hasBackgroundImage = Boolean(backgroundImage && backgroundImage !== "none");
       const generatedBackground = hasBackgroundImage && isGeneratedBackgroundImage(backgroundImage);
+      const tiledPageBackground = hasBackgroundImage && isPageElement(element, document)
+        && isTiledPageBackground(computedStyle, backgroundImage);
       const color = computedStyle.color;
       let borders;
       for (const side of BORDER_SIDES) {
@@ -2077,7 +2089,8 @@
         }
       }
       return {
-        element, tint, skipElement, fontFamily, background, hasBackgroundImage, generatedBackground, color, borders,
+        element, tint, skipElement, fontFamily, background, hasBackgroundImage, generatedBackground,
+        tiledPageBackground, color, borders,
         readingSurface: isReadingSurface(element, backgroundImage, background),
         gradientText: generatedBackground
           && (computedStyle.backgroundClip === "text" || computedStyle.webkitBackgroundClip === "text"),
@@ -2185,8 +2198,9 @@
         && background?.alpha === 1 && hexColor(background) === previousSurface.fill) {
         background = previousSurface.original;
       }
-      const { hasBackgroundImage, generatedBackground, gradientText } = snapshot;
-      if (hasBackgroundImage && !generatedBackground) {
+      const { hasBackgroundImage, generatedBackground, tiledPageBackground, gradientText } = snapshot;
+      const mediaBackground = hasBackgroundImage && !generatedBackground && !tiledPageBackground;
+      if (mediaBackground) {
         // Text over an image belongs to that image's own foreground pairing.
         surfaceRecords.set(element, { media: true });
       }
@@ -2215,13 +2229,12 @@
         rememberSurface(element, background, palette.base);
       }
 
-      // Full cover: every opaque painted box becomes Rose Pine. Gradient-only
-      // fills are flattened; url()/media backgrounds stay untouched.
+      // Gradients and document paper tiles give way to the palette's surfaces.
       const coverSurface = !gradientText && !maskedInk && !pageChromeTinted
-        && (!hasBackgroundImage || generatedBackground)
-        && (isCoverSurfaceBackground(background, { pageElement }) || generatedBackground);
+        && !mediaBackground
+        && (isCoverSurfaceBackground(background, { pageElement }) || generatedBackground || tiledPageBackground);
       if (coverSurface) {
-        if (generatedBackground) {
+        if (generatedBackground || tiledPageBackground) {
           setStyle(element, "background-image", "none");
         }
         const useAccent = element.tagName === "BUTTON" || element.tagName === "A"

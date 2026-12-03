@@ -1897,6 +1897,53 @@ test("mixed image and gradient backgrounds survive tinting and refresh", async (
   assert.equal(byId.get("gradient").style.getPropertyValue("background-image"), "");
 });
 
+test("document paper tiles follow the palette and restore their authored background", async () => {
+  const core = await loadCore();
+  const { document, window, byId } = createMockDom({
+    bodyBackgroundColor: "rgb(243, 233, 217)",
+    tree: [{ id: "heading", tag: "h1", color: "rgb(33, 28, 24)" }, { id: "artwork" }]
+  });
+  const tile = {
+    backgroundImage: 'url("paper.webp")',
+    backgroundRepeat: "repeat repeat",
+    backgroundSize: "640px 640px"
+  };
+  const body = document.body;
+  const heading = byId.get("heading");
+  const artwork = byId.get("artwork");
+  Object.assign(body._computed, tile);
+  Object.assign(artwork._computed, tile);
+  body.style.setProperty("background-image", tile.backgroundImage);
+
+  const engine = core.createEngine({ document, window });
+  for (const [appearance, palette] of [["dark", core.PALETTES.moon], ["light", core.PALETTES.dawn]]) {
+    engine.apply({ appearance });
+    engine.refresh();
+    window.flushFrames();
+    assert.equal(body.style.getPropertyValue("background-image"), "none");
+    assert.equal(body.style.getPropertyValue("background-color"), palette.base);
+    assert.equal(heading.style.getPropertyValue("color"), palette.text);
+    assert.equal(artwork.style.getPropertyValue("background-image"), "");
+  }
+  engine.clear();
+  assert.equal(body.style.getPropertyValue("background-image"), tile.backgroundImage);
+  assert.equal(body.style.getPropertyPriority("background-image"), "");
+  assert.equal(heading.style.getPropertyValue("color"), "");
+
+  for (const background of [
+    { backgroundSize: "cover" },
+    { backgroundSize: "auto" },
+    { backgroundRepeat: "repeat no-repeat" },
+    { backgroundImage: `linear-gradient(transparent, #fff), ${tile.backgroundImage}` }
+  ]) {
+    Object.assign(body._computed, tile, background);
+    body.style.setProperty("background-image", body._computed.backgroundImage);
+    engine.apply({ appearance: "dark" });
+    assert.equal(body.style.getPropertyValue("background-image"), body._computed.backgroundImage);
+    engine.clear();
+  }
+});
+
 test("root CSS variables restore their original value and priority", async () => {
   const core = await loadCore();
   const { document, window } = createMockDom({ rootCssVars: { "--background": "#ffffff" } });
