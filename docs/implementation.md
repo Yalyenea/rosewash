@@ -742,8 +742,11 @@ old snapshot. Notification responses never block the next save.
 Viewport hit tests collect at most about 100 candidate boxes near the top.
 Checks combine width, height, position, short text, names, links, and controls.
 Navigation containers and article content are excluded; an independently named
-banner inside navigation can qualify. Alert/status roles and recognized
-maintenance, security, account, and consent notices are preserved.
+banner inside navigation can qualify. A `data-announcement` marker identifies
+an announcement and counts repeated carousel links by destination. The
+position check recognizes marked announcements inside sticky or fixed headers
+after scrolling. Alert/status roles and recognized maintenance, security,
+account, and consent notices are preserved.
 
 DOM changes, scrolling, and resizing schedule checks at most once per 120ms.
 The outermost qualifying box receives `data-rosewash-banner-hidden`; the shared

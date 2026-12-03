@@ -9,15 +9,23 @@
   const NAVIGATION = "nav, [role='navigation']";
   const INTERACTIVE = "nav, [role='navigation'], input, select, textarea, [role='search'], [contenteditable='true']";
 
-  function isBanner({ top, documentTop, width, height, viewportWidth, position, name, text, role, links, buttons, close, protectedContent, insideNavigation }) {
+  function isPinned(position) {
+    return position === "fixed" || position === "sticky";
+  }
+
+  function isBanner({
+    top, documentTop, width, height, viewportWidth, position, pinnedAncestor,
+    name, announcement, text, role, links, buttons, close, protectedContent, insideNavigation
+  }) {
     if (protectedContent || role === "alert" || role === "status" || CRITICAL.test(text)) return false;
+    const named = announcement || NOTICE_NAME.test(name);
     // A named, self-contained bar can sit inside nav. Ordinary navigation
     // links must not qualify just because their copy sounds promotional.
-    if (insideNavigation && !NOTICE_NAME.test(name)) return false;
+    if (insideNavigation && !named) return false;
     if (height < 20 || height > 140 || width < viewportWidth * 0.7) return false;
-    if (top < -1 || top > 180 || (documentTop > 220 && position !== "fixed" && position !== "sticky")) return false;
+    if (top < -1 || top > 180 || (documentTop > 220 && !isPinned(position) && !pinnedAncestor)) return false;
     if (!text || text.length > 420 || links > 3 || buttons > 2) return false;
-    return NOTICE_NAME.test(name) || (PROMOTION.test(text) && (close || links > 0));
+    return Boolean(named || (PROMOTION.test(text) && (close || links > 0)));
   }
 
   function createController({ document, window }) {
@@ -43,6 +51,13 @@
         }
       }
       schedule();
+    }
+
+    function hasPinnedAncestor(element) {
+      for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+        if (isPinned(window.getComputedStyle(parent).position)) return true;
+      }
+      return false;
     }
 
     function scan() {
@@ -74,17 +89,24 @@
         if (rect.height < 20 || rect.height > 140 || rect.width < window.innerWidth * 0.7) continue;
         const style = window.getComputedStyle(element);
         const buttons = [...element.querySelectorAll("button, [role='button']")];
+        const anchors = [...element.querySelectorAll("a")];
+        if (element.matches("a")) anchors.push(element);
+        const announcement = element.hasAttribute("data-announcement");
+        // An announcement carousel can repeat every destination to loop.
+        const links = announcement ? new Set(anchors.map(anchor => anchor.href)).size : anchors.length;
+        const documentTop = rect.top + window.scrollY;
+        // An absolute strip can move with its sticky header while scrolling.
+        const pinnedAncestor = announcement && documentTop > 220 && hasPinnedAncestor(element);
         const text = (element.textContent || "").replace(/\s+/g, " ").trim();
         const close = buttons.some(button => /^(?:close|dismiss|关闭|关闭通知|×|✕|x)$/i.test(
           (button.getAttribute("aria-label") || button.getAttribute("title") || button.textContent || "").trim()
         ));
         if (!isBanner({
-          top: rect.top, documentTop: rect.top + window.scrollY,
+          top: rect.top, documentTop, pinnedAncestor,
           width: rect.width, height: rect.height, viewportWidth: window.innerWidth,
           position: style.position, name: `${element.id} ${element.className}`,
           insideNavigation: Boolean(element.parentElement?.closest(NAVIGATION)),
-          text, role: element.getAttribute("role"),
-          links: element.querySelectorAll("a").length + Number(element.matches("a")),
+          announcement, text, role: element.getAttribute("role"), links,
           buttons: buttons.length, close,
           protectedContent: Boolean(element.querySelector(INTERACTIVE))
             || Boolean(element.querySelector("[role='alert'], [role='status']"))
@@ -116,7 +138,7 @@
       observer = new window.MutationObserver(handleMutations);
       observer.observe(document, {
         childList: true, subtree: true, characterData: true,
-        attributes: true, attributeFilter: ["class", "id", "hidden", "aria-hidden"]
+        attributes: true, attributeFilter: ["class", "id", "hidden", "aria-hidden", "data-announcement"]
       });
       window.addEventListener("resize", schedule);
       window.addEventListener("scroll", schedule, { passive: true });

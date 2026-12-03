@@ -41,13 +41,16 @@ test("recognizes named bars inside navigation without hiding promotional navigat
   assert.equal(isBanner({ ...nested, role: "alert" }), false);
 });
 
-test("delayed bars inside navigation hide independently and restore when disabled", () => {
+test("filters a marked carousel in a sticky header after scrolling and restores it when disabled", () => {
   const hidden = new Set();
   const listeners = new Map();
   let callback;
   let pending;
   let disconnected = false;
   let visible = false;
+  let announcement = false;
+  const links = ["/blog/pilot", "/blog/senate", "/science/decomposition"]
+    .flatMap(href => [{ href }, { href }]);
   const body = { closest: () => null };
   const nav = {
     parentElement: body,
@@ -56,25 +59,26 @@ test("delayed bars inside navigation hide independently and restore when disable
     setAttribute() { assert.fail("keep the navigation container visible"); }
   };
   const banner = {
-    id: "", className: "promo", textContent: promo.text, parentElement: nav, isConnected: true,
-    hasAttribute: name => hidden.has(name),
+    id: "", className: "nav-bar", textContent: "Announcing a pilot towards embedded evaluations",
+    parentElement: nav, isConnected: true,
+    hasAttribute: name => name === "data-announcement" ? announcement : hidden.has(name),
     setAttribute: name => hidden.add(name), removeAttribute: name => hidden.delete(name),
     closest: selector => hidden.size ? banner : selector.split(",").some(part => part.trim() === "nav") ? nav : null,
     getBoundingClientRect: () => ({ top: 0, width: 1200, height: 38 }),
-    querySelectorAll: () => [], querySelector: () => null,
-    getAttribute: () => null, matches: selector => selector === "a"
+    querySelectorAll: selector => selector === "a" ? links : [],
+    querySelector: () => null, getAttribute: () => null, matches: () => false
   };
   const inner = Object.assign(Object.create(banner), {
-    className: "promo-in", parentElement: banner,
+    className: "nav-bar_content", parentElement: banner,
     setAttribute() { assert.fail("hide the outer bar, including its border and padding"); }
   });
   const document = { body, documentElement: {}, elementsFromPoint: () => visible && !hidden.size ? [inner, banner] : [] };
   const window = {
-    innerWidth: 1200, scrollY: 0,
+    innerWidth: 1200, scrollY: 1400,
     setTimeout(fn) { pending = fn; return 1; }, clearTimeout() { pending = null; },
     addEventListener: (name, fn) => listeners.set(name, fn),
     removeEventListener: name => listeners.delete(name),
-    getComputedStyle: () => ({ position: "static" }),
+    getComputedStyle: element => ({ position: element === nav ? "sticky" : "absolute" }),
     MutationObserver: class {
       constructor(fn) { callback = fn; }
       observe() {} disconnect() { disconnected = true; }
@@ -85,6 +89,20 @@ test("delayed bars inside navigation hide independently and restore when disable
   pending();
   assert.equal(hidden.size, 0);
   visible = true;
+  callback([]);
+  pending();
+  assert.equal(hidden.size, 0);
+
+  announcement = true;
+  callback([{ removedNodes: [] }]);
+  pending();
+  assert.equal(hidden.size, 1);
+
+  links.push({ href: "/another-destination" });
+  callback([{ removedNodes: [{ contains: element => element === banner }] }]);
+  pending();
+  assert.equal(hidden.size, 0);
+  links.pop();
   callback([]);
   pending();
   assert.equal(hidden.size, 1);
