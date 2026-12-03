@@ -4,6 +4,8 @@
 
 - Create light or dark custom palettes from a built-in theme or a saved copy.
   Preview individual color edits in Settings and switch palettes from the popup.
+- Add a palette quick switcher to Settings and fold site options into their
+  rows, keeping switches aligned across the Sites tab.
 - Group Fonts under Site in the popup and show it as off while global font overrides are disabled.
   Turning overrides back on restores the site's saved font choice.
 - Keep site rules and element picks read-only in private windows. Concurrent
@@ -19,6 +21,7 @@
   arXiv layouts on the bilingual website. Use ↑ and ↓ to move between sections
   and L to switch between light and dark.
 - Use browser system fonts on the website and in its archived previews.
+- Apply palette colors to repeated document backgrounds with an explicit tile size.
 - Edge upload recovery now checks progress without submitting a draft.
 
 - Match Gemini’s bottom composer area to the chat background while preserving

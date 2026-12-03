@@ -391,8 +391,10 @@ channels, alpha, and missing (`none`) components. This covers computed colors fr
 headers such as Lanyon.AI's. Other `color()` spaces are not parsed.
 
 Helpers classify opaque colors, chromatic fills and text, neutral borders,
-and generated gradients. A background containing `url()` is treated as media,
-including backgrounds with both image and gradient layers.
+and generated gradients. A background containing `url()` is generally treated
+as media, including backgrounds with both image and gradient layers. A single
+image repeated on both axes on the document root or body, with an explicit
+pixel tile size, is treated as a page surface.
 
 ### Full-page cover (`processElement`)
 
@@ -413,9 +415,10 @@ For each non-skipped element:
    `surfaceColorFor` to `base` / `surface` / `overlay`. If that color still
    shares paper with an opaque ancestor (`colorsSharePaper`, about 12 levels
    per channel), it keeps the ancestor's fill instead. Transparent
-   `html`/`body` still count as the default canvas. `url()` backgrounds are
-   left alone. Colors already matching one of the active palette's three
-   surface tokens keep that role, so repeated scans cannot turn a page shell
+   `html`/`body` still count as the default canvas. Document tiles that match
+   the page-surface rule give way to the palette fill. Colors already matching
+   one of the active palette's three surface tokens keep that role, so
+   repeated scans cannot turn a page shell
    or elevated region into a different layer. Empty dark neutral circles in
    figures and elements with `role="img"` use the palette foreground.
 4. **Text**: primary neutral text uses a readable pairing of `palette.text`
@@ -699,14 +702,15 @@ old snapshot. Notification responses never block the next save.
   On touch screens, a tap previews the element and Ignore saves it. Cancel
   closes the picker without saving.
 - Hide ads appears in the popup on X and shares its setting with
-  Settings → Sites → X.com.
+  Settings → Sites → X.
 
 **Options**
 
 - Theme, Fonts, and Sites each have a tab. Browsers with the commands API
   also have a Shortcuts tab.
 - Theme groups built-in and custom palettes separately for each appearance.
-  **Custom → New** starts a named copy from any palette of the same appearance.
+  The palette rail switches palettes for the active appearance. The add card
+  under **Custom** starts a named copy from a palette of the same appearance.
   Saving a new palette selects it. Editing keeps the current selection and
   refreshes open pages when their active colors change. Deleting the selected
   palette restores Rose Pine for that appearance.
@@ -730,11 +734,11 @@ old snapshot. Notification responses never block the next save.
   installed font names directly; blank fields preserve page fonts. Four
   independent previews use the same local FontFace definitions as pages.
   Enumeration and preview errors are shown.
-- Clean Layout includes the global Hide top banners switch above the X.com,
-  知乎 zhihu.com, 哔哩哔哩 bilibili.com, YouTube youtube.com, and arXiv arxiv.org
-  cards. Hide top banners defaults to off. Each site card has a switch.
-  X, Zhihu, Bilibili, and arXiv also have column width sliders.
-  Always on / Always off lists and ignored elements follow.
+- Clean Layout includes the global Hide top banners switch above the X, Zhihu,
+  Bilibili, YouTube, and arXiv layout switches. Hide top banners defaults to off.
+  X, Zhihu, Bilibili, and arXiv each expand independently to show the column
+  width slider. The X row also expands to show Auto-expand reply text and Hide
+  ads. Always on / Always off lists and ignored elements follow.
 - Images use one row for the dimming switch, brightness slider, and percentage.
   The slider is disabled while dimming is off.
 - Shortcuts shows actual bindings or Not set. Change shortcuts opens Chromium

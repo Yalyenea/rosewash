@@ -10,4 +10,5 @@ node_modules/
 coverage/
 gha-creds-*.json
 __pycache__/
+video/
 
