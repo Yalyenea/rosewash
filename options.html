@@ -56,6 +56,9 @@
               </label>
             </div>
           </div>
+          <div id="theme-rail" class="theme-rail" role="slider" tabindex="0" aria-label="Choose a palette" aria-valuemin="1">
+            <span class="rail-tip" aria-hidden="true" hidden></span>
+          </div>
           <div class="palette-columns">
             <section class="palette-group" data-variant="light">
               <div class="palette-title">
@@ -66,11 +69,10 @@
                 <h3 class="palette-subtitle">Built-in</h3>
                 <div id="preset-light-list" class="preset-list" role="listbox" aria-label="Built-in light palettes">
                 </div>
-                <div class="custom-palette-heading">
-                  <h3 class="palette-subtitle">Custom</h3>
-                  <button id="new-light-palette" type="button" aria-label="New light palette">New</button>
+                <h3 class="palette-subtitle custom-palette-heading">Custom</h3>
+                <div id="custom-light-list" class="preset-list" role="group" aria-label="Custom light palettes">
+                  <button id="new-light-palette" class="preset-card palette-add" type="button" aria-label="Create light palette" title="Create light palette"></button>
                 </div>
-                <div id="custom-light-list" class="preset-list custom-preset-list" role="group" aria-label="Custom light palettes"></div>
               </div>
             </section>
             <section class="palette-group" data-variant="dark">
@@ -82,11 +84,10 @@
                 <h3 class="palette-subtitle">Built-in</h3>
                 <div id="preset-dark-list" class="preset-list" role="listbox" aria-label="Built-in dark palettes">
                 </div>
-                <div class="custom-palette-heading">
-                  <h3 class="palette-subtitle">Custom</h3>
-                  <button id="new-dark-palette" type="button" aria-label="New dark palette">New</button>
+                <h3 class="palette-subtitle custom-palette-heading">Custom</h3>
+                <div id="custom-dark-list" class="preset-list" role="group" aria-label="Custom dark palettes">
+                  <button id="new-dark-palette" class="preset-card palette-add" type="button" aria-label="Create dark palette" title="Create dark palette"></button>
                 </div>
-                <div id="custom-dark-list" class="preset-list custom-preset-list" role="group" aria-label="Custom dark palettes"></div>
               </div>
             </section>
           </div>
@@ -152,137 +153,122 @@
         </section>
         <section id="sites" class="tab-panel" aria-label="Sites" hidden>
   <label class="setting-row default-row">
-    <span>
-      <h3>Enable new sites</h3>
-    </span>
+    <span class="setting-title">Enable new sites</span>
     <span class="toggle">
       <input id="default-enabled" type="checkbox" aria-label="Enable new sites">
       <span class="toggle-track">
       </span>
     </span>
   </label>
-  <div class="subheading">
-    <h3>Clean Layout</h3>
-  </div>
+  <h3 class="subheading">Clean Layout</h3>
   <label class="setting-row">
-    <span>Hide top banners</span>
+    <span class="setting-title">Hide top banners</span>
     <span class="toggle">
       <input id="hide-top-banners" type="checkbox" aria-label="Hide top banners on all sites">
       <span class="toggle-track"></span>
     </span>
   </label>
-  <div class="layout-columns">
-    <div class="layout-card">
-      <label class="site-layout-toggle">
-        <strong class="site-identity">
-          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-            <path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.6 5.5 22H2.4l7.3-8.5L1 2h6.5l5.2 6.9L18.9 2zm-1.1 18h1.7L6.6 3.9H4.8L17.8 20z"/>
-          </svg>
-          <span>X.com</span>
-        </strong>
-        <span class="toggle">
+  <ul class="layout-list" role="list">
+    <li>
+      <div class="layout-row">
+        <button id="x-options-toggle" class="site-identity site-disclosure" type="button" aria-label="X options" aria-controls="x-options" aria-expanded="false">
+          <span class="chevron" aria-hidden="true"></span>
+          <strong>X</strong>
+          <span class="site-domain">x.com</span>
+        </button>
+        <label class="toggle">
           <input id="x-compact-layout" type="checkbox" aria-label="Compact X layout">
-          <span class="toggle-track">
-          </span>
-        </span>
-      </label>
-      <label class="site-width-control" for="x-single-column-width">
-        <span class="site-width-heading">
-          <span>Column width</span>
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+      <div id="x-options" role="group" aria-labelledby="x-options-toggle" hidden>
+        <div class="site-feature-row site-feature-width">
+          <label for="x-single-column-width">Column width</label>
+          <input id="x-single-column-width" aria-label="X column width" type="range" min="0" max="3" step="1" value="1">
           <output id="x-single-column-width-value" for="x-single-column-width">600 px</output>
-        </span>
-        <input id="x-single-column-width" aria-label="Column width" type="range" min="0" max="3" step="1" value="1">
-      </label>
-      <label class="site-layout-toggle site-feature-toggle" title="Read full replies on post pages.">
-        <span>Auto-expand reply text</span>
-        <span class="toggle">
-          <input id="x-auto-expand-replies" type="checkbox" aria-label="Auto-expand reply text">
-          <span class="toggle-track"></span>
-        </span>
-      </label>
-      <label class="site-layout-toggle site-feature-toggle">
-        <span>Hide ads</span>
-        <span class="toggle">
-          <input id="x-hide-ads" type="checkbox" aria-label="Hide ads on X">
-          <span class="toggle-track"></span>
-        </span>
-      </label>
-    </div>
-    <div class="layout-card">
-      <label class="site-layout-toggle">
-        <strong class="site-identity">
-          <span>知乎</span>
+        </div>
+        <label class="site-feature-row" title="Read full replies on post pages.">
+          <span>Auto-expand reply text</span>
+          <span class="toggle">
+            <input id="x-auto-expand-replies" type="checkbox" aria-label="Auto-expand reply text">
+            <span class="toggle-track"></span>
+          </span>
+        </label>
+        <label class="site-feature-row">
+          <span>Hide ads</span>
+          <span class="toggle">
+            <input id="x-hide-ads" type="checkbox" aria-label="Hide ads on X">
+            <span class="toggle-track"></span>
+          </span>
+        </label>
+      </div>
+    </li>
+    <li>
+      <div class="layout-row">
+        <button id="zhihu-options-toggle" class="site-identity site-disclosure" type="button" aria-label="知乎选项" aria-controls="zhihu-options" aria-expanded="false">
+          <span class="chevron" aria-hidden="true"></span>
+          <strong>知乎</strong>
           <span class="site-domain">zhihu.com</span>
-        </strong>
-        <span class="toggle">
+        </button>
+        <label class="toggle">
           <input id="zhihu-article-layout" type="checkbox" aria-label="知乎布局">
-          <span class="toggle-track">
-          </span>
-        </span>
-      </label>
-      <label class="site-width-control" for="zhihu-article-width">
-        <span class="site-width-heading">
-          <span>Column width</span>
-          <output id="zhihu-article-width-value" for="zhihu-article-width">960 px</output>
-        </span>
-        <input id="zhihu-article-width" aria-label="Column width" type="range" min="0" max="3" step="1" value="1">
-      </label>
-    </div>
-    <div class="layout-card">
-      <label class="site-layout-toggle">
-        <strong class="site-identity">
-          <span>哔哩哔哩</span>
-          <span class="site-domain">bilibili.com</span>
-        </strong>
-        <span class="toggle">
-          <input id="bilibili-layout" type="checkbox" aria-label="哔哩哔哩布局">
-          <span class="toggle-track">
-          </span>
-        </span>
-      </label>
-      <label class="site-width-control" for="bilibili-column-width">
-        <span class="site-width-heading">
-          <span>Column width</span>
-          <output id="bilibili-column-width-value" for="bilibili-column-width">960 px</output>
-        </span>
-        <input id="bilibili-column-width" aria-label="Column width" type="range" min="0" max="3" step="1" value="2">
-      </label>
-    </div>
-    <div class="layout-card">
-      <label class="site-layout-toggle">
-        <strong class="site-identity">
-          <span>YouTube</span>
-          <span class="site-domain">youtube.com</span>
-        </strong>
-        <span class="toggle">
-          <input id="youtube-layout" type="checkbox" aria-label="YouTube grid layout">
           <span class="toggle-track"></span>
-        </span>
+        </label>
+      </div>
+      <div id="zhihu-options" class="site-feature-row site-feature-width" role="group" aria-labelledby="zhihu-options-toggle" hidden>
+        <label for="zhihu-article-width">Column width</label>
+        <input id="zhihu-article-width" aria-label="Zhihu column width" type="range" min="0" max="3" step="1" value="1">
+        <output id="zhihu-article-width-value" for="zhihu-article-width">960 px</output>
+      </div>
+    </li>
+    <li>
+      <div class="layout-row">
+        <button id="bilibili-options-toggle" class="site-identity site-disclosure" type="button" aria-label="哔哩哔哩选项" aria-controls="bilibili-options" aria-expanded="false">
+          <span class="chevron" aria-hidden="true"></span>
+          <strong>哔哩哔哩</strong>
+          <span class="site-domain">bilibili.com</span>
+        </button>
+        <label class="toggle">
+          <input id="bilibili-layout" type="checkbox" aria-label="哔哩哔哩布局">
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+      <div id="bilibili-options" class="site-feature-row site-feature-width" role="group" aria-labelledby="bilibili-options-toggle" hidden>
+        <label for="bilibili-column-width">Column width</label>
+        <input id="bilibili-column-width" aria-label="Bilibili column width" type="range" min="0" max="3" step="1" value="2">
+        <output id="bilibili-column-width-value" for="bilibili-column-width">960 px</output>
+      </div>
+    </li>
+    <li class="layout-row">
+      <label class="site-identity" for="youtube-layout">
+        <strong>YouTube</strong>
+        <span class="site-domain">youtube.com</span>
       </label>
-    </div>
-    <div class="layout-card">
-      <label class="site-layout-toggle">
-        <strong class="site-identity">
-          <span>arXiv</span>
+      <label class="toggle">
+        <input id="youtube-layout" type="checkbox" aria-label="YouTube grid layout">
+        <span class="toggle-track"></span>
+      </label>
+    </li>
+    <li>
+      <div class="layout-row">
+        <button id="arxiv-options-toggle" class="site-identity site-disclosure" type="button" aria-label="arXiv options" aria-controls="arxiv-options" aria-expanded="false">
+          <span class="chevron" aria-hidden="true"></span>
+          <strong>arXiv</strong>
           <span class="site-domain">arxiv.org</span>
-        </strong>
-        <span class="toggle">
+        </button>
+        <label class="toggle">
           <input id="arxiv-layout" type="checkbox" aria-label="Immersive arXiv layout">
           <span class="toggle-track"></span>
-        </span>
-      </label>
-      <label class="site-width-control" for="arxiv-column-width">
-        <span class="site-width-heading">
-          <span>Column width</span>
-          <output id="arxiv-column-width-value" for="arxiv-column-width">840 px</output>
-        </span>
+        </label>
+      </div>
+      <div id="arxiv-options" class="site-feature-row site-feature-width" role="group" aria-labelledby="arxiv-options-toggle" hidden>
+        <label for="arxiv-column-width">Column width</label>
         <input id="arxiv-column-width" aria-label="arXiv column width" type="range" min="0" max="3" step="1" value="2">
-      </label>
-    </div>
-  </div>
-  <div class="subheading rules-heading">
-    <h3>Site rules</h3>
-  </div>
+        <output id="arxiv-column-width-value" for="arxiv-column-width">840 px</output>
+      </div>
+    </li>
+  </ul>
+  <h3 class="subheading rules-heading">Site rules</h3>
   <div class="rules-columns">
     <label>
       <span>Always on</span>

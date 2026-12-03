@@ -45,10 +45,17 @@
   const variants = ["light", "dark"];
   const presetLists = {};
   const customLists = {};
+  const addPaletteButtons = {};
   for (const variant of variants) {
     presetLists[variant] = document.querySelector(`#preset-${variant}-list`);
     customLists[variant] = document.querySelector(`#custom-${variant}-list`);
+    addPaletteButtons[variant] = document.querySelector(`#new-${variant}-palette`);
   }
+  const rail = document.querySelector("#theme-rail");
+  const railTip = rail.querySelector(".rail-tip");
+  let railStops = [];
+  let hoveredStop;
+  let railPointer = null;
   const hostTextarea = document.querySelector("#disabled-hosts");
   const enabledHostsTextarea = document.querySelector("#enabled-hosts");
   const fontPicker = globalThis.RosewashFonts.createPicker({
@@ -121,6 +128,15 @@
         if (button === tab) button.setAttribute("aria-current", "page");
         else button.removeAttribute("aria-current");
       }
+    });
+  }
+
+  for (const disclosure of document.querySelectorAll(".site-disclosure")) {
+    const options = document.getElementById(disclosure.getAttribute("aria-controls"));
+    disclosure.addEventListener("click", () => {
+      const expanded = options.hidden;
+      options.hidden = !expanded;
+      disclosure.setAttribute("aria-expanded", String(expanded));
     });
   }
 
@@ -291,10 +307,7 @@
     button.title = label;
     button.appendChild(swatches);
     button.appendChild(name);
-    button.addEventListener("click", () => {
-      selectPalette(variant, id);
-      return saveSettings();
-    });
+    button.addEventListener("click", () => applyPalette(variant, id));
     return button;
   }
 
@@ -304,15 +317,130 @@
     const heading = document.querySelector(`.palette-group[data-variant='${variant}'] .selected-name`);
     heading.textContent = custom ? `Custom · ${custom.label}` : core.PRESETS[id].label;
     for (const list of [presetLists[variant], customLists[variant]]) {
-      for (const button of list.querySelectorAll(".preset-card")) {
+      for (const button of list.querySelectorAll("[data-preset]")) {
         const active = button.dataset.preset === id;
         button.setAttribute(list === customLists[variant] ? "aria-pressed" : "aria-selected", String(active));
         button.classList.toggle("is-selected", active);
       }
     }
+  }
+
+  function applyPalette(variant, id) {
+    if (!loaded) return;
+    selectPalette(variant, id);
+    renderTheme();
+    return saveSettings();
+  }
+
+  function hideRailTip() {
+    hoveredStop?.classList.remove("is-hovered");
+    hoveredStop = undefined;
+    railTip.hidden = true;
+  }
+
+  function showRailTip(index) {
+    const stop = railStops[index];
+    if (stop === hoveredStop) return;
+    hideRailTip();
+    hoveredStop = stop;
+    stop.classList.add("is-hovered");
+    railTip.textContent = stop.dataset.label;
+    railTip.hidden = false;
+    const halfWidth = railTip.offsetWidth / 2;
+    const center = (index + 0.5) * rail.clientWidth / railStops.length;
+    railTip.style.left = `${Math.max(halfWidth, Math.min(center, rail.clientWidth - halfWidth))}px`;
+  }
+
+  function cancelRailGesture() {
+    if (railPointer !== null && rail.hasPointerCapture(railPointer)) {
+      rail.releasePointerCapture(railPointer);
+    }
+    railPointer = null;
+    hideRailTip();
+  }
+
+  function renderThemeRail() {
+    const variant = core.resolveAppearance(selectedAppearance(), systemAppearance.matches);
+    if (rail.dataset.variant !== variant) {
+      cancelRailGesture();
+      const palettes = [
+        ...core.listPresets(variant).map((preset) => [preset.id, preset.label, preset[variant]]),
+        ...core.listCustomPalettes(formBaseline.customPalettes, variant).map(([id, entry]) => [id, entry.label, entry.colors])
+      ];
+      railStops = palettes.map(([id, label, colors]) => {
+        const stop = document.createElement("span");
+        stop.className = "theme-stop";
+        stop.dataset.preset = id;
+        stop.dataset.label = label;
+        stop.style.setProperty("--swatch-base", colors.base);
+        stop.style.setProperty("--swatch-link", colors.link);
+        return stop;
+      });
+      rail.replaceChildren(railTip, ...railStops);
+      rail.dataset.variant = variant;
+      rail.setAttribute("aria-label", `Choose a ${variant} palette`);
+      rail.setAttribute("aria-valuemax", railStops.length);
+    }
+    const index = railStops.findIndex((stop) => stop.dataset.preset === selected[variant]);
+    railStops.forEach((stop, i) => stop.classList.toggle("is-selected", i === index));
+    rail.setAttribute("aria-valuenow", index + 1);
+    rail.setAttribute("aria-valuetext", railStops[index].dataset.label);
+  }
+
+  function renderTheme() {
     paintSettingsChrome();
     renderImageDimming();
+    renderThemeRail();
   }
+
+  function railIndexAt(clientX) {
+    const { left, width } = rail.getBoundingClientRect();
+    const index = Math.floor((clientX - left) / width * railStops.length);
+    return Math.max(0, Math.min(index, railStops.length - 1));
+  }
+
+  // Scrubbing only shows names. Release commits one selection through the same path as a card.
+  rail.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    rail.focus({ preventScroll: true });
+    rail.setPointerCapture(event.pointerId);
+    railPointer = event.pointerId;
+    showRailTip(railIndexAt(event.clientX));
+  });
+  rail.addEventListener("pointermove", (event) => {
+    if (event.isPrimary) showRailTip(railIndexAt(event.clientX));
+  });
+  rail.addEventListener("pointerup", (event) => {
+    if (event.pointerId !== railPointer) return;
+    railPointer = null;
+    applyPalette(rail.dataset.variant, railStops[railIndexAt(event.clientX)].dataset.preset);
+    if (event.pointerType !== "mouse" || !rail.matches(":hover")) hideRailTip();
+  });
+  rail.addEventListener("lostpointercapture", (event) => {
+    if (event.pointerId === railPointer) cancelRailGesture();
+  });
+  rail.addEventListener("pointerleave", () => {
+    if (railPointer === null) hideRailTip();
+  });
+  rail.addEventListener("blur", cancelRailGesture);
+  rail.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      cancelRailGesture();
+      return;
+    }
+    const current = Number(rail.getAttribute("aria-valuenow")) - 1;
+    const last = railStops.length - 1;
+    const indices = {
+      ArrowLeft: Math.max(0, current - 1), ArrowDown: Math.max(0, current - 1),
+      ArrowRight: Math.min(last, current + 1), ArrowUp: Math.min(last, current + 1),
+      Home: 0, End: last
+    };
+    if (!Object.hasOwn(indices, event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    const index = indices[event.key];
+    if (index !== current) applyPalette(rail.dataset.variant, railStops[index].dataset.preset);
+    showRailTip(index);
+  });
 
   let editorBaseline;
   const paletteEditor = globalThis.createPaletteEditor({
@@ -353,15 +481,17 @@
         const edit = document.createElement("button");
         edit.type = "button";
         edit.className = "palette-edit";
-        edit.textContent = "Edit";
         edit.dataset.editId = id;
         edit.setAttribute("aria-label", `Edit ${entry.label}`);
+        edit.title = `Edit ${entry.label}`;
         edit.addEventListener("click", () => openPaletteEditor(variant, id));
         row.appendChild(edit);
         rows.push(row);
       }
-      customLists[variant].replaceChildren(...rows);
+      for (const card of customLists[variant].querySelectorAll(".custom-palette-card")) card.remove();
+      addPaletteButtons[variant].before(...rows);
     }
+    delete rail.dataset.variant;
   }
 
   function render(settings) {
@@ -398,12 +528,12 @@
     renderArxivColumnWidth(normalized.arxivColumnWidth);
     dimInput.checked = normalized.dimImages;
     renderImageBrightness(normalized.imageBrightness);
-    renderImageDimming();
     ignoredElements = normalized.ignoredElements;
     renderIgnoredElements();
     document.querySelector(`input[name='appearance'][value='${normalized.appearance}']`).checked = true;
     selectPalette("light", normalized.presetLight);
     selectPalette("dark", normalized.presetDark);
+    renderTheme();
   }
 
   // Popup edits, picker rules, and shortcuts change storage while this page is open.
@@ -543,12 +673,12 @@
     scheduleSave();
   });
   dimInput.addEventListener("change", renderImageDimming);
-  colorsInput.addEventListener("change", () => { paintSettingsChrome(); renderImageDimming(); });
+  colorsInput.addEventListener("change", renderTheme);
 
   for (const input of document.querySelectorAll("input[name='appearance']")) {
-    input.addEventListener("change", () => { paintSettingsChrome(); renderImageDimming(); return saveSettings(); });
+    input.addEventListener("change", () => { renderTheme(); return saveSettings(); });
   }
-  systemAppearance.addEventListener("change", () => { paintSettingsChrome(); renderImageDimming(); });
+  systemAppearance.addEventListener("change", renderTheme);
   chrome.storage.onChanged.addListener((_changes, areaName) => {
     if (areaName === "sync") reloadFromStorage();
   });
@@ -557,9 +687,10 @@
     for (const preset of core.listPresets(variant)) {
       presetLists[variant].appendChild(paletteCard(variant, preset.id, preset.label, preset[variant]));
     }
-    document.querySelector(`#new-${variant}-palette`).addEventListener("click", () => openPaletteEditor(variant));
+    addPaletteButtons[variant].addEventListener("click", () => openPaletteEditor(variant));
   }
   paintSettingsChrome();
+  renderThemeRail();
   refreshShortcut();
   reloadFromStorage();
 })();

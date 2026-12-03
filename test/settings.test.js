@@ -54,11 +54,14 @@ test("custom palettes can be copied, edited, switched in the popup and deleted i
   const second = ui.raw().presetLight;
   assert.notEqual(first, second);
   const customs = ui.element("#custom-light-list");
-  assert.equal(customs.children.length, 2);
-  await customs.children[0].children[1].emit("click");
+  assert.equal(customs.children.at(-1), ui.element("#new-light-palette"));
+  const cards = () => customs.querySelectorAll(".custom-palette-card");
+  assert.equal(cards().length, 2);
+  await cards()[0].children[1].emit("click");
   ui.element("#palette-name").value = "Morning paper";
   await submit();
   assert.equal(ui.raw().presetLight, second);
+  assert.equal(ui.element("#theme-rail").getAttribute("aria-valuetext"), "Notebook");
 
   const popup = await settingsUI("popup", ui.raw());
   const light = popup.element("#preset-light");
@@ -69,7 +72,7 @@ test("custom palettes can be copied, edited, switched in the popup and deleted i
   await popup.change("#preset-light");
   assert.equal(popup.raw().presetLight, first);
 
-  await customs.children[1].children[1].emit("click");
+  await cards()[1].children[1].emit("click");
   await ui.element("#palette-delete").emit("click");
   await submit();
   assert.equal(ui.raw().presetLight, "rose-pine");
@@ -110,15 +113,29 @@ async function settingsUI(page, initial = {}, browser = "chrome", fontList = [],
     getAttribute(name) { return this.attributes[name]; }
     replaceWith(next) { if (next.id) elements.set(`#${this.id}`, next); }
     removeAttribute(name) { delete this.attributes[name]; }
-    replaceChildren(...children) { this.options = children; this.children = children; }
+    replaceChildren(...children) {
+      this.options = this.children = children;
+      for (const child of children) child.parentElement = this;
+    }
     add(option) { this.options.push(option); }
     appendChild(child) { child.parentElement = this; this.children.push(child); }
+    before(...siblings) {
+      const parent = this.parentElement;
+      for (const sibling of siblings) sibling.parentElement = parent;
+      parent.children.splice(parent.children.indexOf(this), 0, ...siblings);
+    }
+    remove() {
+      const siblings = this.parentElement.children;
+      siblings.splice(siblings.indexOf(this), 1);
+      this.parentElement = null;
+    }
     querySelectorAll(selector) {
       return this.children.flatMap(child => [
-        ...(selector === `.${child.className}` ? [child] : []),
+        ...(selector === `.${child.className}` || (selector === "[data-preset]" && child.dataset?.preset) ? [child] : []),
         ...(child.querySelectorAll?.(selector) || [])
       ]);
     }
+    querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
     showModal() { this.open = true; }
     close() { this.open = false; }
     select() {}
@@ -139,6 +156,14 @@ async function settingsUI(page, initial = {}, browser = "chrome", fontList = [],
     }
     return elements.get(id);
   };
+  if (page === "options") {
+    const railTip = new Element();
+    railTip.className = "rail-tip";
+    element("#theme-rail").appendChild(railTip);
+    for (const variant of ["light", "dark"]) {
+      element(`#custom-${variant}-list`).appendChild(element(`#new-${variant}-palette`));
+    }
+  }
   const appearanceButtons = ["auto", "light", "dark"].map((appearance) => {
     const button = element(`button-${appearance}`);
     button.dataset.appearance = appearance;
