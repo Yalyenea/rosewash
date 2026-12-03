@@ -2,6 +2,8 @@ Rosewash website snapshots
 
 Captured on 2026-12-02 for the local theme demonstration. Original text, artwork, and styles retain their respective rights. Scripts and outbound navigation were removed.
 
+Previews use fonts available in the browser.
+
 wikipedia.html
 Wikipedia contributors; article text under CC BY-SA 4.0. Illustrations have individual credits on their Commons or Wikipedia file pages.
 https://en.wikipedia.org/wiki/Typography

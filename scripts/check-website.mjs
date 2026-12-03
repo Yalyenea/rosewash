@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import "../src/content/core.js";
 import { messages } from "../website/content.js";
@@ -9,6 +10,7 @@ import { contrastRatio, websiteColors } from "../website/colors.js";
 const siteRoot = new URL("../website/", import.meta.url);
 const publicRoot = new URL("https://rosewash.yfff.me/");
 const visited = new Set();
+const cssUrls = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^'"()\s]+))\s*\)/gi;
 
 function checkAsset(reference, parent = publicRoot) {
   const url = new URL(reference, parent);
@@ -31,7 +33,7 @@ function checkAsset(reference, parent = publicRoot) {
     pattern = /\b(?:src|href|poster|data-snapshot|data-src|data-zoom-src)="([^"#]+)"|<meta [^>]*(?:property="og:image"|name="twitter:image")[^>]* content="([^"]+)"/g;
   } else if (url.pathname.endsWith(".css")) {
     // Quoted data URLs can contain SVG paint references such as url(%23id).
-    pattern = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^'"()\s]+))\s*\)/gi;
+    pattern = cssUrls;
   } else if (url.pathname.endsWith(".js")) {
     execFileSync(process.execPath, ["--check", fileURLToPath(file)]);
     pattern = /\bimport\s+(?:[^;"']*?\s+from\s+)?["']([^"']+)["']/g;
@@ -45,6 +47,15 @@ function checkAsset(reference, parent = publicRoot) {
     const next = new URL(match.slice(1).find(Boolean) || "", url);
     if (next.pathname !== "/") checkAsset(next.href);
   }
+}
+
+// Static hosting serves unlinked files too. The website uses system fonts.
+const fontFile = /\.(?:woff2?|otf|ttf|eot|ttc|otc)$/i;
+for (const path of readdirSync(siteRoot, { recursive: true })) {
+  assert.doesNotMatch(path, fontFile, "Website must not ship font files");
+  if (!/\.(?:css|html|svg)$/i.test(path)) continue;
+  const source = readFileSync(new URL(path.split(sep).join("/"), siteRoot), "utf8");
+  assert.ok(!/@font-face\s*\{|\bas\s*=\s*["']?font\b/i.test(source), `Unexpected font loading in ${path}`);
 }
 
 function translationKeys(dictionary, prefix = "") {

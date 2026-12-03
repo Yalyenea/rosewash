@@ -18,6 +18,7 @@
 - Preview palettes on archived pages and compare the original and compact X and
   arXiv layouts on the bilingual website. Use ↑ and ↓ to move between sections
   and L to switch between light and dark.
+- Use browser system fonts on the website and in its archived previews.
 - Edge upload recovery now checks progress without submitting a draft.
 
 - Match Gemini’s bottom composer area to the chat background while preserving

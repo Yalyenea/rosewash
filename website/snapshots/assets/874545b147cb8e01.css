@@ -1,11 +1,4 @@
-@font-face {
-  font-family: 'iconfont';
-  src:  url("2778776e58be7a22.eot");
-  src:  url("5d57110dcc8234e9.woff") format("woff");
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
+
 
 [class^="iconfont-"], [class*=" iconfont-"] {
   /* use !important to prevent issues with browser extensions that change fonts */
