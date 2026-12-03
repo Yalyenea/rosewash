@@ -9,4 +9,5 @@ release/
 node_modules/
 coverage/
 gha-creds-*.json
+__pycache__/
 

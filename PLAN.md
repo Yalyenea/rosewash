@@ -7,6 +7,18 @@ MVP covers pages with Rose Pine Dawn/Moon (full-page palette remap, media and
 recognized syntax highlighting protected), then grows into a small set of
 curated theme presets.
 
+## Next Release — Custom Palettes
+
+- [ ] Let users define their own palette, save it, and apply it across websites.
+- [ ] Verify that a saved palette survives a browser restart and works alongside the reading layouts on X and arXiv.
+- [ ] Once the version with custom palettes is available to install, publish the X introduction and video showing cross-site colors and reading layouts.
+- [ ] remove advertisement for youtube and more.
+
+## Open compatibility work
+
+- [ ] Theme navigation panels that open on hover or click. On the [Nous Research homepage](https://nousresearch.com/), open **NOUS** in the top navigation. The page follows the selected palette, but the expanded Resources / Merch panel keeps a blue background and its secondary labels have low contrast. Cover both panels revealed after load and newly inserted menus using a general rule. Check backgrounds, headings, links and focus states in Dawn and Moon, including when closing and reopening the panel. Preserve product images and restore the original appearance when Rosewash is paused.
+- [ ] Preserve the contrast of foreground illustrations when recoloring a large section. In the [Hermes Agent hero](https://hermes-agent.nousresearch.com/), the light illustration remains visible on the original blue but nearly disappears on Rose Pine Dawn. Compare original, Dawn, and Moon at the same viewport before using the hero as launch material.
+
 ## Current Milestone: MVP
 
 - [x] Manifest V3 extension scaffold.
@@ -140,3 +152,54 @@ Cleanup
     for body text and Inter Display for headings. Add further static weights
     such as Light and Semibold, and identify variable families whose names do
     not explicitly end in Variable.
+14. Support per-site custom CSS and JavaScript adapters with an AI prompt
+    template:
+    - **Behavior**: Users can create, edit, enable, or disable custom CSS/JS
+      for any host, matching the model of built-in site layouts (X, Zhihu,
+      Bilibili, arXiv). An enabled custom adapter replaces any built-in layout
+      for that host by default; turning the custom adapter off restores the
+      built-in layout. Global palettes and `--rosewash-*` variables stay
+      independent.
+    - **Storage**: Keep adapter payloads (`enabled`, `css`, `js`) per host in
+      `chrome.storage.local` (for example `customSite:<host>`) to stay clear of
+      `chrome.storage.sync` per-item (8 KB) and total (100 KB) limits.
+    - **CSS injection**: In `src/content/content.js`, toggle
+      `data-rosewash-custom-site` on `documentElement` and manage a dedicated
+      `<style data-rosewash-custom-site>` element for instant enable/disable.
+    - **JS execution (MV3)**: Register enabled site scripts through the
+      `userScripts` API (`permissions: ["userScripts"]` on Chromium, where the
+      user enables **Allow User Scripts** on the extension details page;
+      `optional_permissions: ["userScripts"]` requested on demand on Firefox
+      148+). Scripts run in the `USER_SCRIPT` world and observe
+      `data-rosewash-custom-site` plus `window.navigation` changes, matching
+      `src/sites/zhihu.js` and `src/sites/x.js`. CSS continues to work even
+      when user scripts are not enabled.
+    - **Built-in replacement**: In `syncSiteLayout()`, skip the built-in site
+      layout attributes for a host whenever its custom adapter is enabled.
+    - **UI and AI prompt**: Add a `Custom sites` list and editor dialog under
+      Settings → Sites (matching the custom palette editor) with a **Copy AI
+      prompt** button that outputs the CSS/JS contract, available
+      `--rosewash-*` tokens, and a minimal example for the target host. Show a
+      toggle row in the popup's current-site section when the active host has a
+      saved custom adapter.
+15. Support syncing palettes from external desktop theme systems such as Omarchy
+    Linux (`colors.toml`):
+    - **Extension interface (zero new permissions)**: Declare a
+      `storage.managed_schema` in `manifest.json` reusing the existing `storage`
+      permission. Read external palette payloads (`label`, `variant`, six core
+      tokens, eight accent seeds) from `chrome.storage.managed` and react to
+      `storage.onChanged` for the `"managed"` area so external theme switches
+      update open pages live.
+    - **Color mapping**: Map Omarchy's `colors.toml` (`mode`, `background`,
+      `foreground`, `accent`, `muted`, `lighter_background`/`selection`, and
+      ANSI colors) to Rosewash's palette tokens, deriving missing `surface` /
+      `overlay` values by small OKLCH lightness offsets from `base`.
+    - **Omarchy / Chromium bridge**: Provide a small `~/.config/omarchy/hooks/theme-set`
+      hook script (installable via a one-line command or AUR package) that
+      writes the mapped JSON under Rosewash's `3rdparty.extensions.<id>` entry
+      in `/etc/chromium/policies/managed/` and relies on Omarchy's existing
+      `--refresh-platform-policy` refresh. True zero-setup sync requires
+      Omarchy upstream to emit that policy entry directly.
+    - **Firefox caveat**: Firefox only reloads `storage.managed` on browser
+      restart; add an optional `nativeMessaging` host later if live Firefox
+      sync is needed.

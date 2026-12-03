@@ -42,26 +42,15 @@ Guidance for coding agents working in the Rosewash repository.
 
 ## Browser verification
 
-- Use the `kimi-webbridge` skill to connect to the user's Ardia or Helium browser for
-  page inspection and visual verification. This is the preferred browser
-  workflow for this project.
-- On macOS, use `just reload` to stage `dist/` and reload the installed unpacked
-  extension through native AppleScript and Accessibility. Pass an open test-page
-  URL, such as `just reload https://example.com/`, to refresh that page too.
-  Use its exact URL, including any fragment. `scripts/reload-browser.py`
-  selects the foreground supported browser or the only running one, checks
-  focus and reload confirmation, and closes its temporary management tab.
-- Use Computer Use (`cua_repl`) for internal-page tasks the script does not
-  cover. Routine reloads should use the fixed command rather than repeated
-  model-driven UI actions. When the user has verified a change, accept their
-  result without repeating browser checks.
-- Keep task tabs in one WebBridge session with a descriptive tab group. Leave
-  the verified page visible for the user to test, and save screenshots under
-  `.tmp/`.
-- Before finishing, disconnect browser debugging and verify its indicator is
-  gone. Leave the verified page open for the user.
-- If WebBridge cannot connect, follow the skill's startup instructions. Stop
-  and ask the user if the connection remains blocked after a reasonable retry.
+- Use Ardia CLI for browser operations, including page inspection, extension
+  verification, and screenshots. Do not use CUA.
+- Stage the unpacked extension with `just dist` before checking extension
+  changes. Use the exact test URL, including its fragment.
+- Keep task tabs together, save screenshots under `.tmp/`, and leave the
+  verified page open. Disconnect any debugging session after verification.
+- If Ardia CLI cannot connect, follow its setup instructions and retry. If
+  access is still blocked, report the issue and ask the user.
+- Accept a user's verification without repeating browser checks.
 
 ## Dev commands
 
