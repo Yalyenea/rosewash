@@ -697,8 +697,6 @@ old snapshot. Notification responses never block the next save.
   while globally paused, blocked on the site, or on a protected page.
   On touch screens, a tap previews the element and Ignore saves it. Cancel
   closes the picker without saving.
-- Page cleanup starts collapsed. Its Hide top banners switch edits the same
-  global setting as Options; Escape collapses the section and focuses its summary.
 - Hide ads appears in the popup on X and shares its setting with
   Settings → Sites → X.com.
 
@@ -733,8 +731,8 @@ old snapshot. Notification responses never block the next save.
   Enumeration and preview errors are shown.
 - Clean Layout includes the global Hide top banners switch above the X.com,
   知乎 zhihu.com, 哔哩哔哩 bilibili.com, YouTube youtube.com, and arXiv arxiv.org
-  cards. Each card has a switch; X, Zhihu, Bilibili, and arXiv also have column
-  width sliders.
+  cards. Hide top banners defaults to off. Each site card has a switch.
+  X, Zhihu, Bilibili, and arXiv also have column width sliders.
   Always on / Always off lists and ignored elements follow.
 - Images use one row for the dimming switch, brightness slider, and percentage.
   The slider is disabled while dimming is off.

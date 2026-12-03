@@ -7,18 +7,17 @@ const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "u
 const settle = () => new Promise(setImmediate);
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
-test("settings and popup share the global banner switch", async () => {
-  for (const page of ["options", "popup"]) {
-    const ui = await settingsUI(page);
-    assert.equal(ui.element("#hide-top-banners").checked, false);
-    ui.element("#hide-top-banners").checked = true;
-    await ui.change("#hide-top-banners");
-    await ui.done();
-    assert.equal(ui.raw().hideTopBanners, true);
-    await ui.storage.set({ hideTopBanners: false });
-    await settle();
-    assert.equal(ui.element("#hide-top-banners").checked, false);
-  }
+test("the global banner switch is off by default and lives in Settings", async () => {
+  assert.doesNotMatch(source("popup.html"), /hide-top-banners/);
+  const ui = await settingsUI("options");
+  assert.equal(ui.element("#hide-top-banners").checked, false);
+  ui.element("#hide-top-banners").checked = true;
+  await ui.change("#hide-top-banners");
+  await ui.done();
+  assert.equal(ui.raw().hideTopBanners, true);
+  await ui.storage.set({ hideTopBanners: false });
+  await settle();
+  assert.equal(ui.element("#hide-top-banners").checked, false);
 });
 
 test("Settings lists a scoped picker path and removes only that rule", async () => {

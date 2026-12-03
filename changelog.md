@@ -39,6 +39,8 @@
   on CSS mask icons that use the current text color.
 - Reduce work when applying settings, scanning dynamic pages, and overriding
   fonts. Run Bilibili scroll and resize handling only on active video layouts.
+- Remove Page cleanup from the popup. Hide top banners is available in
+  Settings → Sites and defaults to off.
 
 ## 0.2.11 - 2026-11-28
 
