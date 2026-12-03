@@ -1,0 +1,80 @@
+Rosewash website snapshots
+
+Captured on 2026-12-02 for the local theme demonstration. Original text, artwork, and styles retain their respective rights. Scripts and outbound navigation were removed.
+
+wikipedia.html
+Wikipedia contributors; article text under CC BY-SA 4.0. Illustrations have individual credits on their Commons or Wikipedia file pages.
+https://en.wikipedia.org/wiki/Typography
+
+Wikipedia article history and image credits
+https://en.wikipedia.org/w/index.php?title=Typography&action=history
+https://creativecommons.org/licenses/by-sa/4.0/
+https://en.wikipedia.org/wiki/File:Trajan_typeface_specimen.svg
+https://en.wikipedia.org/wiki/File:Metal_movable_type.jpg
+https://en.wikipedia.org/wiki/File:Chinese_movable_type_1313-ce.png
+https://en.wikipedia.org/wiki/File:Pressing-16th_century.jpg
+https://en.wikipedia.org/wiki/File:A_Specimen_by_William_Caslon.jpg
+https://en.wikipedia.org/wiki/File:Oscar_wilde_english_renaissance_of_art_2.png
+https://en.wikipedia.org/wiki/File:Latex_example_type.svg
+https://en.wikipedia.org/wiki/File:John_Wilkes_Booth_wanted_poster_new.jpg
+https://en.wikipedia.org/wiki/File:Rydal_Mount_Plaque_-_geograph.org.uk_-_895220.jpg
+https://en.wikipedia.org/wiki/File:Commons-logo.svg
+https://en.wikipedia.org/wiki/File:Wiktionary-logo-en-v2.svg
+
+github.html
+GitHub repository page for Rosewash by Yalyenea and contributors
+https://github.com/Yalyenea/rosewash
+
+news.html
+Hacker News front page, published by Y Combinator
+https://news.ycombinator.com/
+
+gemini.html
+Google Gemini, a demonstration conversation about why the sky turns red at sunset
+https://gemini.google.com/
+
+google.html
+Google Search, results for “what is typography”
+https://www.google.com/search?q=what+is+typography&hl=en
+
+openai.html
+OpenAI, Introducing GPT-5.4
+https://openai.com/index/introducing-gpt-5-4/
+
+anthropic.html
+Anthropic, Engineering at Anthropic
+https://www.anthropic.com/engineering
+
+sspai.html
+少数派，《具透 | macOS 27 首个公开测试版来了，这些是值得你关注的新特性》
+https://sspai.com/post/112375
+
+apple.html
+Apple Newsroom, MacBook Air with M4
+https://www.apple.com/newsroom/2025/03/apple-introduces-the-new-macbook-air-with-the-m4-chip-and-a-sky-blue-color/
+
+nasa.html
+NASA, Artemis II mission
+https://www.nasa.gov/mission/artemis-ii/
+
+imdb.html
+IMDb, Interstellar (2014)
+https://www.imdb.com/title/tt0816692/
+
+bbc.html
+BBC News, news front page
+https://www.bbc.com/news
+
+reuters.html
+Reuters, news front page
+https://www.reuters.com/
+
+Site layout examples
+
+layouts/x.html
+X, public @X profile shown with and without the Rosewash layout preset
+https://x.com/X
+
+layouts/arxiv.html
+arXiv and the authors of Attention Is All You Need
+https://arxiv.org/abs/1706.03762

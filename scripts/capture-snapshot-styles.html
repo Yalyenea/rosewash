@@ -1,0 +1,88 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Compile Rosewash snapshot styles</title>
+<output>Preparing snapshots…</output>
+<script src="/core.js"></script>
+<script type="module">
+  const progress = document.querySelector("output");
+  const core = globalThis.RosewashCore;
+
+  async function save(site, name, data) {
+    const response = await fetch("/save/" + site + "/" + name, { method: "POST", body: data });
+    if (!response.ok) throw new Error("Could not save " + site + "/" + name);
+  }
+
+  async function capture(site) {
+    const response = await fetch("/snapshots/" + site + ".html");
+    if (!response.ok) throw new Error("Missing snapshot: " + site);
+    // Load the extension stylesheet before the scan and keep it in the snapshot
+    // for rules such as composer fades that cannot be captured as inline styles.
+    const html = (await response.text())
+      .replace(/ data-pv="[^"]*"/g, "")
+      .replace(/<link[^>]+href="(?:[^"]*\.themes\.css|\.\.\/snapshot-engine\/theme\.css)"[^>]*>/g, "")
+      .replace("</head>", '<link rel="stylesheet" href="../snapshot-engine/theme.css"></head>')
+      .replace(/<head\b[^>]*>/i, head => head + '<base href="' + location.origin + '/snapshots/">');
+
+    const frame = document.createElement("iframe");
+    frame.sandbox = "allow-same-origin";
+    frame.style.cssText = "display:block;width:1280px;height:800px;border:0";
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+    frame.src = url;
+    await new Promise(resolve => { frame.onload = resolve; document.body.append(frame); });
+    const doc = frame.contentDocument;
+    const win = frame.contentWindow;
+    const base = doc.querySelector("base");
+    const nodes = [...doc.querySelectorAll("*")].filter(el => el !== base);
+    nodes.forEach((el, i) => el.setAttribute("data-rw-index", i));
+    await save(site, "source", "<!doctype html>\n" + doc.documentElement.outerHTML.replace(base.outerHTML, ""));
+    nodes.forEach(el => el.removeAttribute("data-rw-index"));
+    const original = nodes.map(el => el.style
+      ? Object.fromEntries([...el.style].map(key => [key, el.style.getPropertyValue(key)]))
+      : {});
+
+    // The live engine budgets its scans across frames. During capture we must
+    // drain all queued batches before reading the final colors of the full page.
+    const jobs = new Map();
+    let nextJob = 0;
+    win.requestAnimationFrame = fn => { jobs.set(++nextJob, fn); return nextJob; };
+    win.cancelAnimationFrame = id => jobs.delete(id);
+    const engine = core.createEngine({ document: doc, window: win });
+    for (const mode of ["light", "dark"]) {
+      for (const preset of core.listPresets(mode)) {
+        if (preset[mode].tint === false) continue;
+        const theme = preset.id + "-" + mode;
+        progress.textContent = site + " / " + theme;
+        engine.apply({ appearance: mode, presetLight: preset.id, presetDark: preset.id });
+        while (jobs.size) {
+          const callbacks = [...jobs.values()];
+          jobs.clear();
+          for (const callback of callbacks) callback(performance.now());
+        }
+        const records = {};
+        nodes.forEach((el, i) => {
+          if (!el.style) return;
+          const entries = {};
+          for (const key of el.style) {
+            const value = el.style.getPropertyValue(key);
+            if (value !== original[i][key]) entries[key] = value;
+          }
+          if (Object.keys(entries).length) records[i] = entries;
+        });
+        engine.clear();
+        await save(site, theme, JSON.stringify(records));
+      }
+    }
+    frame.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  try {
+    const sites = await (await fetch("/sites")).json();
+    for (const site of sites) await capture(site);
+    const finish = await fetch("/finish", { method: "POST" });
+    if (!finish.ok) throw new Error(await finish.text());
+    progress.textContent = "Complete";
+  } catch (error) {
+    progress.textContent = error.stack;
+  }
+</script>

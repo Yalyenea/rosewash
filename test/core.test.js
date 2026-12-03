@@ -3187,6 +3187,40 @@ function trackRenderedColorStyles(document, window) {
   };
 }
 
+test("page-sized reading surfaces use paper colors across hosts and source hues", async () => {
+  const core = await loadCore();
+  for (const [host, bg, fg] of [
+    ["alpha.example", "#0000f2", "#f2f2f2"],
+    ["beta.example", "#a03048", "#ffdcb4"]
+  ]) {
+    const rect = { width: 1100, height: 700 };
+    const { document, window, byId } = createMockDom({
+      href: "https://" + host, tree: [
+        { id: "section", tag: "section", backgroundColor: bg, color: fg, rect, children: [
+          { id: "heading", tag: "h1", color: fg },
+          { id: "button", tag: "button", backgroundColor: bg, color: fg }
+        ] },
+        { id: "art", tag: "figure", backgroundColor: bg, rect },
+      ]
+    });
+    byId.get("section").querySelector = () => byId.get("heading");
+    trackRenderedColorStyles(document, window);
+    const engine = core.createEngine({ document, window });
+    const style = id => window.getComputedStyle(byId.get(id));
+    for (const appearance of ["light", "dark"]) {
+      const palette = core.PRESETS["rose-pine"][appearance];
+      engine.apply({ appearance });
+      assert.equal(style("section").backgroundColor, palette.base);
+      assert.equal(style("heading").color, palette.text);
+      assert.notEqual(style("art").backgroundColor, palette.base);
+      assert.notEqual(style("button").backgroundColor, palette.base);
+    }
+    engine.clear();
+    assert.equal(style("section").backgroundColor, bg);
+    assert.equal(style("heading").color, fg);
+  }
+});
+
 test("palette surface and muted border tokens stay exact through refresh", async () => {
   const core = await loadCore();
   for (const [theme, palette] of Object.entries(core.PALETTES)) {

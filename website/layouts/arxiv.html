@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+
+<!-- Offline snapshot of https://arxiv.org/abs/1706.03762; scripts and outbound navigation removed. -->
+<html lang="en"><head><meta content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; form-action 'none'; base-uri 'self'" http-equiv="Content-Security-Policy"/> <title>[1706.03762] Attention Is All You Need</title>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="#da532c" name="msapplication-TileColor"/>
+<meta content="#ffffff" name="theme-color"/>
+<link href="assets/arxiv/1547dafc2da70958.css" media="screen" rel="stylesheet" type="text/css"/>
+<link href="assets/arxiv/a185d240616311b1.css" media="print" rel="stylesheet" type="text/css"/>
+<link href="assets/arxiv/a0ecd055821272f8.css" media="screen" rel="stylesheet" type="text/css"/>
+<link href="assets/arxiv/14c9df2fd52a7a0c.css" rel="stylesheet"/>
+<link href="assets/arxiv/f2ff44e3e50cd876.css" rel="stylesheet"/>
+<meta content="Abstract page for arXiv paper 1706.03762: Attention Is All You Need" name="description"/>
+<meta content="@arxiv" name="twitter:site"/>
+<meta content="summary" name="twitter:card"/>
+<meta content="Attention Is All You Need" name="twitter:title"/>
+<meta content="The dominant sequence transduction models are based on complex recurrent or convolutional neural networks in an encoder-decoder configuration. The best performing models also connect the encoder..." name="twitter:description"/>
+<meta content="https://static.arxiv.org/icons/twitter/arxiv-logo-twitter-square.png" name="twitter:image"/>
+<meta content="arXiv logo" name="twitter:image:alt"/>
+<link href="assets/arxiv/b8095bf2870bdd11.css" media="screen" rel="stylesheet" type="text/css"/><link href="assets/arxiv/f3d5970f6e79f185.css" media="screen" rel="stylesheet" type="text/css"/>
+<meta content="Attention Is All You Need" name="citation_title"/><meta content="Vaswani, Ashish" name="citation_author"/><meta content="Shazeer, Noam" name="citation_author"/><meta content="Parmar, Niki" name="citation_author"/><meta content="Uszkoreit, Jakob" name="citation_author"/><meta content="Jones, Llion" name="citation_author"/><meta content="Gomez, Aidan N." name="citation_author"/><meta content="Kaiser, Lukasz" name="citation_author"/><meta content="Polosukhin, Illia" name="citation_author"/><meta content="2017/06/12" name="citation_date"/><meta content="2023/08/02" name="citation_online_date"/><meta content="https://arxiv.org/pdf/1706.03762" name="citation_pdf_url"/><meta content="1706.03762" name="citation_arxiv_id"/><meta content="The dominant sequence transduction models are based on complex recurrent or convolutional neural networks in an encoder-decoder configuration. The best performing models also connect the encoder and decoder through an attention mechanism. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring significantly less time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-to-German translation task, improving over the existing best results, including ensembles by over 2 BLEU. On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature. We show that the Transformer generalizes well to other tasks by applying it successfully to English constituency parsing both with large and limited training data." name="citation_abstract"/>
+<link rel="stylesheet" href="arxiv.css"></head>
+<body><div class="flex-wrap-footer">
+<a class="ds-skip-link" href="#content">Skip to main content</a>
+<div id="ds-announcement"></div>
+<header class="ds-site-header">
+<a aria-hidden="true" class="is-sr-only" href="#" tabindex="-1"></a>
+<a aria-label="archive home" class="ds-site-header-logo" href="#">
+<img alt="archive" src="assets/arxiv/c667d96e5d1d639a.svg"/>
+</a>
+<a aria-controls="ds-search-overlay" aria-expanded="false" class="ds-site-header-search-link" href="#" id="ds-search-toggle">
+<svg aria-hidden="true" class="ds-nav-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+</svg>
+<span>Search</span>
+</a>
+<button aria-controls="ds-site-header-nav" aria-expanded="false" aria-label="Open menu" class="ds-site-header-nav-toggle" id="ds-nav-toggle" type="button">
+<svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
+<line x1="3" x2="21" y1="6" y2="6"></line><line x1="3" x2="21" y1="12" y2="12"></line><line x1="3" x2="21" y1="18" y2="18"></line>
+</svg>
+</button>
+<nav aria-label="Main navigation" class="ds-site-header-nav" id="ds-site-header-nav">
+<a href="#">Submit</a>
+<a href="#">Donate</a>
+<span aria-hidden="true" class="ds-site-header-divider"></span>
+<a class="ds-site-header-login" href="#">Log in</a> </nav>
+</header>
+<div class="ds-search-overlay" hidden="" id="ds-search-overlay">
+<div class="ds-search-overlay-panel" role="search">
+<form method="GET">
+<label class="is-sr-only" for="ds-search-input">Search arXiv</label>
+<input autocomplete="off" class="ds-input" id="ds-search-input" name="query" placeholder="Search papers by title, author, abstract, or ID..." type="text"/>
+<input name="searchtype" type="hidden" value="all"/>
+<input name="source" type="hidden" value="header"/>
+</form>
+<p class="ds-hint">
+      Press Enter to search · <a href="#">Advanced search</a>
+</p>
+</div>
+</div>
+<main>
+<div id="content">
+<div id="abs-outer">
+<div class="leftcolumn">
+<div class="subheader">
+<h1>Computer Science &gt; Computation and Language</h1>
+</div>
+<div class="header-breadcrumbs-mobile">
+<strong>arXiv:1706.03762</strong> (cs)
+    </div>
+<link href="assets/arxiv/7d28b59d6bdfda68.css" rel="stylesheet" type="text/css"/>
+<div id="content-inner">
+<div id="abs">
+<div class="dateline">
+  [Submitted on 12 Jun 2017 (<a href="#">v1</a>), last revised 2 Aug 2023 (this version, v7)]</div>
+<h1 class="title mathjax"><span class="descriptor">Title:</span>Attention Is All You Need</h1>
+<div class="authors"><span class="descriptor">Authors:</span><a href="#" rel="nofollow">Ashish Vaswani</a>, <a href="#" rel="nofollow">Noam Shazeer</a>, <a href="#" rel="nofollow">Niki Parmar</a>, <a href="#" rel="nofollow">Jakob Uszkoreit</a>, <a href="#" rel="nofollow">Llion Jones</a>, <a href="#" rel="nofollow">Aidan N. Gomez</a>, <a href="#" rel="nofollow">Lukasz Kaiser</a>, <a href="#" rel="nofollow">Illia Polosukhin</a></div> <div hidden="" id="download-button-info">View a PDF of the paper titled Attention Is All You Need, by Ashish Vaswani and 7 other authors</div>
+<a class="mobile-submission-download" href="#">View PDF</a>
+<a class="mobile-submission-download" href="#">HTML (experimental)</a>
+<blockquote class="abstract mathjax">
+<span class="descriptor">Abstract:</span>The dominant sequence transduction models are based on complex recurrent or convolutional neural networks in an encoder-decoder configuration. The best performing models also connect the encoder and decoder through an attention mechanism. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring significantly less time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-to-German translation task, improving over the existing best results, including ensembles by over 2 BLEU. On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature. We show that the Transformer generalizes well to other tasks by applying it successfully to English constituency parsing both with large and limited training data.
+    </blockquote>
+<div class="metatable">
+<table summary="Additional metadata"> <tbody><tr>
+<td class="tablecell label">Comments:</td>
+<td class="tablecell comments mathjax">15 pages, 5 figures</td>
+</tr>
+<tr>
+<td class="tablecell label">Subjects:</td>
+<td class="tablecell subjects">
+<span class="primary-subject">Computation and Language (cs.CL)</span>; Machine Learning (cs.LG)</td>
+</tr><tr>
+<td class="tablecell label">Cite as:</td>
+<td class="tablecell arxivid"><span class="arxivid"><a href="#">arXiv:1706.03762</a> [cs.CL]</span></td>
+</tr>
+<tr>
+<td class="tablecell label"> </td>
+<td class="tablecell arxividv">(or <span class="arxivid">
+<a href="#">arXiv:1706.03762v7</a> [cs.CL]</span> for this version)
+          </td>
+</tr>
+<tr>
+<td class="tablecell label"> </td>
+<td class="tablecell arxivdoi"> <a href="#" id="arxiv-doi-link">https://doi.org/10.48550/arXiv.1706.03762</a><div class="button-and-tooltip">
+<button aria-describedby="more-info-desc-1" class="more-info">
+<svg height="15" role="presentation" viewbox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><path class="" d="M256 8C119.043 8 8 119.083 8 256c0 136.997 111.043 248 248 248s248-111.003 248-248C504 119.083 392.957 8 256 8zm0 110c23.196 0 42 18.804 42 42s-18.804 42-42 42-42-18.804-42-42 18.804-42 42-42zm56 254c0 6.627-5.373 12-12 12h-88c-6.627 0-12-5.373-12-12v-24c0-6.627 5.373-12 12-12h12v-64h-12c-6.627 0-12-5.373-12-12v-24c0-6.627 5.373-12 12-12h64c6.627 0 12 5.373 12 12v100h12c6.627 0 12 5.373 12 12v24z" fill="currentColor"></path></svg>
+<span class="visually-hidden">Focus to learn more</span>
+</button>
+<div id="more-info-desc-1" role="tooltip">
+<span class="left-corner"></span>                  arXiv-issued DOI via DataCite</div>
+</div>
+</td>
+</tr></tbody></table>
+</div>
+</div>
+</div>
+<div class="submission-history">
+<h2>Submission history</h2> From: Llion Jones [<a href="#" rel="nofollow">view email</a>]      <br/> <strong><a href="#" rel="nofollow">[v1]</a></strong>
+        Mon, 12 Jun 2017 17:57:34 UTC (1,102 KB)<br/>
+<strong><a href="#" rel="nofollow">[v2]</a></strong>
+        Mon, 19 Jun 2017 16:49:45 UTC (1,125 KB)<br/>
+<strong><a href="#" rel="nofollow">[v3]</a></strong>
+        Tue, 20 Jun 2017 05:20:02 UTC (1,125 KB)<br/>
+<strong><a href="#" rel="nofollow">[v4]</a></strong>
+        Fri, 30 Jun 2017 17:29:30 UTC (1,124 KB)<br/>
+<strong><a href="#" rel="nofollow">[v5]</a></strong>
+        Wed, 6 Dec 2017 03:30:32 UTC (1,124 KB)<br/>
+<strong><a href="#" rel="nofollow">[v6]</a></strong>
+        Mon, 24 Jul 2023 00:48:54 UTC (1,124 KB)<br/>
+<strong>[v7]</strong>
+        Wed, 2 Aug 2023 00:41:18 UTC (1,124 KB)<br/>
+</div>
+</div>
+<div class="extra-services"> <div class="full-text">
+<a name="other"></a>
+<span class="descriptor">Full-text links:</span>
+<h2>Access Paper:</h2>
+<ul>
+<div hidden="" id="download-button-info">
+View a PDF of the paper titled Attention Is All You Need, by Ashish Vaswani and 7 other authors</div><li><a accesskey="f" aria-describedby="download-button-info" class="abs-button download-pdf" href="#">View PDF</a></li><li><a class="abs-button" href="#" id="latexml-download-link">HTML (experimental)</a></li><li><a class="abs-button download-eprint" href="#">TeX Source
+ </a></li></ul>
+<div class="abs-license"><a href="#" title="Rights to this article">view license</a></div>
+</div>
+<div class="extra-third-party">
+<h3>Additional Features</h3>
+<ul>
+<li><a class="abs-button download-audio" href="#">Audio Summary</a></li>
+</ul>
+</div>
+<div class="browse">
+<h3 class="browse-context-heading">Current browse context:</h3>
+<div class="current">cs.CL</div>
+<div class="prevnext">
+<span class="arrow">
+<a accesskey="p" class="abs-button prev-url" href="#" rel="nofollow" title="previous in cs.CL (accesskey p)">&lt; prev</a>
+</span>
+<span class="is-hidden-mobile">  |  </span> <span class="arrow">
+<a accesskey="n" class="abs-button next-url" href="#" rel="nofollow" title="next in cs.CL (accesskey n)">next &gt;</a>
+</span><br/>
+</div><div class="list">
+<a class="abs-button abs-button-grey abs-button-small context-new" href="#" rel="nofollow">new</a>
+<span class="is-hidden-mobile"> | </span>
+<a class="abs-button abs-button-grey abs-button-small context-recent" href="#" rel="nofollow">recent</a>
+<span class="is-hidden-mobile"> | </span><a class="abs-button abs-button-grey abs-button-small context-id" href="#" rel="nofollow">2017-06</a>
+</div><div class="abs-switch-cat">
+    Change to browse by:
+    <div class="switch context-change">
+<a href="#" rel="nofollow">cs</a><br class="is-hidden-mobile"/>
+<a class="subclass" href="#" rel="nofollow">cs.LG</a><br class="is-hidden-mobile"/>
+</div>
+</div>
+</div>
+<div class="extra-ref-cite">
+<h3>References &amp; Citations</h3>
+<ul>
+<li><a class="abs-button abs-button-small cite-ads" href="#">SciX</a></li><li><a class="abs-button abs-button-small cite-google-scholar" href="#" rel="noopener">Google Scholar</a></li>
+<li><a class="abs-button abs-button-small cite-semantic-scholar" href="#" rel="noopener">Semantic Scholar</a></li>
+</ul>
+<div style="clear:both;"></div>
+</div>
+<div class="extra-general">
+<div class="what-is-this">
+<h3><a class="abs-button abs-button-grey abs-button-small trackback-link" href="#"> 123 blog links</a></h3> (<a class="trackback-help" href="#">what is this?</a>)
+        </div>
+</div>
+<div class="dblp">
+<h3><a href="#">DBLP</a> - CS Bibliography</h3>
+<div class="list">
+<a href="#" title="listing on DBLP">listing</a> | <a href="#" title="DBLP bibtex record">bibtex</a> </div>
+<div class="list">
+<a href="#" title="DBLP author search">Ashish Vaswani</a><br/><a href="#" title="DBLP author search">Noam Shazeer</a><br/><a href="#" title="DBLP author search">Niki Parmar</a><br/><a href="#" title="DBLP author search">Jakob Uszkoreit</a><br/><a href="#" title="DBLP author search">Llion Jones</a> <div class="list">…</div>
+</div>
+</div><div class="extra-ref-cite">
+<button class="bib-cite-button abs-button" id="bib-cite-trigger" type="button">export BibTeX citation</button>
+<span hidden="true" id="bib-cite-loading">Loading...</span>
+</div>
+<div class="bib-modal" hidden="true" id="bib-cite-modal">
+<div class="bib-modal-content">
+<div class="bib-modal-title">
+<h2>BibTeX formatted citation</h2>
+<button aria-label="Close" class="bib-modal-close" type="button">×</button>
+</div>
+<div>
+<textarea aria-label="loading the citation" class="bib-citation-content" id="bib-cite-target">loading...</textarea>
+</div>
+<div>
+<span>Data provided by: </span>
+<a id="bib-cite-source-api"></a>
+</div>
+</div>
+</div><div class="bookmarks">
+<div><h3>Bookmark</h3></div><a class="abs-button abs-button-grey abs-button-small" href="#" title="Bookmark on BibSonomy">
+<img alt="BibSonomy" src="assets/arxiv/c4a0462643ad6448.png"/>
+</a>
+<a class="abs-button abs-button-grey abs-button-small" href="#" title="Bookmark on Reddit">
+<img alt="Reddit" src="assets/arxiv/39b083e3ccf73e0f.png"/>
+</a>
+</div> </div>
+<div id="labstabs">
+<div aria-label="arXivLabs tools" class="labstabs" role="tablist"><input checked="checked" class="labs-tab-input" id="tabone" name="tabs" type="radio"/>
+<label aria-controls="tabpanel-one" aria-selected="true" for="tabone" id="tab-label-one" role="tab">Bibliographic Tools</label>
+<div aria-labelledby="tab-label-one" class="tab labs-display-bib" id="tabpanel-one" role="tabpanel">
+<h1>Bibliographic and Citation Tools</h1>
+<div class="toggle">
+<div class="columns is-mobile lab-row">
+<div class="column lab-switch">
+<label class="switch">
+<input class="lab-toggle" data-script-url="/static/browse/0.3.4/bibex/bibex.js?20261013" id="bibex-toggle" type="checkbox"/>
+<span class="slider"></span>
+<span class="is-sr-only">Bibliographic Explorer Toggle</span>
+</label>
+</div>
+<div class="column lab-name">
+<span id="label-for-bibex">Bibliographic Explorer</span> <em>(<a href="#">What is the Explorer?</a>)</em>
+</div>
+</div>
+<div class="columns is-mobile lab-row">
+<div class="column lab-switch">
+<label class="switch">
+<input aria-labelledby="label-for-connected-papers" class="lab-toggle" data-script-url="/static/browse/0.3.4/js/connectedpapers.js" id="connectedpapers-toggle" type="checkbox"/>
+<span class="slider"></span>
+<span class="is-sr-only">Connected Papers Toggle</span>
+</label>
+</div>
+<div class="column lab-name">
+<span id="label-for-connected-papers">Connected Papers</span> <em>(<a href="#">What is Connected Papers?</a>)</em>
+</div>
+</div><div class="columns is-mobile lab-row">
+<div class="column lab-switch">
+<label class="switch">
+<input aria-labelledby="label-for-litmaps" class="lab-toggle" data-script-url="/static/browse/0.3.4/js/litmaps.js?20210617" id="litmaps-toggle" type="checkbox"/>
+<span class="slider"></span>
+<span class="is-sr-only">Litmaps Toggle</span>
+</label>
+</div>
+<div class="column lab-name">
+<span id="label-for-litmaps">Litmaps</span> <em>(<a href="#">What is Litmaps?</a>)</em>
+</div>
+</div>
+<div class="columns is-mobile lab-row">
+<div class="column lab-switch">
+<label class="switch">
+<input aria-labelledby="label-for-scite" class="lab-toggle" data-script-url="/static/browse/0.3.4/js/scite.js?20210617" id="scite-toggle" type="checkbox"/>
+<span class="slider"></span>
+<span class="is-sr-only">scite.ai Toggle</span>
+</label>
+</div>
+<div class="column lab-name">
+<span id="label-for-scite">scite Smart Citations</span> <em>(<a href="#">What are Smart Citations?</a>)</em>
+</div>
+</div>
+</div>
+<div class="labs-content-placeholder labs-display" style="display: none;"></div>
+<div id="connectedpapers-output" style="min-height: 15px"></div>
+<div id="litmaps-open-in" style="min-height: 15px"></div>
+<div id="scite-open-in" style="min-height: 15px"></div>
+</div>
+<input class="labs-tab-input" id="tabtwo" name="tabs" type="radio"/>
+<label aria-controls="tabpanel-two" aria-selected="false" for="tabtwo" id="tab-label-two" role="tab">Code, Data, Media</label>
+<div aria-labelledby="tab-label-two" class="tab" id="tabpanel-two" role="tabpanel">
+<h1>Code, Data and Media Associated with this Article</h1>
+<div class="toggle">
+<div class="columns is-mobile lab-row">
+<div class="column lab-switch">
+<label class="switch">
+<input aria-labelledby="label-for-alphaxiv" class="lab-toggle" data-script-url="/static/browse/0.3.4/js/alphaxiv.js" id="alphaxiv-toggle" type="checkbox"/>
+<span class="slider"></span>
+<span class="is-sr-only">alphaXiv Toggle</span>
+</label>
+</div>
+<div class="column lab-name">
+<span id="label-for-alphaxiv">alphaXiv</span> <em>(<a href="#">What is alphaXiv?</a>)</em>
+</div>
+</div>
+<div class="columns is-mobile lab-row">
+<div class="column lab-switch">
+<label class="switch">
+<input aria-labelledby="label-for-cx" class="lab-toggle" data-script-url="/static/browse/0.3.4/js/catalyzex.js" id="catalyzex-toggle" type="checkbox"/>
+<span class="slider"></span>
+<span class="is-sr-only">Links to Code Toggle</span>
+</label>
+</div>
+<div class="column lab-name">
+<span id="label-for-cx">CatalyzeX Code Finder for Papers</span> <em>(<a href="#">What is CatalyzeX?</a>)</em>
+</div>
+</div>
+<div class="columns is-mobile lab-row">
+<div class="column lab-switch">
+<label class="switch">
+<input aria-labelledby="label-for-dagshub" class="lab-toggle" data-script-url="/static/browse/0.3.4/js/dagshub.js" id="dagshub-toggle" type="checkbox"/>
+<span class="slider"></span>
+<span class="is-sr-only">DagsHub Toggle</span>
+</label>
+</div>
+<div class="column lab-name">
+<span id="label-for-dagshub">DagsHub</span> <em>(<a href="#">What is DagsHub?</a>)</em>
+</div>
+</div>
+<div class="columns is-mobile lab-row">
+<div class="column lab-switch">
+<label class="switch">
+<input aria-labelledby="label-for-gotitpub" class="lab-toggle" data-script-url="/static/browse/0.3.4/js/gotitpub.js" id="gotitpub-toggle" type="checkbox"/>
+<span class="slider"></span>
+<span class="is-sr-only">GotitPub Toggle</span>
+</label>
+</div>
+<div class="column lab-name">
+<span id="label-for-gotitpub">Gotit.pub</span> <em>(<a href="#">What is GotitPub?</a>)</em>
+</div>
+</div>
+<div class="columns is-mobile lab-row">
+<div class="column lab-switch">
+<label class="switch">
+<input aria-labelledby="label-for-huggingface" class="lab-toggle" data-script-url="/static/browse/0.3.4/js/huggingface.js" id="huggingface-toggle" type="checkbox"/>
+<span class="slider"></span>
+<span class="is-sr-only">Huggingface Toggle</span>
+</label>
+</div>
+<div class="column lab-name">
+<span id="label-for-huggingface">Hugging Face</span> <em>(<a href="#">What is Huggingface?</a>)</em>
+</div>
+</div>
+<div class="columns is-mobile lab-row">
+<div class="column lab-switch">
+<label class="switch">
+<input aria-labelledby="label-for-sciencecast" class="lab-toggle" data-script-url="/static/browse/0.3.4/js/sciencecast.js" id="sciencecast-toggle" type="checkbox"/>
+<span class="slider"></span>
+<span class="is-sr-only">ScienceCast Toggle</span>
+</label>
+</div>
+<div class="column lab-name">
+<span id="label-for-sciencecast">ScienceCast</span> <em>(<a href="#">What is ScienceCast?</a>)</em>
+</div>
+</div>
+</div>
+<div id="alphaxiv-output" style="display:none"></div>
+<div id="catalyzex-output" style="display:none"></div>
+<div id="dagshub-output" style="display:none"></div>
+<div id="gotitpub-output" style="display:none"></div>
+<div id="sciencecast-output" style="display:none"></div>
+<div id="huggingface-output" style="display:none"></div>
+</div>
+<input class="labs-tab-input" id="labstabs-demos-input" name="tabs" type="radio"/>
+<label aria-controls="tabpanel-demos" aria-selected="false" for="labstabs-demos-input" id="labstabs-demos-label" role="tab">Demos</label>
+<div aria-labelledby="labstabs-demos-label" class="tab" id="tabpanel-demos" role="tabpanel">
+<h1>Demos</h1>
+<div class="toggle">
+<div class="columns is-mobile lab-row">
+<div class="column lab-switch">
+<label class="switch">
+<input aria-labelledby="label-for-replicate" class="lab-toggle" data-script-url="/static/browse/0.3.4/js/replicate.js" id="replicate-toggle" type="checkbox"/>
+<span class="slider"></span>
+<span class="is-sr-only">Replicate Toggle</span>
+</label>
+</div>
+<div class="column lab-name">
+<span id="label-for-replicate">Replicate</span> <em>(<a href="#">What is Replicate?</a>)</em>
+</div>
+</div>
+<div class="columns is-mobile lab-row">
+<div class="column lab-switch">
+<label class="switch">
+<input aria-labelledby="label-for-spaces" class="lab-toggle" data-script-url="/static/browse/0.3.4/js/spaces.js" id="spaces-toggle" type="checkbox"/>
+<span class="slider"></span>
+<span class="is-sr-only">Spaces Toggle</span>
+</label>
+</div>
+<div class="column lab-name">
+<span id="label-for-spaces">Hugging Face Spaces</span> <em>(<a href="#">What is Spaces?</a>)</em>
+</div>
+</div>
+<div class="columns is-mobile lab-row">
+<div class="column lab-switch">
+<label class="switch">
+<input aria-labelledby="label-for-txyz" class="lab-toggle" data-script-url="/static/browse/0.3.4/js/txyz.js" id="txyz-toggle" type="checkbox"/>
+<span class="slider"></span>
+<span class="is-sr-only">Spaces Toggle</span>
+</label>
+</div>
+<div class="column lab-name">
+<span id="label-for-txyz">TXYZ.AI</span> <em>(<a href="#">What is TXYZ.AI?</a>)</em>
+</div>
+</div>
+</div>
+<div id="replicate-output"></div>
+<div id="spaces-output"></div>
+<div id="txyz-output"></div>
+</div>
+<input class="labs-tab-input" id="tabfour" name="tabs" type="radio"/>
+<label aria-controls="tabpanel-four" aria-selected="false" for="tabfour" id="tab-label-four" role="tab">Related Papers</label>
+<div aria-labelledby="tab-label-four" class="tab" id="tabpanel-four" role="tabpanel">
+<h1>Recommenders and Search Tools</h1>
+<div class="toggle">
+<div class="columns is-mobile lab-row">
+<div class="column lab-switch">
+<label class="switch">
+<input aria-labelledby="label-for-influenceflower" class="lab-toggle" data-script-url="/static/browse/0.3.4/js/influenceflower.js" id="influenceflower-toggle" type="checkbox"/>
+<span class="slider"></span>
+<span class="is-sr-only">Link to Influence Flower</span>
+</label>
+</div>
+<div class="column lab-name">
+<span id="label-for-influenceflower">Influence Flower</span> <em>(<a href="#">What are Influence Flowers?</a>)</em>
+</div>
+</div>
+<div class="columns is-mobile lab-row">
+<div class="column lab-switch">
+<label class="switch">
+<input aria-labelledby="label-for-core" class="lab-toggle" id="core-recommender-toggle" type="checkbox"/>
+<span class="slider"></span>
+<span class="is-sr-only">Core recommender toggle</span>
+</label>
+</div>
+<div class="column lab-name">
+<span id="label-for-core">CORE Recommender</span> <em>(<a href="#">What is CORE?</a>)</em>
+</div>
+</div></div>
+<div id="influenceflower-output"></div>
+<div id="influenceflower-output-graph" style="display:none">
+<ul class="flower-tabs">
+<li class="active"><a class="btn tab-btn">Author</a></li>
+<li><a class="btn tab-btn">Venue</a></li>
+<li><a class="btn tab-btn">Institution</a></li>
+<li><a class="btn tab-btn">Topic</a></li>
+</ul>
+<div class="flower-tab-content">
+<div class="tab-flower active" id="tab-author"><svg id="flower-graph-author"></svg></div>
+<div class="tab-flower" id="tab-venue"><svg id="flower-graph-venue"></svg></div>
+<div class="tab-flower" id="tab-inst"><svg id="flower-graph-inst"></svg></div>
+<div class="tab-flower" id="tab-topic"><svg id="flower-graph-topic"></svg></div>
+</div>
+</div>
+<div id="coreRecommenderOutput"></div>
+<div id="iarxivOutput"></div>
+</div>
+<input class="labs-tab-input" id="tabfive" name="tabs" type="radio"/>
+<label aria-controls="tabpanel-five" aria-selected="false" for="tabfive" id="tab-label-five" role="tab">
+        About arXivLabs
+      </label>
+<div aria-labelledby="tab-label-five" class="tab" id="tabpanel-five" role="tabpanel">
+<div class="columns">
+<div class="column">
+<h1>arXivLabs: experimental projects with community collaborators</h1>
+<p>arXivLabs is a framework that allows collaborators to develop and share new arXiv features directly on our website.</p>
+<p>Both individuals and organizations that work with arXivLabs have embraced and accepted our values of openness, community, excellence, and user data privacy. arXiv is committed to these values and only works with partners that adhere to them.</p>
+<p>Have an idea for a project that will add value for arXiv's community? <a href="#"><strong>Learn more about arXivLabs</strong></a>.</p>
+</div>
+<div class="column is-narrow is-full-mobile">
+<p class="icon-labs"><svg role="presentation" viewbox="0 0 635.572 811" xmlns="http://www.w3.org/2000/svg"><path d="M175.6 676v27h-27v-27zm-54 27v27h27v-27zm-27 27v27h27v-27zm396-54v27h-27v-27zm0 27v27h27v-27zm27 27v27h27v-27zm-27-414h27v27h-27zm27 0h27v-27h-27zm27-27h27v-27h-27zm-396 45h-27v-27h27zm-27-54h-27v27h27zm-27-27h-27v27h27z"></path><path d="M94.6 730v27h-27v-27zm477 0v27h-27v-27zm-27-495h27v27h-27zm-450 18h-27v-27h27zm477 9h27v27h-27zm-54 495h27v27h-27zm-423 0h27v27h-27zm-54-504h27v27h-27z" fill="#666"></path><path d="M67.6 730v27h-27v-27zm54 54v27h-27v-27zm0-108v27h27v-27zm-27 27v27h27v-27zm-81 0v27h27v-27zm585 27v27h-27v-27zm-108-54v27h27v-27zm27 27v27h27v-27zm81 0v27h27v-27zm-54-495h27v27h-27zm-54 108h27v-27h-27zm27-27h27v-27h-27zm0-81h27v-27h-27zm-423 18h-27v-27h27zm54 54h-27v27h27zm-27-27h-27v27h27zm0-81h-27v27h27zm423 612v27h-27v-27zm81-522v27h-27v-27zm-585-9v27h-27v-27z" fill="#999"></path><path d="M94.6 784v27h-27v-27zm-27-27v27h27v-27zm-27-54v27h27v-27zm27 0v27h27v-27zm0-27v27h27v-27zm27 0v27h27v-27zm0-27v27h27v-27zm27 0v27h27v-27zm-108 81v27h27v-27zm558 54v27h-27v-27zm-27-27v27h27v-27zm27-54v27h27v-27zm-27 0v27h27v-27zm0-27v27h27v-27zm-27 0v27h27v-27zm0-27v27h27v-27zm-27 0v27h27v-27zm108 81v27h27v-27zm0-495h27v27h-27zm-27 27h27v-27h-27zm-54-27h27v-27h-27zm0 27h27v-27h-27zm-27 0h27v-27h-27zm0 27h27v-27h-27zm-27 0h27v-27h-27zm0 27h27v-27h-27zm81-108h27v-27h-27zm-504 45h-27v-27h27zm27-27h-27v27h27zm54-27h-27v27h27zm0 27h-27v27h27zm27 0h-27v27h27zm0 27h-27v27h27zm27 0h-27v27h27zm0 27h-27v27h27zm-81-108h-27v27h27z" fill="#ccc"></path><path d="M598.6 665.1H41.5C-76.5 667 176 280.2 176 280.2h53a46.5 46.5 0 0162.8-56.3 29.2 29.2 0 1128.5 35.9h-1a46.5 46.5 0 01-1.5 20.3l142.5-.1s255.3 387 138.3 385.1zM291 181a29.3 29.3 0 10-29.2-29.3A29.3 29.3 0 00291 181zm65.4-66.8a22.4 22.4 0 10-22.5-22.4 22.4 22.4 0 0022.5 22.4z" fill="#fc0"></path><path d="M245.5 172V10h153v162s324 495 198 495h-558c-126 0 207-495 207-495zm126 54h56m-13 72h56m-9 72h56m-20 72h56m-22 72h56m-29 72h56m-457-45c20.8 41.7 87.3 81 160.7 81 72.1 0 142.1-38.2 163.4-81" fill="none" stroke="#000" stroke-miterlimit="10" stroke-width="20"></path><path d="M273.3 421.7c0 31-9.8 56.3-21.9 56.3s-21.8-25.2-21.8-56.3 9.8-56.3 21.8-56.3 21.9 25.2 21.9 56.3zm114.4-56.3c-12 0-21.8 25.2-21.8 56.3s9.7 56.3 21.8 56.3 21.9-25.2 21.9-56.3-9.8-56.3-21.9-56.3zM150.1 526.6c-18.2 6.7-27.5 22.9-23.2 30.2s14.8-5.5 33-12.2 37.4-4.9 33-12.2-24.5-12.6-42.8-5.8zm296 5.8c-4.2 7.3 14.9 5.5 33.1 12.2s28.7 19.5 33 12.2-5-23.5-23.2-30.2-38.5-1.5-42.8 5.8z"></path></svg></p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="endorsers">
+<a class="endorser-who" href="#" rel="nofollow">Which authors of this paper are endorsers?</a> |
+    <a href="#" id="mathjax_toggle">Disable MathJax</a> (<a href="#">What is MathJax?</a>)
+    <span class="help" style="font-style: normal; float: right; margin-top: 0; margin-right: 1em;"></span>
+</div>
+</div>
+</div>
+</main>
+<footer class="ds-site-footer">
+<div class="ds-site-footer-grid">
+<div class="ds-site-footer-main">
+<div class="ds-site-footer-ack">
+        We gratefully acknowledge support from our <a href="#"><strong>major funders</strong></a>,
+        <a href="#"><strong>member institutions</strong></a><span class="ack-member-inline" hidden="">, <strong></strong></span>,
+        and all contributors.
+      </div>
+<nav aria-label="Site navigation" class="ds-site-footer-links">
+<a href="#">About</a> <span aria-hidden="true" class="ds-site-footer-sep">·</span>
+<a href="#">Help</a> <span aria-hidden="true" class="ds-site-footer-sep">·</span>
+<a href="#">Contact</a> <span aria-hidden="true" class="ds-site-footer-sep">·</span>
+<a href="#">Subscribe</a> <span aria-hidden="true" class="ds-site-footer-sep">·</span>
+<a href="#">Copyright</a> <span aria-hidden="true" class="ds-site-footer-sep">·</span>
+<a href="#">Privacy</a> <span aria-hidden="true" class="ds-site-footer-sep">·</span>
+<a href="#">Accessibility</a> <span aria-hidden="true" class="ds-site-footer-sep">·</span>
+<a href="#" rel="noopener noreferrer">Operational Status<span class="is-sr-only"> (opens in new tab)</span></a>
+</nav>
+</div>
+</div>
+</footer> </div>
+</body></html>

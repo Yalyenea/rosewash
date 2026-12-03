@@ -1,0 +1,137 @@
+/* Hide the feed row so promoted posts do not leave gaps. */
+html[data-rosewash-x-hide-ads]
+  [id^="urt:"] > ul > li:has(article :is([data-ad-disclosure], [class~="group-has-[[data-ad-disclosure]]/post:hidden"])) {
+  display: none !important;
+}
+
+/* Optional X layout. The content runtime owns the root marker so disabling
+   Rosewash, blocking x.com, or turning the preset off restores native layout. */
+@media (min-width: 720px) {
+  html[data-rosewash-x-compact] {
+    --rosewash-x-rail: 88px;
+    --rosewash-x-single: 600px;
+  }
+
+  /* Let X render its native icon-only rail, even on wide screens. Release
+     the shell's max-width so the rail starts at the viewport edge. */
+  html[data-rosewash-x-compact] body > div:has(> div > div > div > [data-rail-overflow]) {
+    --x-sidebar-wide: 0 !important;
+    max-width: none !important;
+  }
+
+  html[data-rosewash-x-compact] div:has(> div > div > [data-rail-overflow]) {
+    grid-template-columns: var(--rosewash-x-rail) minmax(0, 1fr) !important;
+  }
+
+  html[data-rosewash-x-compact] div:has(> [data-rail-overflow]) {
+    margin-inline: auto !important;
+  }
+
+  /* Size and center the feed using the space left by the rail and scrollbar. */
+  html[data-rosewash-x-compact] div:has(> div > [data-rail-overflow]) + div:has(> main + aside) {
+    --x-main-column-width: var(--rosewash-x-single) !important;
+    --x-timeline-max-width: var(--x-main-column-width) !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    inline-size: min(var(--x-main-column-width), calc(100% - 24px)) !important;
+    margin-inline-start: max(
+      12px,
+      calc((100% - var(--x-main-column-width) - var(--rosewash-x-rail)) / 2)
+    ) !important;
+  }
+
+  html[data-rosewash-x-compact] div:has(> div > [data-rail-overflow]) + div > main + aside,
+  html[data-rosewash-x-compact] [data-slot="xds-dock"] {
+    display: none !important;
+  }
+}
+
+/* Legacy X (rweb). Remove the following rules after the signed-in rollout completes. */
+html[data-rosewash-x-hide-ads] #react-root
+  [data-testid="cellInnerDiv"]:has([data-testid="placementTracking"] > article[data-testid="tweet"]) {
+  display: none !important;
+}
+
+@media (min-width: 720px) {
+  /* The banner stays mounted while rweb replaces the primary column. */
+  html[data-rosewash-x-compact] #react-root:has(header[role="banner"]) {
+    header[role="banner"] {
+      flex: 0 0 var(--rosewash-x-rail) !important;
+
+      &, & div:has(nav) {
+        align-items: center !important;
+        margin-inline: 0 !important;
+        padding-inline: 0 !important;
+        inline-size: var(--rosewash-x-rail) !important;
+        min-inline-size: var(--rosewash-x-rail) !important;
+        max-inline-size: var(--rosewash-x-rail) !important;
+      }
+
+      nav {
+        inline-size: 52px !important;
+      }
+
+      :is(nav a, nav [role="button"], [data-testid="SideNav_NewTweet_Button"], [data-testid="SideNav_AccountSwitcher_Button"]) {
+        align-items: center !important;
+        align-self: center !important;
+        justify-content: center !important;
+        padding-inline: 0 !important;
+        inline-size: 52px !important;
+      }
+
+      :is(nav a, nav [role="button"]) span,
+      :is(nav a, nav [role="button"]) > div > :not(:first-child),
+      [data-testid="SideNav_AccountSwitcher_Button"] > :not(:first-child),
+      [data-testid="SideNav_NewTweet_Button"] > * {
+        display: none !important;
+      }
+
+      :is([data-testid="SideNav_NewTweet_Button"], [data-testid="SideNav_AccountSwitcher_Button"]) {
+        background-color: transparent !important;
+        block-size: 52px !important;
+      }
+
+      /* rweb replaces the native compose icon with text on wide viewports. */
+      [data-testid="SideNav_NewTweet_Button"]::before {
+        background: var(--rosewash-text, currentColor);
+        content: "";
+        inline-size: 24px;
+        block-size: 24px;
+        mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z%27/%3E%3Cpath d=%27m13.5 6.5 4 4%27/%3E%3C/svg%3E") center / contain no-repeat;
+      }
+    }
+
+    main[role="main"]:has([data-testid="primaryColumn"]) {
+      min-inline-size: 0 !important;
+
+      > div:has([data-testid="primaryColumn"]) {
+        flex: none !important;
+        inset-inline-start: 0 !important;
+        margin-inline-start: max(
+          12px,
+          calc((100% - var(--rosewash-x-single) - var(--rosewash-x-rail)) / 2)
+        ) !important;
+        margin-inline-end: auto !important;
+        inline-size: min(var(--rosewash-x-single), calc(100% - 24px)) !important;
+        max-inline-size: none !important;
+      }
+
+      /* rweb's nested wrappers carry fixed widths for its two-column layout. */
+      > div > div:has([data-testid="primaryColumn"]),
+      div:has(> [data-testid="primaryColumn"]),
+      [data-testid="primaryColumn"] {
+        inline-size: 100% !important;
+        max-inline-size: 100% !important;
+      }
+
+      /* The timeline has its own native width cap inside the primary column. */
+      [data-testid="primaryColumn"] div:has(> section[role="region"]) {
+        inline-size: 100% !important;
+        max-inline-size: none !important;
+      }
+    }
+
+    :is([data-testid="sidebarColumn"], [data-testid="DMDrawer"], [data-testid="GrokDrawer"], [data-testid="chat-drawer-main"]) {
+      display: none !important;
+    }
+  }
+}

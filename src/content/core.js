@@ -1905,8 +1905,8 @@
       }
     }
 
-    function rememberSurface(element, original, fill, strong = false) {
-      surfaceRecords.set(element, { original, fill, strong });
+    function rememberSurface(element, original, fill, strong = false, ink = null) {
+      surfaceRecords.set(element, { original, fill, strong, ink });
     }
 
     function matchingPaperFill(element, color) {
@@ -1965,12 +1965,13 @@
         break;
       }
       const token = [palette.text, palette.link].find((value) => value.toLowerCase() === hex);
-      const key = [hex, surface.fill, surface.strong, element.tagName === "A", inherited?.fill, activeTheme].join(":");
+      const key = [hex, surface.fill, surface.strong, element.tagName === "A", surface.ink && hexColor(surface.ink), inherited?.fill, activeTheme].join(":");
       let fill = textColorCache.get(key);
       if (!fill) {
         const original = parseColor(inherited?.original || hex);
         const neutral = token === palette.text || accentRoleFor(oklchParts(original)) < 0;
         const target = element.tagName === "A" ? palette.link
+          : surface.ink && hexColor(original) === hexColor(surface.ink) ? palette.text
           : token === palette.link ? token
           : neutral ? neutralTextFor(original, palette, background, surface.strong)
           : inherited?.fill || chromaticTextFor(color, palette, background);
@@ -2008,10 +2009,23 @@
       });
     }
 
+    function isReadingSurface(element, style) {
+      // Size and document content distinguish a page-sized colored sheet from
+      // a badge, chart, or illustration that uses color to convey meaning.
+      if (!["DIV", "SECTION", "ARTICLE", "MAIN"].includes(element.tagName)
+        || style.backgroundImage !== "none" || !isOpaqueColor(parseColor(style.backgroundColor))
+        || !element.children.length || !element.getBoundingClientRect) return false;
+      const rect = element.getBoundingClientRect();
+      return rect.width >= window.innerWidth * 0.65 && rect.height >= window.innerHeight * 0.3
+        && !element.closest("button, a, figure, [role='button'], [role='img'], [role='dialog']")
+        && Boolean(element.querySelector("h1, h2, h3, p, [role='heading']"));
+    }
+
     function readTintSnapshot(element, scanFont) {
       const computedStyle = window.getComputedStyle(element);
       return {
         element,
+        readingSurface: isReadingSurface(element, computedStyle),
         backgroundColor: computedStyle.backgroundColor,
         backgroundImage: computedStyle.backgroundImage,
         backgroundClip: computedStyle.backgroundClip,
@@ -2104,7 +2118,7 @@
         }
         const useAccent = element.tagName === "BUTTON" || element.tagName === "A"
           || element.getAttribute("role") === "button";
-        const chromatic = !pageElement && !generatedBackground
+        const chromatic = !pageElement && !snapshot.readingSurface && !generatedBackground
           ? mapChromaticSurface(background, palette, useAccent)
           : null;
         // Small neutral dots in figures are marks. Give them the same
@@ -2113,12 +2127,12 @@
           && snapshot.borderRadius === "50%" && !element.firstChild && luminance(background) < 90
           && Boolean(element.closest("figure, [role='img']"));
         const fill = chromatic?.fill ?? (neutralMark ? palette.text : resolveSurfaceFill(element, background, palette, {
-          pageElement,
+          pageElement: pageElement || snapshot.readingSurface,
           theme: activeTheme,
           tagName: element.tagName
         }));
         setStyle(element, "background-color", fill);
-        rememberSurface(element, background, fill, chromatic?.strong);
+        rememberSurface(element, background, fill, chromatic?.strong, snapshot.readingSurface ? parseColor(snapshot.color) : null);
       }
 
       // Background records are now final, including colored buttons in page

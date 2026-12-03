@@ -1,0 +1,167 @@
+/* Paper tokens are written by the engine onto documentElement
+   (--rosewash-base / surface / overlay / muted / text / link). Fallback values
+   below match Rose Pine light so the first paint never lands on pure white if
+   the attribute appears a tick before inline vars. */
+html[data-rosewash-theme] {
+  --rosewash-base: #faf4ed;
+  --rosewash-surface: #fffaf3;
+  --rosewash-overlay: #f2e9de;
+  --rosewash-muted: #9893a5;
+  --rosewash-text: #575279;
+  --rosewash-link: #286983;
+}
+
+/* Force the page canvas once stored site settings enable the theme.
+   Nested boxes still need the engine. */
+html[data-rosewash-theme],
+html[data-rosewash-theme] body {
+  background-color: var(--rosewash-base) !important;
+}
+
+html[data-rosewash-theme] body {
+  color: var(--rosewash-text) !important;
+}
+
+/* Common SPA shells paint white on deep roots, not body — cover them in CSS
+   so client navigations do not flash white before the mutation scan.
+   Substack uses div#main / #entry / .use-theme-bg (not <main>).
+   Picker-ignored roots ([data-rosewash-ignored]) and their contents keep page styles. */
+html[data-rosewash-theme] :is(
+  #react-root, #root, #app, #__next, main,
+  #entry, #main, .use-theme-bg, .intro-popup, .intro-popup-page
+):not([data-rosewash-ignored], [data-rosewash-ignored] *, :where([data-rosewash-player], [data-rosewash-player] *)) {
+  background-color: var(--rosewash-base) !important;
+  color: var(--rosewash-text) !important;
+}
+
+html[data-rosewash-theme] ::selection {
+  background: var(--rosewash-overlay);
+  color: var(--rosewash-text);
+}
+
+/* The engine sets inline link colors after checking the final background. */
+html[data-rosewash-theme] a:not([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-ignored] *,
+  [data-rosewash-ignore] *, :where([data-rosewash-player], [data-rosewash-player] *)) {
+  color: var(--rosewash-link) !important;
+}
+
+/* Site shells that paint top bars via CSS-in-JS (e.g. Zhihu AppHeader, Bilibili header). */
+html[data-rosewash-theme] :is(.AppHeader, .LeanAppHeaderBar, .MobileAppHeader, .bili-header__bar.slide-down, .bili-header .mini-header):not(
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]),
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]) *
+) {
+  background-color: var(--rosewash-base) !important;
+  background-image: none !important;
+  color: var(--rosewash-text) !important;
+}
+
+html[data-rosewash-theme] :is(.AppHeader, .LeanAppHeaderBar, .MobileAppHeader, .bili-header__bar.slide-down, .bili-header .mini-header)
+  :is(div, span, p, h1, h2, h3, li, button, label, strong, em, i, b):not(
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]),
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]) *
+) {
+  color: var(--rosewash-text) !important;
+}
+
+html[data-rosewash-theme] :is(.AppHeader, .LeanAppHeaderBar, .MobileAppHeader, .bili-header__bar.slide-down, .bili-header .mini-header)
+  a:not(
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]),
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]) *
+) {
+  color: var(--rosewash-link) !important;
+}
+
+/* ChatGPT (and similar) paint sticky composer fades on ::after via design
+   tokens. Dark themes often re-declare those tokens with !important on
+   .dark, or only on nested shells — force paper tokens on both the root and
+   common dark scopes, and pin the fade pseudo itself. */
+html[data-rosewash-theme],
+html[data-rosewash-theme].dark,
+html[data-rosewash-theme] body,
+html[data-rosewash-theme] :is(.dark, [data-theme="dark"], [data-color-scheme="dark"]):not(:where([data-rosewash-player], [data-rosewash-player] *)) {
+  --main-surface-primary: var(--rosewash-base) !important;
+  --main-surface-secondary: var(--rosewash-surface) !important;
+  --main-surface-background: var(--rosewash-base) !important;
+  --main-surface-tertiary: var(--rosewash-overlay) !important;
+  --composer-surface-primary: var(--rosewash-surface) !important;
+  --bg-primary: var(--rosewash-base) !important;
+  --bg-secondary: var(--rosewash-overlay) !important;
+  --bg-secondary-surface: var(--rosewash-surface) !important;
+  --bg-elevated-primary: var(--rosewash-surface) !important;
+  --sidebar-surface-primary: var(--rosewash-base) !important;
+  --sidebar-surface-secondary: var(--rosewash-surface) !important;
+  --sidebar-surface-tertiary: var(--rosewash-overlay) !important;
+  --component-sidebar-bg: var(--rosewash-base) !important;
+  /* Substack publication tokens (light pubs stay white in Moon without this). */
+  --color-bg-primary: var(--rosewash-base) !important;
+  --color-bg-secondary: var(--rosewash-surface) !important;
+  --color-bg-elevated-primary: var(--rosewash-surface) !important;
+  --color-bg-elevated-secondary: var(--rosewash-overlay) !important;
+  --color-fg-primary: var(--rosewash-text) !important;
+  --color-fg-primary-themed: var(--rosewash-text) !important;
+  --color-fg-secondary: var(--rosewash-muted) !important;
+  --web_bg_color: var(--rosewash-base) !important;
+  --color_theme_bg_web: var(--rosewash-base) !important;
+  --background_contrast_1: var(--rosewash-surface) !important;
+  --background_contrast_2: var(--rosewash-overlay) !important;
+  --cover_bg_color: var(--rosewash-base) !important;
+  --cover_bg_color_secondary: var(--rosewash-surface) !important;
+  --cover_print_primary: var(--rosewash-text) !important;
+  --print_on_web_bg_color: var(--rosewash-text) !important;
+  --fp-recirc-block-bg: var(--rosewash-surface) !important;
+  /* Bilibili design tokens (inherited across open shadow roots like <bili-comments>). */
+  --bg1: var(--rosewash-base) !important;
+  --bg1_float: var(--rosewash-surface) !important;
+  --bg2: var(--rosewash-surface) !important;
+  --bg3: var(--rosewash-overlay) !important;
+  --graph_bg_thin: var(--rosewash-surface) !important;
+  --graph_bg_regular: var(--rosewash-overlay) !important;
+  --graph_bg_thick: var(--rosewash-overlay) !important;
+  --text1: var(--rosewash-text) !important;
+  --text2: var(--rosewash-muted) !important;
+  --text3: var(--rosewash-muted) !important;
+  --text4: var(--rosewash-muted) !important;
+  --line_light: var(--rosewash-muted) !important;
+  --line_regular: var(--rosewash-muted) !important;
+  --line_bold: var(--rosewash-muted) !important;
+  --brand_blue: var(--rosewash-link) !important;
+  --text_link: var(--rosewash-link) !important;
+}
+
+html[data-rosewash-theme] [class*="thread-bottom-container"]::before,
+html[data-rosewash-theme] [class*="thread-bottom-container"]::after,
+html[data-rosewash-theme] [class*="threadFooterContentFade"]::before,
+html[data-rosewash-theme] [class*="threadFooterContentFade"]::after {
+  background-color: var(--rosewash-base) !important;
+  background-image: none !important;
+}
+
+/* Dot copies resolved page colors into inline messaging tokens at mount.
+   Keep its background-colored composer spacing in sync on palette changes. */
+html[data-rosewash-theme] .messaging-root {
+  --color-background-primary: var(--rosewash-base) !important;
+}
+
+/* Gemini's full-width composer overlay is part of the chat canvas. Give the
+   engine that fill before it scans, and recolor the native fade in other modes. */
+html[data-rosewash-theme] main.chat-app input-container.input-gradient:not(
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]),
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]) *
+) {
+  background-color: var(--rosewash-base) !important;
+  background-image: none !important;
+}
+
+html[data-rosewash-theme] main.chat-app input-container.input-gradient:not(
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]),
+  :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]) *
+)::before {
+  --lumi-sys-color--surface: var(--rosewash-base) !important;
+}
+
+/* Dim images in dark palettes while preserving video playback colors. */
+html[data-rosewash-dim] :is(img, image):not([data-rosewash-ignored], [data-rosewash-ignored] *, :where([data-rosewash-player], [data-rosewash-player] *)) {
+  filter: brightness(var(--rosewash-image-brightness));
+}
+/* This switch is independent of the palette, including plain palettes. */
+[data-rosewash-banner-hidden] { display: none !important; }

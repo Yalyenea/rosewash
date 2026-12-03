@@ -28,9 +28,7 @@ export function contrastRatio(first, second) {
 
 export function websiteColors(palette, mode) {
   const tokens = palette[mode];
-  const [r, g, b, alpha] = tokens.accentSoft.match(/[\d.]+/g).map(Number);
-  const accentSoft = hexColor(mix(channels(tokens.surface), [r, g, b], alpha));
-  const surfaces = [tokens.base, tokens.surface, tokens.overlay, accentSoft];
+  const surfaces = [tokens.base, tokens.surface, tokens.overlay];
   // The least contrasting paper bounds all lighter (or darker) site surfaces.
   const dark = mode === "dark";
   const sorted = surfaces.sort((a, b) => luminance(a) - luminance(b));
@@ -47,5 +45,5 @@ export function websiteColors(palette, mode) {
   const secondary = palette.label === "Rose Pine"
     ? (dark ? "#b4aec8" : "#716a80")
     : hexColor(mix(channels(tokens.base), channels(tokens.text), 0.8));
-  return { ...tokens, accentSoft, text: readable(tokens.text), link: readable(tokens.link), sub: readable(secondary) };
+  return { ...tokens, ink: readable(tokens.text), linkInk: readable(tokens.link), sub: readable(secondary) };
 }

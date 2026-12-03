@@ -13,8 +13,10 @@
   originally matched their background visually seamless in dark themes.
 - Restore reused banners, keep Bilibili comments in view when the side panel
   lacks space, and expand X replies when existing links change in place.
-- Show measured contrast and keyboard-accessible screenshots on the bilingual
-  website. Edge upload recovery now checks progress without submitting a draft.
+- Preview palettes on archived pages and compare the original and compact X and
+  arXiv layouts on the bilingual website. Use ↑ and ↓ to move between sections
+  and L to switch between light and dark.
+- Edge upload recovery now checks progress without submitting a draft.
 
 - Match Gemini’s bottom composer area to the chat background while preserving
   the input card’s distinct surface.

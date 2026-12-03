@@ -1,0 +1,595 @@
+:root {
+  /* Colors */
+  --black: #000000;
+  --bonds-negative-lightest: #F8CECE;
+  --bonds-positive-lightest: #D6E3C0;
+  --bonds-positive-tag-text: #026A3D;
+  --key-executives-card-border: #D1D1D180;
+  --menu-hover-dark-mode: #1F1F1F;
+  --negative-lightest: #FFD6D6;
+  --negative-lightest-dark-mode: #560000;
+  --negative-main: #EB0000;
+  --positive-lightest: #F1F4EC;
+  --table-border: #D1D1D180;
+  --table-border-dark-mode: #54545480;
+  --tr-action-disabled: #FFFFFF4D;
+  --tr-action-disabled-background: #FFFFFF1A;
+  --tr-action-disabled-background-light: #0000001A;
+  --tr-action-disabled-light: #0000004D;
+  --tr-background-grey-dark-mode: #171717;
+  --tr-chart-1: #D64000;
+  --tr-chart-1-dark-mode: #FA6400;
+  --tr-chart-1-inverse: #FA6400;
+  --tr-chart-2: #404040;
+  --tr-chart-2-dark-mode: #AFAFAF;
+  --tr-chart-2-inverse: #AFAFAF;
+  --tr-chart-3: #0499A9;
+  --tr-chart-3-inverse: #0499A9;
+  --tr-chart-4: #EB5E01;
+  --tr-chart-4-dark-mode: #FFA100;
+  --tr-chart-4-inverse: #FFA100;
+  --tr-chart-5: #9B1BE9;
+  --tr-chart-5-dark-mode: #9B1BE9;
+  --tr-chart-5-inverse: #9B1BE9;
+  --tr-chart-fill-start: #D6400033;
+  --tr-chart-fill-start-dark-mode: #FA640033;
+  --tr-chart-fill-stop: #D6400000;
+  --tr-chart-fill-stop-dark-mode: #FA64000D;
+  --tr-chart1-20: #C23B0033;
+  --tr-chart1-20-dark-mode: #FA640033;
+  --tr-contrast-grey: #949494;
+  --tr-dark-green: #387C2B;
+  --tr-dark-grey: #404040;
+  --tr-dark-red: #A00000;
+  --tr-data-positive-lightest: #E9F4D9;
+  --tr-data-positive-lightest-dark-mode: #063523;
+  --tr-grey-30: #EAEAEA;
+  --tr-hover-background-grey: #F8F8F8;
+  --tr-light-green: #77A22D;
+  --tr-light-grey: #D0D0D0;
+  --tr-medium-grey: #666666;
+  --tr-mind-background: #0F2B4D;
+  --tr-mind-main: #72A0FF;
+  --tr-positive-lightest-dark-mode: #073D29;
+  --trending-card-border: #D0D0D0;
+  --white: #FFFFFF;
+
+  /* Typography */
+  --fwc-primary-font: knowledge-regular;
+  --fwc-secondary-font: knowledge-regular;
+  --int-btn-font-weight: 700;
+  --int-h1-font-size: 32px;
+  --int-h1-line-height: 40px;
+  --int-h2-font-size: 20px;
+  --int-h2-line-height: 28px;
+  --int-text-base-font-size: 18px;
+  --int-text-base-line-height: 26px;
+  --int-text-lg-font-size: 24px;
+  --int-text-s-font-size: 16px;
+  --int-text-s-line-height: 24px;
+  --int-text-xl-font-size: 28px;
+  --int-text-xl-line-height: 36px;
+  --int-text-xs-font-size: 14px;
+  --int-text-xs-line-height: 20px;
+  --theme-primary-font: knowledge-regular;
+
+  /* Component specific variables */
+  --fwc-action-disabled: var(--tr-action-disabled-light);
+  --fwc-action-disabled-background: var(--tr-action-disabled-background-light);
+  --fwc-background-elevation-1: var(--white);
+  --fwc-background-elevation-1-inverse: var(--black);
+  --fwc-background-highlight-secondary: var(--tr-hover-background-grey);
+  --fwc-background-highlight-secondary-inverse: var(--tr-background-grey-dark-mode);
+  --fwc-background-main: var(--white);
+  --fwc-button-hover: var(--tr-dark-grey);
+  --fwc-button-press-text: var(--black);
+  --fwc-card-background: var(--tr-hover-background-grey);
+  --fwc-card-background-inverse: var(--tr-background-grey-dark-mode);
+  --fwc-card-border: 1px solid var(--tr-medium-grey);
+  --fwc-card-border-inverse: 1px solid var(--tr-contrast-grey);
+  --fwc-chart-1: var(--tr-chart-1);
+  --fwc-chart-1-inverse: var(--tr-chart-1-inverse);
+  --fwc-chart-2: var(--tr-chart-2);
+  --fwc-chart-2-inverse: var(--tr-chart-2-inverse);
+  --fwc-chart-3: var(--tr-chart-3);
+  --fwc-chart-3-inverse: var(--tr-chart-3-inverse);
+  --fwc-chart-4: var(--tr-chart-4);
+  --fwc-chart-4-inverse: var(--tr-chart-4-inverse);
+  --fwc-chart-5: var(--tr-chart-5);
+  --fwc-chart-5-inverse: var(--tr-chart-5-inverse);
+  --fwc-chart-fill-start: var(--tr-chart-fill-start);
+  --fwc-chart-fill-start-inverse: var(--tr-chart-fill-start-dark-mode);
+  --fwc-chart-fill-stop: var(--tr-chart-fill-stop);
+  --fwc-chart-fill-stop-inverse: var(--tr-chart-fill-stop-dark-mode);
+  --fwc-chart-indicator-hover-tooltip: var(--tr-contrast-grey);
+  --fwc-chart-indicator-hover-tooltip-inverse: var(--tr-medium-grey);
+  --fwc-common-border: var(--table-border);
+  --fwc-common-border-darkest: var(--tr-medium-grey);
+  --fwc-common-fill: var(--tr-hover-background-grey);
+  --fwc-data-negative-lightest: var(--negative-lightest);
+  --fwc-data-negative-lightest-inverse: var(--negative-lightest-dark-mode);
+  --fwc-data-negative-main: var(--tr-dark-red);
+  --fwc-data-negative-main-inverse: var(--negative-main);
+  --fwc-data-neutral-lightest: var(--tr-grey-30);
+  --fwc-data-neutral-lightest-inverse: var(--tr-dark-grey);
+  --fwc-data-neutral-main: var(--tr-medium-grey);
+  --fwc-data-neutral-main-inverse: var(--tr-contrast-grey);
+  --fwc-data-positive-lightest: var(--positive-lightest);
+  --fwc-data-positive-lightest-inverse: var(--tr-data-positive-lightest-dark-mode);
+  --fwc-data-positive-main: var(--tr-dark-green);
+  --fwc-data-positive-main-inverse: var(--tr-light-green);
+  --fwc-input-border: var(--tr-dark-grey);
+  --fwc-input-border-inverse: var(--tr-contrast-grey);
+  --fwc-input-hover: var(--tr-dark-grey);
+  --fwc-menu-category-background: var(--tr-grey-30);
+  --fwc-menu-hover-background: var(--tr-medium-grey);
+  --fwc-primary-main: var(--black);
+  --fwc-primary-main-inverse: var(--white);
+  --fwc-radius-2: none;
+  --fwc-table-border: var(--table-border);
+  --fwc-tabs-press: var(--tr-contrast-grey);
+  --fwc-tabs-press-inverse: var(--tr-dark-grey);
+  --fwc-tabs-press-text: var(--black);
+  --fwc-tabs-press-text-inverse: var(--white);
+  --fwc-tag-background-darker: var(--tr-grey-30);
+  --fwc-tag-background-main: var(--tr-hover-background-grey);
+  --fwc-text-contrast-inverse: var(--black);
+  --fwc-text-label: var(--tr-medium-grey);
+  --fwc-text-label-inverse: var(--tr-contrast-grey);
+  --fwc-text-primary: var(--tr-dark-grey);
+  --fwc-text-primary-inverse: var(--white);
+  --fwc-text-secondary: var(--black);
+  --fwc-text-secondary-inverse: var(--tr-contrast-grey);
+  --int-combo-option-hover-focus: var(--white);
+  --int-dark-combo-option-hover-focus: var(--black);
+  --int-h1-color: var(--tr-dark-grey);
+  --int-modal-content-min-height: 0;
+  --int-rounded-1-border-radius: none;
+  --int-table-thead-th-font-size: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="cfMarket"] {
+    background-color: var(--black);
+  }
+}
+
+[data-cf="fwc-bonds-rates"] {
+  font-family: var(--fwc-primary-font, knowledge-regular), arial, sans-serif;
+  --fwc-common-border: var(--tr-contrast-grey);
+  --fwc-data-negative-lightest: var(--bonds-negative-lightest);
+  --fwc-data-positive-lightest: var(--bonds-positive-lightest);
+  --fwc-link-text-color: var(--black);
+  --fwc-link-text-color-hover: var(--tr-dark-grey);
+  --int-btn-line-height: 20px;
+  --int-rating-text-neg: var(--tr-dark-red);
+  --int-rating-text-pos: var(--tr-dark-green);
+  --int-table-font-size: 14px;
+  --int-table-thead-th-font-size: 12px;
+  --int-text-xs-font-size: 12px;
+  --int-text-xs-line-height: 16px;
+}
+
+[data-cf="fwc-chart-security-comparison"] {
+  --fwc-text-primary: var(--black);
+}
+
+/* AB#839283 — the vendor draws the last-close label as #F2F2F2 on the chart-1 series colour (#D64000 = 4.08:1).
+   Darker chart-1 on advanced charts only; --tr-chart-1 stays the brand orange for every other CF widget. */
+[data-cf="fwc-commodity-advanced-chart"],
+[data-cf="fwc-currency-advanced-chart"],
+[data-cf="fwc-equity-advanced-chart"],
+[data-cf="fwc-etf-advanced-chart"],
+[data-cf="fwc-government-bond-advanced-chart"],
+[data-cf="fwc-indices-advanced-chart"],
+[data-cf="fwc-mf-advanced-chart"] {
+  --fwc-chart-1: #C23B00;
+  --fwc-chart-fill-start: #C23B0033;
+  --fwc-chart-fill-stop: #C23B0000;
+  /* AB#839285 — WCAG 1.4.3: Chart Controls hover/focus is #404040 on #D0D0D0 = 6.72:1 (was #666666 = 1.81:1). */
+  --fwc-menu-hover-background: var(--tr-light-grey);
+  --int-combo-option-hover-focus: var(--tr-dark-grey);
+}
+
+[data-cf="fwc-commodity-detailed-quote"],
+[data-cf="fwc-currency-detailed-quote"],
+[data-cf="fwc-government-bond-detailed-quote"],
+[data-cf="fwc-indices-detailed-quote"] {
+  --fwc-common-fill-inverse: var(--tr-background-grey-dark-mode);
+  --fwc-table-border-inverse: var(--table-border-dark-mode);
+}
+
+/* Trending Symbols — Figma `3560:8827` (Markets Enhancements Phase 2), which specifies web and app
+   separately under its "Designs" column: `3692:302362` (RCOM, web) and `3692:302963` (App).
+   The web values live here; the app deltas are in the [data-theme="cfMarket"] block below.
+
+   The card renders as `.pricing-card font-primary text-normal r-2 border border-divider solid`, so
+   radius = --fwc-radius-2 (.r-2) and border colour = --fwc-common-border (.border-divider). Note
+   `.text-normal` is a COLOUR class (--fwc-text-primary), not a weight. Per element:
+     symbol       fwcx-link-symbol -> --fwc-link-text-color (falls back to --fwc-primary-main, which
+                  is #000000, so web must set it explicitly to #404040) + --fwc-link-text-*;
+                  --fwc-link-text-color-hover is set too: the vendor default #577BC1 is 4.19:1,
+                  below WCAG 1.4.3
+     name         .text-secondary
+     last price   .text-normal + .font-medium (--int-medium-weight, already 500)
+     currency     .text-secondary .text-xxs — the design sizes it the SAME as the price, so
+                  --int-text-xxs-* is pinned to the body scale rather than left at 0.625em
+     chip         .tag-bg-{positive,negative,neutral}; text via --fwc-data-*-main (already correct)
+     footer       .font-secondary .text-label
+   --int-text-xs stays at the :root 14px/20px — that is already the web body scale.
+   No --fwc-card-* / --int-rounded-* here: the card carries no `.card`/`.rounded-1` class.
+
+   The chip fills intentionally reuse --bonds-*: bonds was the first widget built from this design
+   system, so #F8CECE/#D6E3C0 were already declared under that name. The name is historical, not a
+   scoping mistake — do not duplicate the hexes under a trending-* alias.
+
+   The `font-family` line mirrors fwc-bonds-rates: it puts a fallback chain on the Fusion wrapper, so
+   the widget degrades to arial rather than the UA default if the face is unavailable. --fwc-primary-font
+   is `Knowledge` (not knowledge-regular) because this design needs 400/500/700 and knowledge-regular
+   is a single-weight @font-face with no font-weight descriptor, which would make 500/700 synthetic.
+   `Knowledge` is a real weight-mapped family (400 regular / 500 medium / 700 bold) declared in
+   font-faces-map.jsx and served on every site except reuters-japan (YakuHanJP) and reuters-arabic
+   (Cairo). */
+[data-cf="fwc-commodity-trending-symbols"],
+[data-cf="fwc-currency-trending-symbols"],
+[data-cf="fwc-equity-trending-symbols"],
+[data-cf="fwc-etf-trending-symbols"],
+[data-cf="fwc-indices-trending-symbols"],
+[data-cf="fwc-mf-trending-symbols"],
+[data-cf="fwc-trending-symbols"] {
+  font-family: var(--fwc-primary-font, knowledge-regular), arial, sans-serif;
+  --fwc-common-border: var(--trending-card-border);
+  --fwc-data-negative-lightest: var(--bonds-negative-lightest);
+  --fwc-data-positive-lightest: var(--bonds-positive-lightest);
+  --fwc-link-text-color: var(--tr-dark-grey);
+  --fwc-link-text-color-hover: var(--black);
+  --fwc-link-text-decoration-line: none;
+  --fwc-primary-font: Knowledge;
+  --fwc-radius-2: 8px;
+  --fwc-secondary-font: Knowledge;
+  --fwc-text-label: var(--tr-dark-grey);
+  --fwc-text-secondary: var(--tr-medium-grey);
+  --int-h2-font-size: 18px;
+  --int-h2-font-weight: 500;
+  --int-h2-line-height: 26px;
+  --int-text-xxs-font-size: 14px;
+  --int-text-xxs-line-height: 20px;
+}
+
+/* App (chromeless) deltas from `3692:302963`: black title/symbol/price/footer instead of #404040,
+   a lighter #EAEAEA card border, title weight 700 on a 24px line, and a 18px body line-height. */
+[data-theme="cfMarket"] [data-cf="fwc-commodity-trending-symbols"],
+[data-theme="cfMarket"] [data-cf="fwc-currency-trending-symbols"],
+[data-theme="cfMarket"] [data-cf="fwc-equity-trending-symbols"],
+[data-theme="cfMarket"] [data-cf="fwc-etf-trending-symbols"],
+[data-theme="cfMarket"] [data-cf="fwc-indices-trending-symbols"],
+[data-theme="cfMarket"] [data-cf="fwc-mf-trending-symbols"],
+[data-theme="cfMarket"] [data-cf="fwc-trending-symbols"] {
+  --fwc-common-border: var(--tr-grey-30);
+  --fwc-link-text-color: var(--black);
+  --fwc-link-text-color-hover: var(--tr-dark-grey);
+  --fwc-text-label: var(--black);
+  --fwc-text-primary: var(--black);
+  --int-h2-font-weight: 700;
+  --int-h2-line-height: 24px;
+  --int-text-xs-line-height: 18px;
+  --int-text-xxs-line-height: 18px;
+}
+
+/* Crypto Pricing Table — Figma `3692:303185`, web `3692:303194` (RCOM) / app `3692:303269`.
+   Despite the FWC name it renders the same `NEW<BasicQuoteCard>` grid as the trending-symbols
+   family, so the element → token map is identical (see the trending block above) and these values
+   deliberately mirror it. Kept as its own block rather than folded into the trending selectors:
+   the two are separate tickets and separate design frames, and neither should be able to move the
+   other by accident.
+
+   Two values are deliberately NOT set, both verified against the live widget on sandbox:
+   - --int-text-xs stays at the :root 14px/20px. The design draws the instrument name at 12/18 while
+     the symbol and price are 14/20, but all three are `.text-xs` in FwcxPricingCard, so one token
+     cannot serve both. Symbol and price win because the design shows them larger; the name renders
+     2px over spec. Raise with Communify — not fixable here.
+   - --int-text-xxs is left at the vendor default (10px/14px). The design frame shows no currency at
+     all, yet the live widget does render one (`USD`, `.text-secondary .text-xxs`), so there is no
+     design basis for resizing it — and enlarging it would grow the card and eat into the CLS guard. */
+[data-cf="fwc-crypto-pricing-table"] {
+  font-family: var(--fwc-primary-font, knowledge-regular), arial, sans-serif;
+  --fwc-common-border: var(--trending-card-border);
+  --fwc-data-negative-lightest: var(--bonds-negative-lightest);
+  --fwc-data-positive-lightest: var(--bonds-positive-lightest);
+  --fwc-link-text-color: var(--tr-dark-grey);
+  --fwc-link-text-color-hover: var(--black);
+  --fwc-link-text-decoration-line: none;
+  --fwc-primary-font: Knowledge;
+  --fwc-radius-2: 8px;
+  --fwc-secondary-font: Knowledge;
+  --fwc-text-label: var(--tr-dark-grey);
+  --fwc-text-secondary: var(--tr-medium-grey);
+  --int-h2-font-size: 18px;
+  --int-h2-font-weight: 500;
+  --int-h2-line-height: 26px;
+}
+
+/* App (chromeless) deltas from `3692:303269`: black title/symbol/price/footer instead of #404040,
+   a lighter #EAEAEA card border, title weight 700 on a 24px line, and an 18px body line-height. */
+[data-theme="cfMarket"] [data-cf="fwc-crypto-pricing-table"] {
+  --fwc-common-border: var(--tr-grey-30);
+  --fwc-link-text-color: var(--black);
+  --fwc-link-text-color-hover: var(--tr-dark-grey);
+  --fwc-text-label: var(--black);
+  --fwc-text-primary: var(--black);
+  --int-h2-font-weight: 700;
+  --int-h2-line-height: 24px;
+  --int-text-xs-line-height: 18px;
+}
+
+[data-cf="fwc-currency-calculator"] {
+  --fwc-radius-2: 4px;
+  --int-h2-font-size: 24px;
+  --int-h2-font-weight: 500;
+  --int-h2-line-height: 32px;
+}
+
+[data-theme="cfMarket"] [data-cf="fwc-currency-calculator"] {
+  --fwc-text-primary: var(--black);
+  --fwc-text-label: var(--black);
+  --int-h2-font-size: 26px;
+  --int-h2-font-weight: 700;
+  --int-h2-line-height: 30px;
+}
+
+[data-cf="fwc-currency-pairing-list"] {
+  --fwc-card-border: null;
+  --fwc-data-negative-lightest: var(--bonds-negative-lightest);
+  --fwc-data-negative-main: var(--tr-dark-red);
+  --fwc-data-positive-lightest: var(--bonds-positive-lightest);
+  --fwc-data-positive-main: var(--tr-dark-green);
+  --fwc-radius-2: 8px;
+  --int-h2-color: var(--tr-dark-grey);
+  --int-h2-font-size: 18px;
+  --int-h2-font-weight: 500;
+  --int-h2-line-height: 26px;
+  --int-text-s-font-size: 14px;
+  --int-text-s-line-height: 22px;
+}
+
+[data-theme="cfMarket"] [data-cf="fwc-currency-pairing-list"] {
+  --int-h2-color: var(--black);
+  --int-h2-font-weight: 700;
+  --int-h2-line-height: 24px;
+  --int-text-s-line-height: 18px;
+}
+
+[data-cf="fwc-detailed-key-events"] {
+  --int-text-xs-line-height: normal;
+}
+
+[data-cf="fwc-equity-market-movers"] {
+  --fwc-data-positive-lightest: var(--tr-data-positive-lightest);
+  --fwc-link-text-color-hover: var(--tr-dark-grey);
+  --fwc-menu-hover-background: var(--tr-medium-grey);
+  --int-combo-option-hover-focus: var(--white);
+  --int-mt-1: 0;
+  --int-table-font-size: 14px;
+  --int-table-thead-th-font-size: 14px;
+  --int-text-base-font-size: 14px;
+  --int-text-base-line-height: 20px;
+}
+
+[data-cf="fwc-etf-detailed-quote"],
+[data-cf="fwc-equity-detailed-quote"] {
+  --fwc-card-border: null;
+  --fwc-card-border-inverse: null;
+}
+
+[data-cf="fwc-etf-detailed-quote"],
+[data-cf="fwc-equity-detailed-quote"],
+[data-cf="fwc-mf-detailed-quote"] {
+  --fwc-tag-background-darker-inverse: var(--tr-dark-grey);
+  --fwc-tag-background-main-inverse: var(--tr-background-grey-dark-mode);
+}
+
+/* AB#840502 (WCAG 1.4.3): these hosts have no other cf-market rule, so the symbol link falls back to
+   --fwc-primary-main (black) and its hover to the vendor default #577BC1 (4.19:1, a fail). */
+[data-cf="fwc-fixed-income-trending-symbols"],
+[data-cf="fwc-indices-cards"] {
+  --fwc-link-text-color-hover: var(--tr-dark-grey);
+}
+
+[data-cf="fwc-intelligent-watchlist"] {
+  --fwc-data-negative-lightest: var(--negative-lightest);
+  --fwc-data-positive-lightest: var(--tr-data-positive-lightest);
+  --fwc-radius-2: 4px;
+  --int-h2-font-size: 18px;
+  --int-h2-line-height: 24px;
+  --int-rounded-1-border-radius: 4px;
+}
+
+[data-cf="fwc-intelligent-watchlist"],
+[data-cf="fwc-intelligent-watchlist-direct"] {
+  /* AB#835225 — WCAG 1.4.3: --fwc-action-default colours the watchlist name/description placeholder; #666666 = 5.74:1 on #FFFFFF (was #7B7B7B = 4.22:1). */
+  --fwc-action-default: var(--tr-medium-grey);
+  --fwc-menu-hover-background: var(--tr-light-grey);
+  --int-combo-option-hover-focus: var(--tr-dark-grey);
+}
+
+[data-cf="fwc-search"] {
+  --fwc-font-medium: 700;
+  --fwc-menu-border: var(--table-border);
+  --fwc-menu-hover-background: var(--tr-light-grey);
+  --fwc-text-primary: var(--black);
+  --int-text-s-font-size: 16px;
+  --int-text-s-line-height: 24px;
+  --int-text-xs-font-size: 14px;
+  --int-text-xs-line-height: 20px;
+}
+
+/* AB#844011 — WCAG 1.4.3: the vendor popup menu (Stock Screener row and Saved card options) is portaled to <body>,
+   outside every [data-cf] host, so host tokens never reach it. Hover/focus is #404040 on #D0D0D0 = 6.72:1 (was 1.81:1). */
+[data-popup-menu-portal] {
+  --fwc-menu-hover-background: var(--tr-light-grey);
+}
+
+[data-cf="fwc-stock-key-executives-management"] {
+  --fwc-card-background: transparent;
+  --fwc-card-border: 1px solid var(--key-executives-card-border);
+  --fwc-card-shadow: none;
+  --fwc-tag-background-darker: var(--tr-hover-background-grey);
+  --fwc-text-label: var(--tr-dark-grey);
+  --fwc-text-primary: var(--tr-dark-grey);
+  --int-h2-font-size: 24px;
+  --int-h2-font-weight: 500;
+  --int-h2-line-height: 32px;
+}
+
+[data-theme="cfMarket"] [data-cf="fwc-stock-key-executives-management"] {
+  --fwc-text-label: var(--black);
+  --fwc-text-primary: var(--black);
+  --int-h2-font-size: 26px;
+  --int-h2-font-weight: 700;
+  --int-h2-line-height: 30px;
+}
+
+[data-cf="fwc-add-to-watchlist-workflow"],
+[data-cf="fwc-stock-screener"] {
+  --fwc-action-disabled: var(--tr-dark-grey);
+  --fwc-action-disabled-background: var(--tr-hover-background-grey);
+}
+
+[data-cf="fwc-stock-screener"] {
+  font-family: var(--fwc-primary-font, knowledge-regular), arial, sans-serif;
+  --fwc-data-negative-lightest: var(--bonds-negative-lightest);
+  --fwc-data-positive-lightest: var(--bonds-positive-lightest);
+  /* AB#844024 — WCAG 1.4.3: positive % pill text is #026A3D on #D6E3C0 = 4.98:1 (was the vendor #027344 = 4.41:1). */
+  --fwc-data-positive-tag-text: var(--bonds-positive-tag-text);
+  /* AB#844011 — WCAG 1.4.3: filter search and currency dropdown hover/focus is #404040 on #D0D0D0 = 6.72:1 (was #666666 = 1.81:1). The two tokens must move together. */
+  --fwc-menu-hover-background: var(--tr-light-grey);
+  --fwc-primary-font: Knowledge;
+  --fwc-radius-2: 8px;
+  --fwc-secondary-font: Knowledge;
+  --fwc-text-label: var(--tr-dark-grey);
+  --int-combo-option-hover-focus: var(--tr-dark-grey);
+  --int-h2-font-size: 18px;
+  --int-h2-font-weight: 500;
+  --int-h2-line-height: 26px;
+  --int-text-base-font-size: 14px;
+  --int-text-base-line-height: 20px;
+}
+
+[data-theme="cfMarket"] [data-cf="fwc-stock-screener"] {
+  --fwc-text-label: var(--tr-medium-grey);
+  --fwc-text-primary: var(--black);
+  --int-h2-font-weight: 700;
+  --int-h2-line-height: 24px;
+  --int-text-base-line-height: 18px;
+}
+
+[data-cf="fwc-stock-story-profile"] {
+  --int-h1-font-size: 20px;
+  --int-h1-line-height: 28px;
+}
+
+[data-cf="fwc-stock-story-debt"],
+[data-cf="fwc-stock-story-forecast"],
+[data-cf="fwc-stock-story-growth"],
+[data-cf="fwc-stock-story-overvalued"],
+[data-cf="fwc-stock-story-performance"] {
+  --int-text-xs-font-size: 16px;
+  --int-text-xs-line-height: 24px;
+}
+
+[data-cf="fwc-stock-story-dividends"] {
+  --fwc-card-border: 1px solid var(--tr-hover-background-grey);
+
+}
+
+[data-cf="fwc-stock-story-earnings"] {
+  --fwc-card-background-inverse: var(--tr-hover-background-grey);
+  --fwc-card-border: null;
+  --fwc-card-border-inverse: null;
+  --fwc-chart-1-inverse: var(--tr-chart-1);
+  --fwc-chart-2-inverse: var(--tr-chart-2);
+  --fwc-text-label-inverse: var(--tr-medium-grey);
+  --fwc-text-primary-inverse: var(--tr-dark-grey);
+}
+
+[data-cf="fwc-stock-story-performance"] {
+  --fwc-card-border: 1px solid var(--tr-medium-grey);
+}
+
+[data-cf="fwc-stock-story-profitability"] {
+  --fwc-card-border: null;
+  --fwc-common-fill: var(--tr-chart1-20);
+}
+
+/* AB#825385 — No element in the chain sets font-size, so .ticker-scroll (height: 2.75em)
+   inherits 16px from html and renders at 44px. font-size: 14px overrides that on the
+   shadow host, bringing the bar down to 40px. */
+.cf-quote-ticker-lseg [data-cf="fwc-quote-ticker"] {
+  font-size: 14px;
+  --int-text-s-font-size: 14px;
+  --int-text-s-line-height: 20px;
+}
+
+[theme="dark"][data-cf] {
+  --fwc-data-negative-main: var(--negative-main);
+  --fwc-data-neutral-main: var(--tr-contrast-grey);
+  --fwc-data-positive-main: var(--tr-light-green);
+}
+
+[theme="dark"][data-cf="fwc-chart-security-comparison"] {
+  --fwc-primary-main: var(--white);
+}
+
+[theme="dark"][data-cf="fwc-detailed-key-events"] {
+  --fwc-card-border-inverse: 1px solid var(--tr-background-grey-dark-mode);
+}
+
+[theme="dark"][data-cf="fwc-dv-market-update"] {
+  --fwc-menu-hover-background-inverse: var(--tr-hover-background-grey);
+  --int-combo-menu-option-current-text: var(--black);
+}
+
+[theme="dark"][data-cf="fwc-equity-market-movers"] {
+  --fwc-menu-hover-background-inverse: var(--tr-hover-background-grey);
+  --int-combo-menu-option-current-text: var(--black);
+}
+
+[theme="dark"][data-cf="fwc-search"] {
+  --fwc-background-elevation-1-inverse: var(--black);
+  --fwc-button-press-text-inverse: var(--white);
+  --fwc-input-hover-inverse: var(--white);
+  --fwc-menu-border-inverse: var(--table-border-dark-mode);
+  --fwc-menu-hover-background-inverse: var(--menu-hover-dark-mode);
+}
+
+[theme="dark"][data-cf="fwc-sector-and-industries"] {
+  --fwc-menu-hover-background-inverse: var(--tr-grey-30);
+  --int-combo-menu-option-current-text: var(--black);
+}
+
+[theme="dark"][data-cf="fwc-stock-story-dividends"] {
+  --fwc-card-border: 1px solid var(--tr-background-grey-dark-mode);
+  --fwc-card-border-inverse: null;
+}
+
+[theme="dark"][data-cf="fwc-stock-story-earnings"] {
+  --fwc-card-background: var(--tr-background-grey-dark-mode);
+  --fwc-card-border: null;
+  --fwc-text-label: var(--tr-contrast-grey);
+  --fwc-text-label-inverse: var(--white);
+  --fwc-text-primary: var(--white);
+  --fwc-text-primary-inverse: var(--white);
+}
+
+[theme="dark"][data-cf="fwc-stock-story-overvalued"] {
+  --fwc-common-border-darkest: var(--tr-contrast-grey);
+  --fwc-text-primary: var(--black);
+}
+
+[theme="dark"][data-cf="fwc-stock-story-profile"] {
+  --fwc-card-background-inverse: var(--tr-background-grey-dark-mode);
+}
+
+[theme="dark"][data-cf="fwc-stock-story-profitability"] {
+  --fwc-card-border-inverse: null;
+}
