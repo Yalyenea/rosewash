@@ -360,10 +360,10 @@ green, cyan, blue, purple, and pink. The blue role uses the active variant's
 `link` token as its primary accent. `accentColorsFor` caches emphasis, soft
 background, and readable text pairings per palette and role.
 
-The plain presets use `tint: false`. Their tokens color only the popup and
-settings UI; pages retain their own colors and browser controls. `listPresets`
-puts the plain option first, Rose Pine second, then sorts other families by
-label within each variant.
+Plain Light and Dark cover web pages with neutral palette tokens. The
+`tint: false` marker keeps source hues for chromatic fills and disables
+browser-frame theming. `listPresets` puts the plain option first, Rose Pine
+second, then sorts other families by label within each variant.
 
 Default Rose Pine (former Dawn / Moon):
 
@@ -440,8 +440,12 @@ For each non-skipped element:
    nearest painted ancestor retain that ancestor's paper color. This preserves
    spacing borders such as the one below Dot's composer.
 
-Skip list includes media, canvas, SVG, iframe, form controls, editor and
-rendered formula surfaces (CodeMirror, Monaco, hljs, KaTeX, MathJax), and
+Inline SVGs containing text elements use a separate paint pass.
+Solid label and mark colors are checked against the plot surface or a solid
+rectangle behind the label. The pass preserves readable series colors, paint
+servers, definitions, and deliberately faint guides. Text over CSS image
+backgrounds retains its authored paint. The skip list protects media, canvas,
+iframes, form controls, editors, rendered formulas, and
 `[data-rosewash-ignore]`.
 
 ### Video players
@@ -542,12 +546,10 @@ attach a shadow root after their host was scanned, are not covered.
 
 - Disabled or blocked host → `clear()` (restore inline styles, CSS vars, drop
   theme attribute, disconnect observer).
-- Plain Light / Dark → restore previous tints and root CSS variables, clear
-  theme tokens, and skip color overrides. With no
-  custom fonts selected, skip DOM scanning and disconnect the observer.
-  Custom fonts and site layouts remain independent of palette tinting.
-- Theme overrides off → resolve to the corresponding plain palette without
-  changing `presetLight` or `presetDark`. Image dimming also stops.
+- Plain Light / Dark → apply the selected neutral palette.
+- Theme overrides off → restore page colors and stop image dimming. The UI
+  previews the corresponding plain palette and retains `presetLight` and
+  `presetDark`. DOM scanning continues when custom fonts are active.
 - Theme/mode change → full rescan that restores each element in its own
   slice. Switching to a state with nothing to scan restores everything at once.
 - Same resolved theme (tab focus, `pageshow`) refreshes root CSS
@@ -782,7 +784,8 @@ like a palette change, so newly ignored elements return to their page styles.
 
 `applyImageDimming` sets `data-rosewash-dim` and
 `--rosewash-image-brightness` on `html` only when `dimImages` is on and the
-resolved theme is a tinted dark palette; plain Dark leaves pages unchanged.
+resolved theme is a tinted dark palette. Plain Dark applies neutral page
+colors with image dimming off.
 `theme.css` applies `filter: brightness(...)` to `img` and SVG `image` elements
 outside detected players and picker-ignored subtrees. `clear()` removes the
 attribute and variable from `html`. The stylesheet does not reach inside

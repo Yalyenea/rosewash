@@ -562,41 +562,42 @@ test("engine applies the matching variant preset", async () => {
   );
 });
 
-test("plain Light and Dark preserve page colors without style reads or observation", async () => {
+test("Auto applies plain Light and Dark to pages with the opposite colors", async () => {
   const core = await loadCore();
   const settings = { presetLight: "light", presetDark: "dark", appearance: "auto" };
-  assert.equal(core.resolveSettingsThemeKey(settings, false), "light-light");
-  assert.equal(core.resolveSettingsThemeKey(settings, true), "dark-dark");
-  for (const prefersDark of [false, true]) {
-    const { document, window, all } = createMockDom({ prefersDark, tree: [{ tag: "a" }] });
+  for (const [prefersDark, appearance, originalPaper, originalText] of [
+    [false, "light", "#171717", "#eeeeee"],
+    [true, "dark", "#ffffff", "#171717"]
+  ]) {
+    const theme = `${appearance}-${appearance}`;
+    const palette = core.PALETTES[theme];
+    assert.equal(core.resolveSettingsThemeKey(settings, prefersDark), theme);
+    const { document, window, byId } = createMockDom({
+      prefersDark,
+      htmlBackgroundColor: originalPaper,
+      bodyBackgroundColor: originalPaper,
+      bodyColor: originalText,
+      tree: [{ id: "paragraph", tag: "p", color: originalText }]
+    });
     const root = document.documentElement;
-    root.style.setProperty("color-scheme", "light dark");
-    root.style.setProperty("scrollbar-color", "auto");
-    window.getComputedStyle = () => { assert.fail("plain themes must not read computed styles"); };
-    window.MutationObserver = class {
-      constructor() { assert.fail("plain themes must not observe the page"); }
-    };
-    // Clear the provisional paint too, before storage settings are applied.
-    core.applyThemeTokens(root, "rose-pine-light");
     const engine = core.createEngine({ document, window });
-    for (let index = 0; index < 2; index += 1) {
-      const result = engine.apply(settings);
+    for (const mode of ["auto", appearance]) {
+      const result = engine.apply({ ...settings, appearance: mode });
       assert.equal(result.enabled, true);
-      assert.equal(result.theme, prefersDark ? "dark-dark" : "light-light");
-      assert.equal(result.tinted, 0);
-      assert.equal(root.hasAttribute("data-rosewash-theme"), false);
-      assert.equal(root.style.getPropertyValue("--rosewash-base"), "");
-      assert.equal(root.style.getPropertyValue("color-scheme"), "light dark");
-      assert.equal(root.style.getPropertyValue("scrollbar-color"), "auto");
-      for (const element of all) {
-        assert.equal(element.style.getPropertyValue("background-color"), "");
-        assert.equal(element.style.getPropertyValue("color"), "");
-      }
+      assert.equal(result.theme, theme);
+      assert.ok(result.tinted > 0);
+      assert.equal(root.getAttribute("data-rosewash-theme"), theme);
+      assert.equal(root.style.getPropertyValue("--rosewash-base"), palette.base);
+      assert.equal(root.style.getPropertyValue("color-scheme"), appearance);
+      const paper = core.parseColor(document.body.style.getPropertyValue("background-color"));
+      const text = core.parseColor(byId.get("paragraph").style.getPropertyValue("color"));
+      assert.deepEqual(plain(paper), plain(core.parseColor(palette.base)));
+      assert.ok(core.contrastRatio(text, paper) >= 4.5);
     }
   }
 });
 
-test("switching to plain themes restores colors, root tokens, and browser controls", async () => {
+test("disabling and re-enabling plain Light or Dark restores and reapplies colors independently", async () => {
   const core = await loadCore();
   for (const appearance of ["light", "dark"]) {
     const { document, window, byId } = createMockDom({
@@ -610,15 +611,28 @@ test("switching to plain themes restores colors, root tokens, and browser contro
     root.style.setProperty("scrollbar-color", "auto");
     link.style.setProperty("color", "#123456", "important");
     link.style.setProperty("background-color", "#abcdef");
+    let observations = 0;
     let disconnects = 0;
     window.MutationObserver = class {
-      observe() {}
+      observe() { observations += 1; }
       disconnect() { disconnects += 1; }
     };
+    let styleReads = 0;
+    const readStyle = window.getComputedStyle;
+    window.getComputedStyle = (element) => {
+      styleReads += 1;
+      return readStyle(element);
+    };
     const engine = core.createEngine({ document, window });
-    const tinted = { appearance };
-    assert.ok(engine.apply(tinted).tinted > 0);
-    const result = engine.apply({ ...tinted, presetLight: "light", presetDark: "dark" });
+    const settings = { appearance, presetLight: "light", presetDark: "dark" };
+    const theme = `${appearance}-${appearance}`;
+    assert.ok(engine.apply(settings).tinted > 0);
+    assert.equal(root.getAttribute("data-rosewash-theme"), theme);
+    assert.ok(styleReads > 0);
+    assert.equal(observations, 1);
+    const readsBeforeDisabling = styleReads;
+    const disabled = { ...settings, colorOverridesEnabled: false };
+    const result = engine.apply(disabled);
     assert.equal(result.tinted, 0);
     assert.equal(root.hasAttribute("data-rosewash-theme"), false);
     for (const token of ["base", "surface", "overlay", "muted", "text", "link"]) {
@@ -629,12 +643,19 @@ test("switching to plain themes restores colors, root tokens, and browser contro
     assert.equal(root.style.getPropertyValue("color-scheme"), "light dark");
     assert.equal(root.style.getPropertyPriority("color-scheme"), "important");
     assert.equal(root.style.getPropertyValue("scrollbar-color"), "auto");
+    assert.equal(root.style.getPropertyPriority("scrollbar-color"), "");
     assert.equal(link.style.getPropertyValue("color"), "#123456");
     assert.equal(link.style.getPropertyPriority("color"), "important");
     assert.equal(link.style.getPropertyValue("background-color"), "#abcdef");
+    assert.equal(link.style.getPropertyPriority("background-color"), "");
     assert.equal(disconnects, 1);
-    assert.ok(engine.apply(tinted).tinted > 0);
-    assert.equal(root.getAttribute("data-rosewash-theme"), `rose-pine-${appearance}`);
+    assert.equal(engine.apply(disabled).tinted, 0);
+    assert.equal(styleReads, readsBeforeDisabling);
+    assert.equal(observations, 1);
+    assert.ok(engine.apply(settings).tinted > 0);
+    assert.equal(root.getAttribute("data-rosewash-theme"), theme);
+    assert.equal(root.style.getPropertyValue("color-scheme"), appearance);
+    assert.equal(observations, 2);
   }
 });
 
@@ -677,7 +698,7 @@ test("font rules migrate and merge concurrent edits within their own feature", a
   assert.equal(core.isHostEnabled("news.example.com", child), false);
 });
 
-test("plain themes keep custom fonts independent from page tinting", async () => {
+test("disabling plain palette colors keeps custom fonts active", async () => {
   const core = await loadCore();
   const { document, window, byId } = createMockDom({ tree: [{ id: "text", tag: "p", fontFamily: "Georgia" }] });
   const text = byId.get("text");
@@ -691,9 +712,9 @@ test("plain themes keep custom fonts independent from page tinting", async () =>
   window.requestAnimationFrame = (callback) => { onFrame = callback; return 1; };
   const engine = core.createEngine({ document, window });
   const settings = { presetLight: "light", presetDark: "dark", customFontsEnabled: true, fontEnglish: "Arial" };
-  engine.apply({ ...settings, presetLight: "rose-pine", appearance: "light" });
+  engine.apply({ ...settings, appearance: "light" });
   for (const appearance of ["light", "dark"]) {
-    engine.apply({ ...settings, appearance });
+    engine.apply({ ...settings, appearance, colorOverridesEnabled: false });
     assert.equal(document.fonts.size, 4);
     assert.equal(text.style.getPropertyValue("font-family"), '"RosewashEnglish", Georgia');
     assert.equal(document.documentElement.hasAttribute("data-rosewash-theme"), false);
@@ -705,7 +726,7 @@ test("plain themes keep custom fonts independent from page tinting", async () =>
   onFrame();
   assert.equal(text.style.getPropertyValue("font-family"), '"RosewashEnglish", Georgia');
   assert.equal(text.style.getPropertyValue("color"), "");
-  engine.apply({ ...settings, customFontsEnabled: false });
+  engine.apply({ ...settings, colorOverridesEnabled: false, customFontsEnabled: false });
   assert.equal(document.fonts.size, 0);
   assert.equal(text.style.getPropertyValue("font-family"), "");
   assert.equal(engine.stats().tinted, 0);
@@ -2362,7 +2383,7 @@ test("page completion and injected style updates coalesce, and disabling cancels
   engine.clear();
   window.flushFrames();
   assert.equal(byId.get("title").style.getPropertyValue("color"), "");
-  engine.apply({ presetLight: "light", appearance: "light" });
+  engine.apply({ presetLight: "light", appearance: "light", colorOverridesEnabled: false });
   engine.refresh();
   window.flushFrames();
   assert.equal(byId.get("title").style.getPropertyValue("color"), "");

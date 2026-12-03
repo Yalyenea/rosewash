@@ -17,7 +17,8 @@
   // Appearance). Accent order: red, orange, gold, green, cyan, blue, purple,
   // pink. Seeds are shared by the light/dark paper variants.
   const PRESETS = Object.freeze({
-    // Plain palette tokens preview the extension UI; pages keep their colors.
+    // Plain palettes set light and dark paper without remapping semantic hues.
+    // The tint flag still distinguishes them from accent and browser-frame themes.
     light: Object.freeze({
       id: "light",
       label: "Light",
@@ -329,10 +330,16 @@
   const SCAN_BUDGET_MS = 8;
   const OBSERVER_OPTIONS = Object.freeze({
     childList: true, subtree: true, characterData: true,
-    attributes: true, attributeFilter: ["class"]
+    attributes: true, attributeFilter: [
+      "class", "data-theme", "data-color-scheme", "fill", "stroke", "fill-opacity", "stroke-opacity"
+    ]
   });
   // Declarations that can change colors, borders, or fonts read by the engine.
-  const STYLE_RULE_PROPERTY = /^(?:--|all$|color$|background|border|font|-webkit-text-fill-color$|-webkit-background-clip$)/;
+  const STYLE_RULE_PROPERTY = /^(?:--|all$|color$|background|border|font|fill(?:-opacity)?$|stroke(?:-opacity)?$|-webkit-text-fill-color$|-webkit-background-clip$)/;
+  const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+  const SVG_LABEL_SELECTOR = "text, tspan, textPath";
+  const SVG_DRAWING_SELECTOR = "rect, line, circle, ellipse, path, polyline, polygon";
+  const SVG_DEFINITION_SELECTOR = "defs, symbol, marker, mask, clipPath, pattern";
 
   const SKIP_SELECTOR = [
     "img",
@@ -341,7 +348,6 @@
     "canvas",
     "math",
     "mjx-container",
-    "svg",
     "iframe",
     "embed",
     "object",
@@ -705,19 +711,32 @@
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   }
 
-  function readableTextFor(color, background) {
+  function blendColor(color, background, alpha = color.alpha) {
+    return {
+      red: color.red * alpha + background.red * (1 - alpha),
+      green: color.green * alpha + background.green * (1 - alpha),
+      blue: color.blue * alpha + background.blue * (1 - alpha),
+      alpha: 1
+    };
+  }
+
+  function readableTextFor(color, background, minimum = MIN_TEXT_CONTRAST, opacity = 1) {
+    const contrast = (value) => {
+      const ink = parseColor(value);
+      return contrastRatio(opacity === 1 ? ink : blendColor(ink, background, opacity), background);
+    };
     const original = hexColor(color);
-    if (contrastRatio(parseColor(original), background) >= MIN_TEXT_CONTRAST) return original;
+    if (contrast(original) >= minimum) return original;
     const { lightness, chroma, hue } = oklchParts(color);
     // Choose a readable end, then find the smallest lightness change. Test
     // rounded output: passing floating-point colors can fail after rounding.
-    let passing = relativeLuminance(background) > 0.179 ? 0 : 1;
+    let passing = contrast("#000000") >= contrast("#ffffff") ? 0 : 1;
     let failing = lightness;
     let result = hexColor(oklchColor(passing, chroma, hue));
     for (let step = 0; step < 12; step += 1) {
       const middle = (passing + failing) / 2;
       const candidate = hexColor(oklchColor(middle, chroma, hue));
-      if (contrastRatio(parseColor(candidate), background) >= MIN_TEXT_CONTRAST) {
+      if (contrast(candidate) >= minimum) {
         passing = middle;
         result = candidate;
       } else failing = middle;
@@ -729,13 +748,13 @@
     if (!isOpaqueColor(color)) return null;
     const token = paletteSurfaceTokenFor(color, palette);
     if (token) return { fill: token, strong: false };
-    if (palette.tint === false) return null;
     const source = oklchParts(color);
     const role = accentRoleFor(source);
     if (role < 0) return null;
-    const { accents, fillTarget } = paletteColorModel(palette);
     const strong = color.alpha >= 0.9 && source.chroma >= 0.08
       && (source.lightness < 0.82 || source.chroma >= 0.16);
+    if (palette.tint === false) return { fill: hexColor(color), strong };
+    const { accents, fillTarget } = paletteColorModel(palette);
     if (!strong || useAccent) {
       return { fill: strong ? accents[role].solid : accents[role].soft, strong };
     }
@@ -1258,7 +1277,7 @@
 
   function themeKeyForSettings(settings, prefersDark, tintAllowed = settings.colorOverridesEnabled) {
     const desired = resolveAppearance(settings.appearance, prefersDark);
-    // Reuse the plain palette path so fonts keep working without page colors.
+    // The popup previews neutral colors while its independent theme switch is off.
     if (!tintAllowed) return desired === "dark" ? "dark-dark" : "light-light";
     const presetId = desired === "dark" ? settings.presetDark : settings.presetLight;
     return `${presetId}-${desired}`;
@@ -1272,11 +1291,6 @@
     if (!root || !palette) {
       return null;
     }
-    if (palette.tint === false) {
-      clearThemeTokens(root);
-      return palette;
-    }
-
     if (root.getAttribute(THEME_ATTRIBUTE) !== theme) root.setAttribute(THEME_ATTRIBUTE, theme);
     // !important so stylesheet fallbacks in theme.css cannot keep Rose Pine.
     for (const token of PALETTE_TOKENS) {
@@ -1655,7 +1669,7 @@
     return validatePickerRule(PICKER_PREFIX + path.join(SHADOW_BOUNDARY));
   }
 
-  // Dimming needs a tinted dark palette; plain Dark leaves pages as they are.
+  // Image dimming is available with the tinted dark palettes.
   function themeDimsImages(theme, palette) {
     return Boolean(palette) && palette.tint !== false && isDarkThemeKey(theme);
   }
@@ -1948,9 +1962,11 @@
     }
 
     function tintText(element, snapshot, palette) {
-      const color = parseColor(snapshot.color);
-      if (!isOpaqueColor(color)) return;
       const surface = textSurfaceFor(element, palette);
+      if (surface.media) return;
+      const explicitFill = snapshot.textFill && snapshot.textFill !== snapshot.color;
+      const color = parseColor(explicitFill ? snapshot.textFill : snapshot.color);
+      if (!isOpaqueColor(color)) return;
       const background = parseColor(surface.fill);
       // Palette colors may already be inherited from a scanned parent. Keep
       // their identity before considering colored syntax or semantic text.
@@ -1974,13 +1990,14 @@
           : surface.ink && hexColor(original) === hexColor(surface.ink) ? palette.text
           : token === palette.link ? token
           : neutral ? neutralTextFor(original, palette, background, surface.strong)
-          : inherited?.fill || chromaticTextFor(color, palette, background);
+          : inherited?.fill || chromaticTextFor(color, palette, background) || hex;
         fill = readableTextFor(parseColor(target), background);
         // Bound cached color combinations on long-lived single-page apps.
         if (textColorCache.size >= 2048) textColorCache.clear();
         textColorCache.set(key, fill);
       }
       setStyle(element, "color", fill);
+      if (explicitFill) setStyle(element, "-webkit-text-fill-color", fill);
       textRecords.set(element, { original: inherited?.original || hex, input: hex, fill });
     }
 
@@ -2021,8 +2038,30 @@
         && Boolean(element.querySelector("h1, h2, h3, p, [role='heading']"));
     }
 
-    function readTintSnapshot(element, scanFont) {
+    function readTintSnapshot(element, scanFont, chart) {
       const computedStyle = window.getComputedStyle(element);
+      if (chart && element.ownerSVGElement) {
+        const label = element.matches(SVG_LABEL_SELECTOR);
+        const rect = element.localName === "rect";
+        if (chart.hasRects && !chart.viewport) chart.viewport = element.ownerSVGElement.getBoundingClientRect();
+        let opacity = Number(computedStyle.opacity);
+        // Group opacity is composited after child paint and is not inherited.
+        for (let parent = element.parentElement; parent !== element.ownerSVGElement; parent = parent.parentElement) {
+          if (!chart.opacities.has(parent)) {
+            chart.opacities.set(parent, Number(window.getComputedStyle(parent).opacity));
+          }
+          opacity *= chart.opacities.get(parent);
+        }
+        return {
+          element, chart, label, rect,
+          box: chart.hasRects && (label || rect) ? element.getBoundingClientRect() : null,
+          fill: computedStyle.fill,
+          stroke: computedStyle.stroke,
+          fillOpacity: parseFloat(computedStyle.fillOpacity),
+          strokeOpacity: parseFloat(computedStyle.strokeOpacity),
+          opacity
+        };
+      }
       return {
         element,
         readingSurface: isReadingSurface(element, computedStyle),
@@ -2031,6 +2070,7 @@
         backgroundClip: computedStyle.backgroundClip,
         webkitBackgroundClip: computedStyle.webkitBackgroundClip,
         color: computedStyle.color,
+        textFill: computedStyle.webkitTextFillColor,
         fontFamily: scanFont ? computedStyle.fontFamily : "",
         borderTopColor: computedStyle.borderTopColor,
         borderRightColor: computedStyle.borderRightColor,
@@ -2048,8 +2088,71 @@
       };
     }
 
+    function chartBackground({ box, chart, label }, paper) {
+      // A preceding solid box can be the local paper of an annotation.
+      // Later marks, strokes and paint-server fills cannot supply that paper.
+      if (label && box?.width && box.height) {
+        for (let index = chart.plates.length - 1; index >= 0; index -= 1) {
+          const { bounds, fill } = chart.plates[index];
+          if (bounds.left <= box.left && bounds.right >= box.right
+            && bounds.top <= box.top && bounds.bottom >= box.bottom) return fill;
+        }
+      }
+      return chart.paper || paper;
+    }
+
+    function tintChartPaint(snapshot, palette) {
+      const { element, label, rect, chart, box } = snapshot;
+      const surface = textSurfaceFor(element, palette);
+      if (surface.media) return;
+      const background = chartBackground(snapshot, parseColor(surface.fill));
+      const fillsViewport = rect && box?.width && box.height
+        && box.left <= chart.viewport.left && box.right >= chart.viewport.right
+        && box.top <= chart.viewport.top && box.bottom >= chart.viewport.bottom;
+      const outline = rect ? parseColor(snapshot.stroke) : null;
+      for (const [property, value, paintOpacity] of [
+        ["fill", snapshot.fill, snapshot.fillOpacity],
+        ["stroke", snapshot.stroke, snapshot.strokeOpacity]
+      ]) {
+        const paint = parseColor(value);
+        if (!isOpaqueColor(paint)) continue; // Includes none and SVG paint servers.
+        const alpha = paint.alpha * paintOpacity;
+        const opacity = snapshot.opacity;
+        // Keep faint guides, hidden animation marks and authored fades faint.
+        const minimum = label ? 4.5 : 3;
+        const strength = alpha * opacity;
+        const subtle = strength < (label ? 0.35 : 0.5);
+        const current = contrastRatio(blendColor(paint, background, strength), background);
+        // A plot's own backdrop or an already outlined annotation box has
+        // deliberate paper. Its contained labels are checked against it.
+        const plate = property === "fill" && rect && strength === 1 && box?.width && box.height;
+        const outlined = plate && outline && contrastRatio(
+          blendColor(outline, paint, outline.alpha * snapshot.strokeOpacity), paint
+        ) >= 3;
+        let fill = paint;
+        if (current < minimum && strength > 0 && !(plate && (fillsViewport || outlined))) {
+          const neutral = accentRoleFor(oklchParts(paint)) < 0;
+          const ink = neutral ? parseColor(palette.text) : paint;
+          const adjusted = parseColor(readableTextFor(ink, background, subtle ? 1 + strength : minimum, strength));
+          if (contrastRatio(blendColor(adjusted, background, strength), background) > current) {
+            fill = adjusted;
+            setStyle(element, property, alpha === paintOpacity ? hexColor(fill)
+              : `rgb(${fill.red} ${fill.green} ${fill.blue} / ${paint.alpha})`);
+          }
+        }
+        if (plate) {
+          chart.plates.push({ bounds: box, fill });
+          if (fillsViewport) chart.paper = fill;
+        }
+      }
+    }
+
     function processSnapshot(snapshot) {
       const element = snapshot.element;
+      if (snapshot.chart) {
+        tintChartPaint(snapshot, activePalette);
+        return;
+      }
       if (activeFonts.length && snapshot.fontFamily) {
         const original = snapshot.fontFamily.replace(/"?Rosewash(?:English|Chinese|Math|Monospace)"?,\s*/g, "");
         const protectedFont = /icon|awesome|material\s*(symbols|icons)|glyph|dingbat/i.test(original);
@@ -2073,7 +2176,7 @@
         }
       }
       const palette = activePalette;
-      if (palette.tint === false || shouldSkipElement(element)) return;
+      if (!palette || shouldSkipElement(element)) return;
       let background = parseColor(snapshot.backgroundColor);
       const previousSurface = surfaceRecords.get(element);
       const override = originalStyles.get(element)?.["background-color"];
@@ -2084,6 +2187,10 @@
       }
       const hasBackgroundImage = snapshot.backgroundImage && snapshot.backgroundImage !== "none";
       const generatedBackground = isGeneratedBackgroundImage(snapshot.backgroundImage);
+      if (hasBackgroundImage && !generatedBackground) {
+        // Text over an image belongs to that image's own foreground pairing.
+        surfaceRecords.set(element, { media: true });
+      }
       const gradientText = generatedBackground
         && (snapshot.backgroundClip === "text" || snapshot.webkitBackgroundClip === "text");
       if (gradientText) {
@@ -2137,8 +2244,8 @@
 
       // Background records are now final, including colored buttons in page
       // chrome. Resolve text against that paper, even when its color inherits.
-      tintText(element, gradientText ? { ...snapshot, color: palette.text } : snapshot, palette);
-      tintBorders(element, snapshot, palette, background);
+      tintText(element, gradientText ? { ...snapshot, color: palette.text, textFill: palette.text } : snapshot, palette);
+      if (!textSurfaceFor(element, palette).media) tintBorders(element, snapshot, palette, background);
     }
 
     function isProtectedElement(element) {
@@ -2174,7 +2281,7 @@
     }
 
     function requestPlayerUpdate() {
-      if (!activePalette || activePalette.tint === false) return;
+      if (!activePalette) return;
       playerUpdatePending = true;
       requestFlush();
     }
@@ -2307,7 +2414,7 @@
     // animated backdrop does not flicker between frames.
     function updateBackdropCanvases() {
       const palette = activePalette;
-      if (!palette || palette.tint === false) return;
+      if (!palette) return;
       const darkPalette = isDarkThemeKey(activeTheme);
       const canvases = [
         ...document.querySelectorAll("canvas"),
@@ -2368,14 +2475,30 @@
     }
 
     function enqueueSubtree(root, restore) {
-      scanQueue.push({ root, restore, cursor: walkElements(root), skipped: new WeakSet() });
+      scanQueue.push({ root, restore, cursor: walkElements(root), skipped: new WeakSet(), charts: new WeakMap() });
     }
 
-    function scanOptions(element) {
-      if (isProtectedElement(element)) return { tint: false, font: false };
+    function scanOptions(element, charts) {
+      if (isProtectedElement(element)) return { prune: true };
       const skipElement = shouldSkipElement(element);
+      if (element.namespaceURI === SVG_NAMESPACE) {
+        if (!activePalette || skipElement || element.closest(SVG_DEFINITION_SELECTOR)) return { prune: true };
+        const svg = element.ownerSVGElement || element;
+        if (!charts.has(svg)) {
+          const hasLabels = svg.querySelector("text");
+          const hasRects = hasLabels && Boolean(svg.querySelector("rect"));
+          charts.set(svg, hasLabels ? {
+            hasRects, viewport: null, plates: [], opacities: new WeakMap()
+          } : null);
+        }
+        const chart = charts.get(svg);
+        const tint = Boolean(chart)
+          && (element === svg || element.matches(SVG_LABEL_SELECTOR + ", " + SVG_DRAWING_SELECTOR));
+        // Walk groups and foreignObject to reach their text or HTML contents.
+        return { tint, chart: element === svg ? null : chart };
+      }
       return {
-        tint: activePalette.tint !== false && !skipElement,
+        tint: Boolean(activePalette) && !skipElement,
         font: activeFonts.length > 0 && !element.closest(FONT_SKIP_SELECTOR)
           && (!skipElement || (element.closest("math")
             && activeFonts.some((face) => face.family === "RosewashMath")))
@@ -2403,10 +2526,11 @@
           job.skipped.add(element);
           continue;
         }
-        const scan = scanOptions(element);
+        const scan = scanOptions(element, job.charts);
         if (scan.tint || scan.font) {
-          elements.push([element, scan.font]);
-        } else if (!mathFont || element.closest(FONT_SKIP_SELECTOR) || element.closest("math")) {
+          elements.push([element, scan.font, scan.chart]);
+        } else if (scan.prune || (element.namespaceURI !== SVG_NAMESPACE
+          && (!mathFont || element.closest(FONT_SKIP_SELECTOR) || element.closest("math")))) {
           // Descendants share a formula's protection. Open shadow roots start
           // a new selector scope and continue through their own cursor.
           job.skipped.add(element);
@@ -2427,7 +2551,7 @@
         const elements = collectScanBatch(batchSize);
         batchSize = SCAN_BATCH_SIZE;
         // Read the whole batch before writing, so styles recalculate once.
-        const snapshots = elements.map(([element, font]) => readTintSnapshot(element, font));
+        const snapshots = elements.map(([element, font, chart]) => readTintSnapshot(element, font, chart));
         for (const snapshot of snapshots) processSnapshot(snapshot);
         if (window.performance.now() - started >= SCAN_BUDGET_MS) break;
       }
@@ -2522,7 +2646,7 @@
         // Reading rule.style makes Chromium parse lazy declarations, including
         // deprecated appearance values. Leave unused rules unparsed.
         if (!elements.length || ![...rule.style].some((name) => STYLE_RULE_PROPERTY.test(name))) continue;
-        for (const element of elements) mark(element);
+        for (const element of elements) mark(element.ownerSVGElement || element);
       }
     }
 
@@ -2538,7 +2662,7 @@
 
         for (const record of records) {
           if (record.type === "attributes") {
-            scheduleScan(record.target, true);
+            scheduleScan(record.target.ownerSVGElement || record.target, true);
             continue;
           }
           const target = isElementNode(record.target) ? record.target : record.target.parentElement;
@@ -2555,7 +2679,7 @@
               const styles = node.tagName === "STYLE" ? [node] : node.querySelectorAll("style");
               for (const element of styles) scheduleStyleSheet(element.sheet);
               // Added nodes include moves and detached trees with previous inline tints.
-              scheduleScan(node, true);
+              scheduleScan(node.ownerSVGElement || node, true);
             }
           }
         }
@@ -2572,7 +2696,7 @@
     }
 
     function refresh() {
-      if (activePalette && (activePalette.tint !== false || activeFonts.length)) {
+      if (activePalette || activeFonts.length) {
         scheduleScan(document.documentElement, true);
       }
     }
@@ -2680,14 +2804,19 @@
     }
 
     function applyRootTheme() {
-      const palette = applyThemeTokens(document.documentElement, activeTheme, activePalette);
-      if (palette.tint === false) return;
+      const root = document.documentElement;
+      const palette = activePalette;
+      if (!palette) {
+        clearThemeTokens(root);
+        return;
+      }
+      applyThemeTokens(root, activeTheme, palette);
       setStyle(
-        document.documentElement,
+        root,
         "color-scheme",
         isDarkThemeKey(activeTheme) ? "dark" : "light"
       );
-      setStyle(document.documentElement, "scrollbar-color", `${palette.muted} ${palette.base}`);
+      setStyle(root, "scrollbar-color", `${palette.muted} ${palette.base}`);
       flushStyleRecords();
       applyCssVarSurfaces(palette);
     }
@@ -2752,9 +2881,9 @@
       // New fonts or picker rules restore and rescan like a palette change.
       const rulesChanged = fontsChanged || (Boolean(activeTheme) && nextIgnoredRulesKey !== ignoredRulesKey);
       const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      const theme = themeKeyForSettings(normalized, prefersDark, normalized.colorOverridesEnabled && themeAllowed);
-      const nextPalette = paletteForTheme(theme, normalized);
-      const tintEnabled = nextPalette.tint !== false;
+      const tintEnabled = normalized.colorOverridesEnabled && themeAllowed;
+      const theme = themeKeyForSettings(normalized, prefersDark, tintEnabled);
+      const nextPalette = tintEnabled ? paletteForTheme(theme, normalized) : null;
       const currentBase = document.documentElement.style.getPropertyValue("--rosewash-base").trim();
       const themeChanged = Boolean(
         activeTheme
@@ -2822,7 +2951,7 @@
         presetDark: activePresetDark,
         appearance: activeAppearance,
         theme: activeTheme,
-        tinted: activePalette && (activePalette.tint !== false || activeFonts.length)
+        tinted: activePalette || activeFonts.length
           ? connectedTintedElements().length : 0
       };
     }

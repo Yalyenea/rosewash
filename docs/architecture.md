@@ -10,7 +10,7 @@ content pipeline, and change recipes, see
 
 - Curated preset registry (Rose Pine default, plus Codex-aligned families such
   as Catppuccin, Nord, Gruvbox, Tokyo Night, …) with light/dark variants, plus
-  plain Light and Dark options that preserve website colors.
+  plain Light and Dark options with neutral page surfaces.
 - Color parsing for hex, `rgb()`, and CSS Color 4 `color(srgb ...)`, `lab()`,
   `oklab()`, `lch()`, and `oklch()` forms, converted with the CSS Color 4
   matrices so hue survives. Computed sRGB colors from `color-mix()` and
@@ -206,14 +206,12 @@ plain HTML/CSS/JS and share the same storage schema:
 Theme presets live in one palette registry with light and/or dark variants. The
 content engine resolves `presetLight` or `presetDark` from appearance into a
 concrete palette before scanning, so adding another curated family does not add
-branching inside DOM processing. Plain presets set `tint: false`: they restore
-previous tints and skip color overrides, while custom fonts and site layouts
-keep their own settings. Without custom fonts, these presets skip DOM scanning
-and observation. Both UIs list the plain option first, followed by Rose Pine
-and the remaining families sorted by label. Legacy `preset` and `mode: auto|dawn|moon`
-storage still normalize cleanly.
-The independent theme switch uses the plain palette path while retaining both
-selected palettes. Fonts remain active, and image dimming stops.
+branching inside DOM processing. Plain Light and Dark cover the page with
+neutral surfaces and use source hues for chromatic content. Both UIs list the
+plain option first, followed by Rose Pine and the remaining families sorted
+by label. Legacy `preset` and `mode: auto|dawn|moon` storage still normalize
+cleanly. The independent theme switch restores website colors while retaining
+both selected palettes. Font overrides remain active, and image dimming stops.
 
 The popup exposes an Allowed / Blocked button for the current hostname's theme.
 Local file pages share the `file://` rule key across the popup and shortcut.

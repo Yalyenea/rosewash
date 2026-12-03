@@ -39,12 +39,6 @@ html[data-rosewash-theme] ::selection {
   color: var(--rosewash-text);
 }
 
-/* The engine sets inline link colors after checking the final background. */
-html[data-rosewash-theme] a:not([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-ignored] *,
-  [data-rosewash-ignore] *, :where([data-rosewash-player], [data-rosewash-player] *)) {
-  color: var(--rosewash-link) !important;
-}
-
 /* Site shells that paint top bars via CSS-in-JS (e.g. Zhihu AppHeader, Bilibili header). */
 html[data-rosewash-theme] :is(.AppHeader, .LeanAppHeaderBar, .MobileAppHeader, .bili-header__bar.slide-down, .bili-header .mini-header):not(
   :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]),

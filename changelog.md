@@ -31,6 +31,8 @@
 - Fold Bilibili video collections by default and keep expanded episode lists
   scrollable. Remove duplicate editor space when the floating comment input
   is visible.
+- Apply the plain Light and Dark palettes to web pages, and keep SVG chart
+  labels, legends, and data marks readable when the page changes appearance.
 
 ## 0.2.11 - 2026-11-28
 

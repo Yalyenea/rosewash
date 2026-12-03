@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rosewash reading contrast</title>
+    <style>
+      html, body { margin: 0; min-height: 100%; }
+      body { background: var(--source-paper); color: var(--source-ink); font: 16px/1.4 system-ui, sans-serif; }
+      #suite { margin: auto; max-width: 1080px; padding: 24px; }
+      #summary { margin: 0 0 12px; }
+      #stage { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+      .sample h2 { font-size: 14px; margin: 0 0 6px; }
+      .sample p { margin: 0; }
+      .sample figure { margin: 0; }
+      .sample svg, .sample img, .sample canvas { display: block; max-width: 100%; }
+      .fixture-css-fill { fill: var(--source-ink); }
+      .fixture-legend { display: flex; align-items: center; gap: 6px; }
+    </style>
+    <link rel="stylesheet" href="../../src/content/theme.css">
+    <script src="../../src/content/core.js" defer></script>
+    <script src="reading-contrast-page.js" defer></script>
+  </head>
+  <body>
+    <div id="suite">
+      <h1>Rosewash reading contrast</h1>
+      <p id="summary" role="status">Running 100 checks…</p>
+      <div id="stage"></div>
+    </div>
+  </body>
+</html>

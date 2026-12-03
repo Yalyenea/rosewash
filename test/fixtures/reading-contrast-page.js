@@ -1,0 +1,309 @@
+(function () {
+  "use strict";
+
+  const modes = [
+    { id: "plain-light", appearance: "light", preset: "light", paper: "#ffffff" },
+    { id: "plain-dark", appearance: "dark", preset: "dark", paper: "#171717" },
+    { id: "rose-pine-light", appearance: "light", preset: "rose-pine", paper: "#faf4ed" },
+    { id: "rose-pine-dark", appearance: "dark", preset: "rose-pine", paper: "#232136" }
+  ];
+  const series = ["#c14b72", "#367ba8"];
+  const art = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="54"><path fill="${series[0]}" d="M0 0h64v54H0z"/><path fill="${series[1]}" d="M64 0h64v54H64z"/></svg>`;
+  const externalImage = `data:image/svg+xml,${encodeURIComponent(art)}`;
+  const artBackground = `url('${externalImage}')`;
+
+  const svg = (body, attributes = "") => `<svg viewBox="0 0 200 55" width="200" height="55" ${attributes}>${body}</svg>`;
+  const label = (attributes, name = "Sample label") => `<text x="10" y="30" ${attributes}>${name}</text>`;
+  const solid = (color) => ({ red: color.red, green: color.green, blue: color.blue, alpha: 1 });
+  const css = (node, property) => getComputedStyle(node).getPropertyValue(property);
+  const parse = (color) => window.RosewashCore.parseColor(color);
+  const find = (sample, selector = "[data-target]") => sample.querySelector(selector);
+
+  function check(condition, detail) {
+    if (!condition) throw new Error(detail);
+  }
+
+  function sameColor(actual, expected, label) {
+    const [a, b] = [parse(actual), parse(expected)];
+    check(a && b && ["red", "green", "blue", "alpha"].every((key) => a[key] === b[key]), `${label}: ${actual} ≠ ${expected}`);
+  }
+
+  function blend(color, behind) {
+    const mix = (key) => color[key] * color.alpha + behind[key] * (1 - color.alpha);
+    return { red: mix("red"), green: mix("green"), blue: mix("blue"), alpha: 1 };
+  }
+
+  function background(node) {
+    const layers = [];
+    for (let element = node; element; element = element.parentElement) {
+      const color = parse(css(element, "background-color"));
+      if (color?.alpha) layers.push(color);
+    }
+    return layers.reduceRight((behind, color) => blend(color, behind), parse("#fff"));
+  }
+
+  // Use the rendered sRGB value including alpha instead of checking only that a style was written.
+  function contrast(first, second) {
+    function luminance({ red, green, blue }) {
+      const linear = (value) => {
+        const channel = value / 255;
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+    }
+    const [a, b] = [luminance(first), luminance(second)];
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  }
+
+  function readable(node, property = "color", behind = background(node), minimum = 4.5) {
+    const value = css(node, property);
+    const color = parse(value);
+    check(color, `${property} has no visible solid paint (${value})`);
+    const opacity = ["fill", "stroke"].includes(property) ? Number(css(node, `${property}-opacity`)) : 1;
+    const ratio = contrast(blend({ ...color, alpha: color.alpha * opacity }, behind), behind);
+    check(ratio >= minimum, `${property} ${value} has ${ratio.toFixed(2)}:1 against rgb(${behind.red}, ${behind.green}, ${behind.blue}), needs ${minimum}:1`);
+  }
+
+  function svgLabel(node, behind) {
+    const bounds = node.getBoundingClientRect();
+    check(bounds.width > 0 && bounds.height > 0, "SVG label has no rendered area");
+    readable(node, "fill", behind);
+  }
+
+  const cases = [
+    {
+      id: "page-canvas", name: "Page canvas",
+      markup: () => "<p>The author’s page starts in the opposite appearance.</p>",
+      verify: (_sample, mode) => {
+        sameColor(css(document.documentElement, "background-color"), mode.paper, "Document canvas");
+        sameColor(css(document.body, "background-color"), mode.paper, "Body canvas");
+      }
+    },
+    {
+      id: "prose", name: "Inherited article text",
+      markup: () => "<article><p data-target>Training and evaluation</p></article>",
+      verify: (sample) => readable(find(sample))
+    },
+    {
+      id: "link", name: "Link on an elevated card",
+      markup: ({ panel }) => `<section style="background:${panel}"><a href="#stage" data-target>Read the methodology</a></section>`,
+      verify: (sample) => readable(find(sample))
+    },
+    {
+      id: "html-legend", name: "HTML legend with inline label color",
+      markup: ({ ink }) => `<div class="fixture-legend"><span style="background:${series[0]};width:12px;height:12px"></span><p data-target style="color:${ink}">Baseline</p></div>`,
+      verify: (sample) => readable(find(sample))
+    },
+    {
+      id: "html-text-fill", name: "WebKit text fill without a gradient",
+      markup: ({ ink }) => `<p data-target style="-webkit-text-fill-color:${ink}">Iteration time</p>`,
+      verify: (sample) => readable(find(sample), "-webkit-text-fill-color")
+    },
+    {
+      id: "gradient-text", name: "Gradient clipped to HTML text",
+      markup: ({ ink }) => `<p data-target style="background-image:linear-gradient(${ink}, ${ink});background-clip:text;-webkit-text-fill-color:transparent">Training speed</p>`,
+      verify: (sample) => readable(find(sample), "-webkit-text-fill-color")
+    },
+    {
+      id: "svg-attribute", name: "SVG presentation fill",
+      markup: ({ ink }) => svg(label(`data-target fill="${ink}"`, "Sampled tokens")),
+      verify: (sample) => svgLabel(find(sample))
+    },
+    {
+      id: "svg-stylesheet", name: "SVG fill from a stylesheet",
+      markup: () => svg(label('data-target class="fixture-css-fill"', "Elapsed time")),
+      verify: (sample) => svgLabel(find(sample))
+    },
+    {
+      id: "svg-inline", name: "SVG inline important fill",
+      markup: ({ ink }) => svg(label(`data-target style="fill:${ink} !important"`, "Peak throughput")),
+      verify: (sample) => svgLabel(find(sample))
+    },
+    {
+      id: "svg-inherited", name: "SVG fill inherited from a group",
+      markup: ({ ink }) => svg(`<g fill="${ink}">${label("data-target", "Early checkpoint")}</g>`),
+      verify: (sample) => svgLabel(find(sample))
+    },
+    {
+      id: "svg-currentcolor", name: "SVG currentColor on a chart label",
+      markup: ({ ink }) => svg(`<g style="color:${ink}">${label('data-target fill="currentColor"', "Median latency")}</g>`),
+      verify: (sample) => svgLabel(find(sample))
+    },
+    {
+      id: "svg-variable", name: "SVG fill supplied by a CSS variable",
+      markup: () => svg(label('data-target style="fill:var(--source-ink)"', "Final reward")),
+      verify: (sample) => svgLabel(find(sample))
+    },
+    {
+      id: "svg-tspan", name: "SVG tspan overrides the parent fill",
+      markup: ({ ink, paper }) => svg(`<text x="10" y="30" fill="${paper}"><tspan data-target fill="${ink}">Scale by batch</tspan></text>`),
+      verify: (sample) => svgLabel(find(sample))
+    },
+    {
+      id: "svg-textpath", name: "SVG text on a referenced path",
+      markup: ({ ink }) => svg(`<defs><path id="label-guide" d="M10 30 H190"/></defs><text><textPath data-target href="#label-guide" fill="${ink}">Step duration</textPath></text>`),
+      verify: (sample) => svgLabel(find(sample))
+    },
+    {
+      id: "svg-stroke-text", name: "SVG stroke-only lettering",
+      markup: ({ ink }) => svg(label(`data-target fill="none" stroke="${ink}" stroke-width=".8"`, "Variance range")),
+      verify: (sample) => {
+        const target = find(sample);
+        check(css(target, "fill") === "none", "Outline text gained a fill");
+        readable(target, "stroke");
+      }
+    },
+    {
+      id: "svg-rect-surface", name: "Legend over its own SVG rect",
+      markup: ({ ink, paper }) => svg(`<rect data-panel x="4" y="5" width="170" height="42" rx="4" fill="${paper}"/><g>${label(`data-target fill="${ink}"`, "Samples by worker")}</g>`),
+      verify: (sample) => {
+        const panelFill = parse(css(find(sample, "[data-panel]"), "fill"));
+        check(panelFill?.alpha === 1, "The legend lost its opaque rect");
+        svgLabel(find(sample), solid(panelFill));
+      }
+    },
+    {
+      id: "svg-css-surface", name: "Chart with an opaque CSS backdrop",
+      markup: ({ ink, paper }) => svg(label(`data-target fill="${ink}"`, "Policy drift"), `style="background-color:${paper}"`),
+      verify: (sample) => svgLabel(find(sample))
+    },
+    {
+      id: "svg-grid-opacity", name: "Subtle grid in a transparent chart",
+      markup: ({ ink }) => svg(`<path data-grid d="M5 40H195" stroke="${ink}" stroke-opacity=".15"/>${label(`data-target fill="${ink}"`, "Training step")}`),
+      verify: (sample) => {
+        svgLabel(find(sample));
+        check(Number(css(find(sample, "[data-grid]"), "stroke-opacity")) === 0.15, "The decorative grid gained opacity");
+      }
+    },
+    {
+      id: "svg-gradient", name: "Data ramp using an SVG gradient",
+      markup: ({ ink }) => svg(`<defs><linearGradient id="fixture-ramp"><stop stop-color="${series[0]}"/><stop offset="1" stop-color="${series[1]}"/></linearGradient></defs><rect data-ramp x="12" y="42" width="145" height="8" fill="url(#fixture-ramp)"/>${label(`data-target fill="${ink}"`, "Low to high")}`),
+      verify: (sample) => {
+        svgLabel(find(sample));
+        check(css(find(sample, "[data-ramp]"), "fill").includes("#fixture-ramp"), "The data ramp lost its gradient");
+        sample.querySelectorAll("stop").forEach((stop, index) => sameColor(css(stop, "stop-color"), series[index], "Gradient stop"));
+      }
+    },
+    {
+      id: "svg-series", name: "Distinct readable chart data colors",
+      markup: ({ ink }) => svg(`<path data-series d="M10 48 L45 40 L60 44 L85 41" stroke="${series[0]}" fill="none" stroke-width="2"/><circle data-series cx="105" cy="43" r="4" fill="${series[1]}"/>${label(`data-target fill="${ink}"`, "Dataset comparison")}`),
+      verify: (sample) => {
+        svgLabel(find(sample));
+        sample.querySelectorAll("[data-series]").forEach((mark, index) => {
+          const property = index === 0 ? "stroke" : "fill";
+          sameColor(css(mark, property), series[index], "Readable series paint");
+          readable(mark, property, background(mark), 3);
+        });
+      }
+    },
+    {
+      id: "svg-unreadable-axis", name: "Axis line and tick label against the new canvas",
+      markup: ({ ink }) => svg(`<path data-axis d="M10 42H190" stroke="${ink}" fill="none" stroke-width="2"/>${label(`data-target fill="${ink}"`, "2,000 steps")}`),
+      verify: (sample) => {
+        svgLabel(find(sample));
+        const axis = find(sample, "[data-axis]");
+        readable(axis, "stroke", background(axis), 3);
+        check(css(axis, "fill") === "none", "A stroke-only axis gained a fill");
+      }
+    },
+    {
+      id: "svg-illustration", name: "Standalone SVG illustration colors",
+      markup: () => svg(`<path data-target fill="${series[0]}" d="M0 0h40v40H0z"/>`, 'role="img" aria-label="Color swatch"'),
+      verify: (sample) => sameColor(css(find(sample), "fill"), series[0], "Illustration fill")
+    },
+    {
+      id: "external-svg", name: "SVG used as a separate image",
+      markup: () => `<img data-target width="128" height="54" alt="Two color swatches" src="${externalImage}">`,
+      verify: async (sample) => {
+        const image = find(sample);
+        await image.decode();
+        check(image.getAttribute("src") === externalImage, "The image source changed");
+        check(css(image, "filter") === "none", "The media colors were filtered");
+      }
+    },
+    {
+      id: "canvas-pixels", name: "Small transparent canvas with a data mark",
+      markup: () => '<canvas data-target width="128" height="54" aria-label="Data color swatch"></canvas>',
+      setup: (sample) => {
+        const context = find(sample).getContext("2d");
+        context.fillStyle = series[0];
+        context.fillRect(8, 8, 32, 12);
+      },
+      verify: (sample) => {
+        const canvas = find(sample);
+        const actual = canvas.getContext("2d").getImageData(10, 10, 1, 1).data;
+        const { red, green, blue } = parse(series[0]);
+        check(String(actual) === String([red, green, blue, 255]), "Canvas data paint changed");
+        check(css(canvas, "filter") === "none", "A small chart received an image filter");
+      }
+    },
+    {
+      id: "html-media-background", name: "HTML legend outside a CSS image backdrop",
+      markup: ({ ink }) => `<figure><div data-art style="height:28px;background-image:${artBackground}"></div><figcaption data-target style="color:${ink}">Figure legend on page paper</figcaption></figure>`,
+      verify: (sample) => {
+        const art = find(sample, "[data-art]");
+        check(css(art, "background-image").includes(externalImage), "The image layer changed");
+        readable(find(sample));
+      }
+    }
+  ];
+
+  function nextFrame() {
+    return new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    const stage = document.querySelector("#stage");
+    const summary = document.querySelector("#summary");
+    const show = new URLSearchParams(location.search).get("show") || "plain-light";
+    const orderedModes = [...modes.filter((mode) => mode.id !== show), ...modes.filter((mode) => mode.id === show)];
+    const results = window.rosewashReadingResults = { ready: false, total: cases.length * modes.length, passed: 0, failed: 0, cases: [] };
+    let engine;
+
+    for (const mode of orderedModes) {
+      engine?.clear();
+      // Recreate author markup in the opposite appearance for each mode so there is a conversion to verify.
+      const source = mode.appearance === "light"
+        ? { paper: "#0b0a0e", ink: "#e8e6e3", panel: "#24232a" }
+        : { paper: "#fdfdfd", ink: "#252228", panel: "#e6e5e8" };
+      document.documentElement.style.setProperty("--source-paper", source.paper);
+      document.documentElement.style.setProperty("--source-ink", source.ink);
+      stage.innerHTML = cases.map((test) => `<section class="sample" id="${test.id}"><h2>${test.name}</h2>${test.markup(source)}</section>`).join("");
+      const samples = Array.from(stage.children);
+      cases.forEach((test, index) => test.setup?.(samples[index]));
+      // Let the new author document lay out before reading SVG label bounds.
+      await nextFrame();
+      engine = window.RosewashCore.createEngine({ document, window });
+      engine.apply({
+        appearance: mode.appearance,
+        presetLight: mode.appearance === "light" ? mode.preset : "rose-pine",
+        presetDark: mode.appearance === "dark" ? mode.preset : "rose-pine"
+      });
+      // The content script also refreshes computed styles once a page finishes loading.
+      engine.refresh();
+      const lastLabel = find(samples.at(-1));
+      for (let frame = 0; frame < 120 && !lastLabel.hasAttribute("data-rosewash-tinted"); frame++) {
+        await nextFrame();
+      }
+
+      for (const [index, test] of cases.entries()) {
+        const entry = { mode: mode.id, id: test.id, name: test.name };
+        try {
+          await test.verify(samples[index], mode);
+          entry.pass = true;
+          results.passed++;
+        } catch (error) {
+          entry.pass = false;
+          entry.detail = error.message;
+          samples[index].dataset.result = "failed";
+          results.failed++;
+        }
+        results.cases.push(entry);
+      }
+    }
+
+    results.ready = true;
+    document.body.dataset.fixtureReady = "true";
+    summary.textContent = `${results.passed} of ${results.total} checks passed. Showing ${orderedModes.at(-1).id}.`;
+  });
+})();
