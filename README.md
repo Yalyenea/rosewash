@@ -1,24 +1,48 @@
-<h1 align="center">Rosewash</h1>
-
-<p align="center">Your colors, fonts, and reading layouts across the web.</p>
-
-<p align="center"><a href="https://rosewash.yfff.me/">Website · 官网</a></p>
+<div align="center">
+  <img src="icons/icon.svg" alt="Rosewash icon" width="56" height="56">
+  <h1>Rosewash</h1>
+  <p>Your colors, fonts, and reading layouts across the web.</p>
+  <p>
+    <strong>English</strong> ·
+    <a href="README.zh-CN.md">简体中文</a> ·
+    <a href="https://rosewash.yfff.me/">Website</a> ·
+    <a href="docs/assets/promo/rosewash-intro.mp4">Intro Video</a>
+  </p>
+  <p>
+    <a href="https://chromewebstore.google.com/detail/rosewash/jklllohlbljogmomdfhggfojpgellcmh">Chrome Web Store</a> ·
+    <a href="https://microsoftedge.microsoft.com/addons/detail/gjbmoakfjmbcnahoigepocgbngiekhjj">Edge Add-ons</a> ·
+    <a href="https://addons.mozilla.org/en-US/firefox/addon/rosewash/">Firefox Add-ons</a> ·
+    <a href="https://addons.mozilla.org/en-US/android/addon/rosewash/">Firefox for Android</a>
+  </p>
+  <p><sub>Also works on Brave, Helium, and Zen. Firefox 148+. Android support starts in v0.2.10.</sub></p>
+</div>
 
 <p align="center">
-  <img src="docs/assets/screenshots/popup-light.png" alt="Rosewash popup in light mode" width="292">
-  <img src="docs/assets/screenshots/popup-dark.png" alt="Rosewash popup in dark mode" width="292">
+  <a href="https://rosewash.yfff.me/"><img src="docs/assets/promo/github-social-preview.png" alt="Rosewash in Rose Pine Dawn and Tokyo Night" width="840"></a>
 </p>
-
-<h2 align="center">Install</h2>
 
 <p align="center">
-  <a href="https://chromewebstore.google.com/detail/rosewash/jklllohlbljogmomdfhggfojpgellcmh">Chrome Web Store</a> ·
-  <a href="https://microsoftedge.microsoft.com/addons/detail/gjbmoakfjmbcnahoigepocgbngiekhjj">Edge Add-ons</a> ·
-  <a href="https://addons.mozilla.org/en-US/firefox/addon/rosewash/">Firefox Add-ons</a> ·
-  <a href="https://addons.mozilla.org/en-US/android/addon/rosewash/">Firefox for Android</a>
+  <img src="docs/assets/screenshots/popup-light.png" alt="Rosewash popup in light mode" width="260">
+  &nbsp;&nbsp;
+  <img src="docs/assets/screenshots/popup-dark.png" alt="Rosewash popup in dark mode" width="260">
 </p>
 
-<p align="center"><sub>Also supports compatible browsers such as Brave, Helium, and Zen. Firefox 148+. Android support starts with Rosewash 0.2.10.</sub></p>
+## What it does
+
+- **28 curated themes + plain modes:** Pick separate light and dark palettes (Rose Pine, Catppuccin, Everforest, Gruvbox, Solarized, Nord, Tokyo Night, and more), follow system appearance, or switch to plain Light/Dark. Text is checked to at least 4.5:1 contrast while colored badges, chart distinctions, and native video players stay intact.
+- **Dark-mode image dimming:** Optionally soften bright images outside detected video players when a dark palette is active.
+- **Local fonts by script:** Choose installed fonts separately for English, Chinese, native MathML formulas, and monospace code while preserving original heading hierarchy, font weights, and line spacing. Toggle fonts independently per site.
+- **Per-site & element precision:** Allow or block themes and fonts separately per site, or pause everywhere. Use **Pick** to click any block and keep its original appearance (`Esc` to cancel on desktop; tap **Ignore** / **Cancel** on touch screens).
+- **Optional reading layouts & cleanup:** Focused layouts for **X** (compact column, auto-expand replies, hide promoted posts), **Zhihu**, **Bilibili** (side-by-side scrolling comments, clean feeds), **YouTube** (responsive home grid with Shorts hidden), and **arXiv** (subject grids, compact abstracts, centered HTML papers), plus a global **Hide top banners** switch.
+- **Browser frame colors:** Desktop Firefox automatically matches the browser frame to your active palette; companion static themes for Chrome and Edge are packaged separately.
+- **Local only:** Zero telemetry, zero ads, no remote scripts.
+
+<p align="center">
+  <img src="docs/assets/promo/rosewash-preview.gif" alt="Rosewash 36-second walkthrough preview" width="760"><br>
+  <sub>36s walkthrough preview · <a href="docs/assets/promo/rosewash-intro.mp4">Watch full 1080p MP4</a></sub>
+</p>
+
+## Screenshots
 
 <table align="center">
   <thead><tr><th>Light</th><th>Dark</th></tr></thead>
@@ -54,66 +78,48 @@
   </tr>
 </table>
 
-## Features
+## Quick start & shortcuts
 
-- **Theme:** separate light and dark palettes, system appearance, and optional image dimming. Toggle theme overrides independently of fonts.
-- **Fonts:** searchable English, Chinese, math, and monospace font choices in Chrome and Edge; installed font names in Firefox. Toggle fonts for the current site from the popup.
-- **Control:** toggle theme and fonts independently by site or pause everywhere. Use Pick to leave an element untouched. On desktop, press Esc to cancel. On touch screens, tap an element, then choose Ignore or Cancel.
-- **Reading:** adjustable layouts for X, Zhihu, Bilibili, and arXiv, plus automatic expansion of X reply text. Bilibili comments scroll independently beside the player. arXiv has visible subject grids, compact abstracts, and centered HTML papers with collapsible contents and author details.
-- **YouTube:** a responsive home video grid with Shorts hidden from navigation,
-  shelves, and cards. Enable it from the YouTube switch in the popup or Settings,
-  independently of theme overrides.
-- **Cleanup:** hide common top announcement and promotion bars with one global switch in Settings or the popup's collapsed Page cleanup section.
-  On X, use Hide ads in the popup or Settings to hide promoted posts.
+Open the toolbar popup to pick palettes, toggle the current site, or start **Pick**. On Android, open Rosewash from Firefox's **Extensions** menu. **Settings** holds font choices, image dimming, reading layout widths, and site rules.
 
-On desktop Firefox, the browser frame follows the palette. Matching Chrome and Edge frame themes are packaged separately. Store releases may lag behind the current source.
+- `Alt+Shift+B` (`Option+Shift+B` on macOS) — Toggle theme on/off for the current site.
+- `Alt+Shift+P` (`Option+Shift+P` on macOS) — Pause or resume Rosewash everywhere.
 
-Open the toolbar popup to get started. On Android, open Rosewash from Firefox's Extensions menu. **Settings** has fonts, site rules, and layouts. On desktop it also shows keyboard shortcuts.
+Rebind shortcuts in `chrome://extensions/shortcuts`, `edge://extensions/shortcuts`, or Firefox's `about:addons` gear menu.
 
-## Store releases
+<details>
+<summary>Development &amp; store releases</summary>
 
-Pushing a `v*` tag runs checks, builds the browser packages, publishes a GitHub
-Release, and uploads Chrome, Edge, and Firefox updates in parallel for review.
-Store approval and rollout happen after submission. The Release Zip workflow
-also supports choosing a single store or packaging without store uploads.
-An annotated tag containing an exact `[skip stores]` line publishes the GitHub
-archives and skips all store uploads.
-See [publishing setup](docs/implementation.md#store-publishing) for credentials
-and read-only checks.
-
-## Development
-
-Plain JavaScript, no build step or runtime dependencies. Requires Node.js and [just](https://github.com/casey/just).
+Plain JavaScript, zero build step, no runtime dependencies. Requires Node.js 20+ and [just](https://github.com/casey/just).
 
 ```sh
-just check          # Tests and validation
-just dist           # Chrome / Chromium → dist/
-just dist edge      # Edge → dist-edge/
-just dist firefox   # Firefox → dist-firefox/
+just check          # Run tests and manifest validation
+just dist           # Stage Chrome / Chromium → dist/
+just dist edge      # Stage Edge → dist-edge/
+just dist firefox   # Stage Firefox → dist-firefox/
 just package-all    # Package extensions and Chromium frame themes
 ```
 
-Load the staged folder as an unpacked extension; Firefox uses **Load Temporary Add-on** with its staged `manifest.json`. After changes, stage again, reload the extension, and refresh your tabs.
+Load the staged folder as an unpacked extension (`Load Temporary Add-on` with `manifest.json` in Firefox). After edits, re-stage, reload the extension, and refresh open tabs.
 
-For an unpacked `dist/` already loaded in Ardia or Helium on macOS, `just reload` stages
-and reloads it through native AppleScript and Accessibility. To refresh an open
-test page as well, run `just reload https://example.com/` with its exact URL,
-including any fragment. The command selects the foreground supported browser
-or the only running one. If both are running in the background, bring the one
-you want to the front first. It requires
-`uv` and macOS Accessibility permission for the terminal; its Python dependency
-is managed by `uv run --with`.
+On macOS with Ardia or Helium, `just reload` (or `just reload https://example.com/`) stages and reloads the unpacked `dist/` via AppleScript and Accessibility (`uv` required).
 
-Open the [color mapping board](docs/color-mapping.html) locally to compare all
-30 theme families. The standalone HTML works offline and supports zoom,
-custom colors, and JSON export.
+Open [docs/color-mapping.html](docs/color-mapping.html) locally to compare all 30 theme families offline with zoom, custom source colors, and JSON export.
 
-The bilingual website lives in `website/`. Cloudflare Workers Builds deploys
-changes to `website/**` or `wrangler.website.jsonc` on `main` to
-[rosewash.yfff.me](https://rosewash.yfff.me/). It has no build step; deployment uses
-`npx wrangler@4.152.0 deploy --config wrangler.website.jsonc`.
+The bilingual website lives in `website/` and deploys on `main` via Cloudflare Workers (`npx wrangler@4.152.0 deploy --config wrangler.website.jsonc`).
 
-[Releases](https://github.com/Yalyenea/rosewash/releases)
-· [Implementation](docs/implementation.md)
-· [Changelog](changelog.md)
-· [MIT License](LICENSE)
+Pushing a `v*` tag runs checks, builds browser packages, creates a GitHub Release, and submits Chrome, Edge, and Firefox updates for review (add `[skip stores]` in an annotated tag to publish GitHub archives without store uploads). See [publishing setup](docs/implementation.md#store-publishing).
+
+</details>
+
+---
+
+<p align="center">
+  <a href="https://rosewash.yfff.me/">Website</a> ·
+  <a href="https://github.com/Yalyenea/rosewash/releases">Releases</a> ·
+  <a href="docs/implementation.md">Implementation</a> ·
+  <a href="docs/architecture.md">Architecture</a> ·
+  <a href="changelog.md">Changelog</a> ·
+  <a href="PRIVACY.md">Privacy</a> ·
+  <a href="LICENSE">MIT License</a>
+</p>

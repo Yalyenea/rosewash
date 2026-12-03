@@ -1,6 +1,6 @@
 # Rosewash Privacy Policy
 
-Last updated: October 18, 2026
+Last updated: November 28, 2026
 
 Rosewash customizes the appearance of web pages using color palettes, optional local fonts, and optional reading layouts.
 
@@ -10,7 +10,7 @@ Rosewash processes page elements and their styles on your device to change color
 
 ## Saved preferences and browser sync
 
-Rosewash saves your enabled state, appearance mode, palettes, selected font names, layout and image-dimming preferences, website rules, and per-site CSS selectors for ignored elements using `chrome.storage.sync`. These preferences remain until you change or remove them. If your browser enables extension settings synchronization, its sync provider may receive and synchronize these preferences across your devices. In Google Chrome, this service is provided by Google and is subject to your browser settings and Google's privacy policy: https://policies.google.com/privacy.
+Rosewash saves your enabled state, appearance mode, palettes, selected font names, layout and image-dimming preferences, website rules, and per-site CSS selectors for ignored elements using `chrome.storage.sync`. These preferences remain until you change or remove them. On Firefox for Android, preferences are stored locally on your device. If your browser enables extension settings synchronization, its sync provider may receive and synchronize these preferences across your devices. In Google Chrome, this service is provided by Google and is subject to your browser settings and Google's privacy policy: https://policies.google.com/privacy.
 
 Rosewash does not operate a server that receives these preferences. The developer cannot access your browser sync storage.
 
