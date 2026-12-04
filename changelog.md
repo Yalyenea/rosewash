@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Trim unused CSS, custom properties, offscreen DOM, and oversized images across
+  website snapshots and layout demos, and keep visited preview groups mounted
+  with cached blob URLs so switching groups never reloads.
+- Replace the hero video pill with a compact cover-thumbnail trigger, show the
+  video modal as a headerless immersive window, and add a clean cover play
+  overlay to the inline video section.
+
 ## 0.3.0 - 2026-12-03
 
 - Create light or dark custom palettes from a built-in theme or a saved copy.

@@ -1,7 +1,7 @@
-import { enableLayoutDemo } from "./layout-demo.js?v=48";
+import { enableLayoutDemo } from "./layout-demo.js?v=49";
 import { websiteColors } from "./colors.js?v=6";
-import { messages } from "./content.js?v=48";
-import { enableSnapshots, paintGrid } from "./snapshot-grid.js?v=41";
+import { messages } from "./content.js?v=49";
+import { enableSnapshots, paintGrid } from "./snapshot-grid.js?v=43";
 import { palettes } from "./palettes.js?v=25";
 
 const presets = Object.values(palettes);
@@ -18,6 +18,7 @@ const filmDialog = document.getElementById("film-dialog");
 const filmClose = document.getElementById("film-close");
 const filmDialogVideo = document.getElementById("film-dialog-video");
 const introFilm = document.getElementById("intro-film");
+const filmInlinePlay = document.getElementById("film-inline-play");
 const key = "rosewash-site-appearance";
 let saved = {};
 // Browser privacy settings can disable storage while still allowing the preview.
@@ -252,14 +253,24 @@ watchFilm.addEventListener("click", () => {
 });
 filmClose.addEventListener("click", () => filmDialog.close());
 filmDialog.addEventListener("click", event => {
-  // Clicking the backdrop outside the modal frame closes the player.
-  if (event.target === filmDialog) filmDialog.close();
+  if (event.target !== filmDialog) return;
+  const rect = filmDialog.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
+    filmDialog.close();
+  }
 });
 filmDialog.addEventListener("close", () => {
   filmDialogVideo.pause();
   watchFilm.focus({ preventScroll: true });
 });
+filmInlinePlay.addEventListener("click", () => {
+  filmInlinePlay.hidden = true;
+  introFilm.controls = true;
+  introFilm.play().catch(() => {});
+});
 introFilm.addEventListener("play", () => {
+  filmInlinePlay.hidden = true;
+  introFilm.controls = true;
   if (filmDialog.open) filmDialog.close();
 });
 

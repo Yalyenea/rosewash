@@ -12,9 +12,32 @@ export function enableLayoutDemo(getCopy, getAppearance, handleThemeKey) {
   const railHome = document.createComment("theme rail");
   rail.before(railHome);
   const sites = [...comparison.querySelectorAll("[data-layout-site]")];
+  const blobCache = new Map();
   let site = sites[0];
   let session;
   let position = 50;
+
+  function loadLayoutUrl(srcPath) {
+    let pending = blobCache.get(srcPath);
+    if (!pending) {
+      const src = new URL(srcPath, document.baseURI);
+      pending = fetch(src)
+        .then(response => {
+          if (!response.ok) throw new Error(String(response.status));
+          return response.text();
+        })
+        .then(text => {
+          const html = text.replace(/<head\b[^>]*>/i, head => head + '<base href="' + src.href + '">');
+          return URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+        })
+        .catch(error => {
+          blobCache.delete(srcPath);
+          throw error;
+        });
+      blobCache.set(srcPath, pending);
+    }
+    return pending;
+  }
 
   function reveal(value) {
     position = Math.max(0, Math.min(100, value));
@@ -185,18 +208,14 @@ export function enableLayoutDemo(getCopy, getAppearance, handleThemeKey) {
     session?.engine?.disconnect();
     viewport.querySelector(".layout-error")?.remove();
     layers.forEach(layer => layer.replaceChildren());
-    if (session?.url) URL.revokeObjectURL(session.url);
     const current = { controller: new AbortController() };
     session = current;
     viewport.setAttribute("aria-busy", "true");
     fit();
     try {
-      const src = new URL(site.dataset.src, document.baseURI);
-      const response = await fetch(src, { signal: current.controller.signal });
-      if (!response.ok) throw new Error(String(response.status));
-      const html = (await response.text()).replace(/<head\b[^>]*>/i, head => head + '<base href="' + src.href + '">');
+      const url = await loadLayoutUrl(site.dataset.src);
       if (session !== current) return;
-      current.url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+      current.url = url;
       await Promise.all(layers.map((layer, i) => embed(layer, i, current)));
     } catch {
       if (current !== session) return;

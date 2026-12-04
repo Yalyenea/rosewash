@@ -15,8 +15,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://rosewash.yfff.me/assets/og-card.png">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=58">
-  <script type="module" src="./app.js?v=54"></script>
+  <link rel="stylesheet" href="./styles.css?v=59">
+  <script type="module" src="./app.js?v=55"></script>
 </head>
 <body>
     <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
@@ -68,8 +68,12 @@
           </small>
           <div class="hero-video-row">
             <button type="button" class="watch-film-btn" id="watch-film" aria-haspopup="dialog">
-              <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2.5 1.5 10.5 6 2.5 10.5Z"/></svg>
-              <span data-i18n="watchFilm">Watch 25s video</span>
+              <span class="watch-film-thumb" aria-hidden="true">
+                <img src="./assets/rosewash-cover-thumb.webp" width="44" height="25" alt="" decoding="async">
+                <span class="watch-film-play"><svg width="8" height="8" viewBox="0 0 12 12" fill="currentColor"><path d="M3 1.75 10.25 6 3 10.25Z"/></svg></span>
+              </span>
+              <span class="watch-film-label" data-i18n="watchFilm">Watch intro</span>
+              <span class="watch-film-time" aria-hidden="true">0:25</span>
             </button>
           </div>
         </div>
@@ -150,13 +154,13 @@
       <header><span id="reader-title"></span><button type="button" id="reader-close" aria-label="Close" data-i18n-aria="closeReader">×</button></header>
       <div class="reader-window"></div>
     </dialog>
-    <dialog id="film-dialog" aria-labelledby="film-dialog-title">
-      <header><span id="film-dialog-title" data-i18n="filmTitle">See it in motion.</span><button type="button" id="film-close" aria-label="Close video" data-i18n-aria="closeFilm">×</button></header>
-      <div class="film-dialog-body">
-        <video id="film-dialog-video" controls playsinline preload="none" poster="./assets/rosewash-cover.jpg" aria-label="Rosewash intro video" data-i18n-aria="filmAria">
-          <source src="./assets/rosewash-intro.mp4" type="video/mp4">
-        </video>
-      </div>
+    <dialog id="film-dialog" aria-label="Rosewash intro video" data-i18n-aria="filmAria">
+      <button type="button" id="film-close" aria-label="Close video" data-i18n-aria="closeFilm">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5 11.5 11.5M11.5 2.5 2.5 11.5"/></svg>
+      </button>
+      <video id="film-dialog-video" controls playsinline preload="none" poster="./assets/rosewash-cover.webp" aria-label="Rosewash intro video" data-i18n-aria="filmAria">
+        <source src="./assets/rosewash-intro.mp4" type="video/mp4">
+      </video>
     </dialog>
     <section class="layout-lab" id="layouts" tabindex="-1" aria-labelledby="layouts-heading">
       <header class="layout-heading">
@@ -195,9 +199,12 @@
         <p data-i18n="filmIntro">Palettes and clean reading layouts across the web.</p>
       </header>
       <div class="film-frame">
-        <video id="intro-film" controls playsinline preload="metadata" poster="./assets/rosewash-cover.jpg" aria-label="Rosewash intro video" data-i18n-aria="filmAria">
+        <video id="intro-film" playsinline preload="none" poster="./assets/rosewash-cover.webp" aria-label="Rosewash intro video" data-i18n-aria="filmAria">
           <source src="./assets/rosewash-intro.mp4" type="video/mp4">
         </video>
+        <button type="button" class="film-cover-play" id="film-inline-play" aria-label="Play video" data-i18n-aria="watchFilm">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 4.8 19.5 12 7.5 19.2Z"/></svg>
+        </button>
       </div>
     </section>
   </main>

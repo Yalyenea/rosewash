@@ -17,7 +17,7 @@ export const messages = {
     installOn: "Install on", installAndroid: "Firefox for Android",
     filmTitle: "See it in motion.", filmIntro: "Palettes and clean reading layouts across the web.",
     filmAria: "Rosewash intro video", filmNav: "Video",
-    watchFilm: "Watch 25s video", closeFilm: "Close video",
+    watchFilm: "Watch intro", closeFilm: "Close video",
     openSource: "Free and open source", privacy: "Privacy",
   },
   zh: {
@@ -38,7 +38,7 @@ export const messages = {
     installOn: "安装到", installAndroid: "Firefox 安卓版",
     filmTitle: "25 秒看懂 Rosewash", filmIntro: "跨站配色切换与专注阅读排版演示。",
     filmAria: "Rosewash 功能介绍视频", filmNav: "视频",
-    watchFilm: "观看 25 秒介绍", closeFilm: "关闭视频",
+    watchFilm: "观看介绍", closeFilm: "关闭视频",
     openSource: "免费开源", privacy: "隐私",
   },
 };

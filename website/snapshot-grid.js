@@ -1,43 +1,90 @@
-// Only groups intersecting the deck need a live desktop document.
+// Mount groups on demand and keep visited groups live so switching back never reloads.
 const deck = document.getElementById("snapshot-deck");
 const pages = [...deck.querySelectorAll(".snapshot-grid")];
 const reader = document.getElementById("snapshot-reader");
 const readerWindow = reader.querySelector(".reader-window");
 const desktopWidth = 1024;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const scheduleIdle = globalThis.requestIdleCallback || (fn => setTimeout(fn, 120));
+const cancelIdle = globalThis.cancelIdleCallback || clearTimeout;
+
 let theme = "";
 let active = 0;
-const documents = new WeakMap();
+let idleSyncId = 0;
 
-function release(frame) {
-  const source = documents.get(frame);
-  source.controller.abort();
+// Shared blob URL cache so cards and the expanded reader never fetch the same snapshot twice.
+const blobUrls = new Map();
+const controllers = new WeakMap();
+
+function loadSnapshotUrl(snapshotPath) {
+  let pending = blobUrls.get(snapshotPath);
+  if (!pending) {
+    const url = new URL(snapshotPath, document.baseURI);
+    // An isolated blob document keeps installed page-tint extensions from
+    // overwriting the demo palette when visitors have per-site rules.
+    pending = fetch(url)
+      .then(response => {
+        if (!response.ok) throw new Error(String(response.status));
+        return response.text();
+      })
+      .then(text => {
+        const html = text.replace(/<head\b[^>]*>/i, head => head + '<base href="' + url.href + '">');
+        return URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+      })
+      .catch(error => {
+        blobUrls.delete(snapshotPath);
+        throw error;
+      });
+    blobUrls.set(snapshotPath, pending);
+  }
+  return pending;
+}
+
+function detach(frame) {
+  controllers.get(frame)?.abort();
+  controllers.delete(frame);
   frame.remove();
-  if (source.url) URL.revokeObjectURL(source.url);
-  documents.delete(frame);
 }
 
 function tint(frame) {
   const root = frame.contentDocument?.documentElement;
   if (!root) return;
+  if ((root.dataset.rosewashTheme || "") === theme) return;
   if (theme) root.dataset.rosewashTheme = theme;
   else root.removeAttribute("data-rosewash-theme");
+}
+
+function syncPageTheme(page) {
+  page?.querySelectorAll("iframe").forEach(tint);
 }
 
 export function paintGrid(nextTheme) {
   if (theme === nextTheme) return;
   theme = nextTheme;
-  document.querySelectorAll(".snapshot-window iframe, .reader-window iframe").forEach(tint);
+  // Repaint the visible group and open reader immediately; sync off-screen groups when idle.
+  syncPageTheme(pages[active]);
+  readerWindow.querySelectorAll("iframe").forEach(tint);
+  if (idleSyncId) cancelIdle(idleSyncId);
+  idleSyncId = scheduleIdle(() => {
+    idleSyncId = 0;
+    for (let i = 0; i < pages.length; i++) {
+      if (i !== active) syncPageTheme(pages[i]);
+    }
+  });
 }
 
 export function enableSnapshots(handleKey, retryLabel) {
   async function mount(button, expanded = false) {
     const box = expanded ? readerWindow : button.parentElement;
-    if (box.querySelector("iframe")) return;
+    const existing = box.querySelector("iframe");
+    if (existing) {
+      tint(existing);
+      return;
+    }
     box.querySelector(":scope > .snapshot-error")?.remove();
     const frame = document.createElement("iframe");
-    const source = { controller: new AbortController() };
-    documents.set(frame, source);
+    const controller = new AbortController();
+    controllers.set(frame, controller);
     frame.title = button.getAttribute("aria-label");
     frame.sandbox = "allow-same-origin";
     frame.referrerPolicy = "no-referrer";
@@ -48,8 +95,9 @@ export function enableSnapshots(handleKey, retryLabel) {
       frame.setAttribute("aria-hidden", "true");
       fit(box, frame);
     }
+    let expectedUrl = "";
     function fail() {
-      release(frame);
+      detach(frame);
       if (box.querySelector(":scope > .snapshot-error")) return;
       const retry = document.createElement("button");
       retry.className = "snapshot-error";
@@ -59,7 +107,7 @@ export function enableSnapshots(handleKey, retryLabel) {
       if (expanded) retry.focus({ preventScroll: true });
     }
     frame.addEventListener("load", () => {
-      if (!frame.isConnected || frame.contentDocument?.URL !== source.url) return;
+      if (!frame.isConnected || !expectedUrl || frame.contentDocument?.URL !== expectedUrl) return;
       const doc = frame.contentDocument;
       if (!doc.querySelector("link[href$='.themes.css']")) return fail();
       tint(frame);
@@ -76,17 +124,12 @@ export function enableSnapshots(handleKey, retryLabel) {
     });
     box.append(frame);
     try {
-      // An isolated document keeps installed page-tint extensions from clearing
-      // the demo palette when the visitor has different per-site settings.
-      const url = new URL(button.dataset.snapshot, document.baseURI);
-      const response = await fetch(url, { signal: source.controller.signal });
-      if (!response.ok) throw new Error(String(response.status));
-      const html = (await response.text()).replace(/<head\b[^>]*>/i, head => head + '<base href="' + url.href + '">');
-      if (!frame.isConnected) return;
-      source.url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
-      frame.src = source.url;
-    } catch (error) {
-      if (error.name !== "AbortError" && frame.isConnected) fail();
+      const blobUrl = await loadSnapshotUrl(button.dataset.snapshot);
+      if (controller.signal.aborted || !frame.isConnected) return;
+      expectedUrl = blobUrl;
+      frame.src = blobUrl;
+    } catch {
+      if (!controller.signal.aborted && frame.isConnected) fail();
     }
   }
 
@@ -118,7 +161,7 @@ export function enableSnapshots(handleKey, retryLabel) {
   }
   document.getElementById("reader-close").onclick = () => reader.close();
   reader.addEventListener("close", () => {
-    readerWindow.querySelectorAll("iframe").forEach(release);
+    readerWindow.querySelectorAll("iframe").forEach(detach);
     readerWindow.replaceChildren();
     opener?.focus({ preventScroll: true });
   });
@@ -128,42 +171,40 @@ export function enableSnapshots(handleKey, retryLabel) {
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) reader.close();
   });
 
-  let ready = false;
   function mountPage(page) {
-    if (!ready) return;
     for (const button of page.querySelectorAll(".snapshot-open")) mount(button);
   }
+  function warmNeighbor(step) {
+    const destination = (active + step + pages.length) % pages.length;
+    mountPage(pages[destination]);
+  }
   // Keep the selected group between its cyclic neighbors. Reordering via CSS
-  // preserves its documents and scroll positions when crossing the last group.
+  // preserves already-mounted documents without reloading when switching back.
   function center(index) {
     active = index;
     pages.forEach((page, i) => {
       page.style.order = (i - active + 1 + pages.length) % pages.length;
       page.inert = i !== active;
-      if (page.inert) page.querySelectorAll("iframe").forEach(release);
     });
     deck.scrollTo({ left: deck.getBoundingClientRect().width, behavior: "instant" });
     mountPage(pages[active]);
     document.getElementById("page-number").textContent = (active + 1) + " / " + pages.length;
   }
   center(0);
+
   const visible = new IntersectionObserver(entries => {
     for (const { target, intersectionRatio } of entries) {
       // A rounded scroll offset can expose a fraction of an adjacent pixel.
       if (intersectionRatio >= 0.01) mountPage(target);
-      else if (target !== pages[active]) target.querySelectorAll("iframe").forEach(release);
     }
   }, { root: deck, threshold: 0.01 });
-  // Paint the headline before fetching several archived documents.
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    ready = true;
-    mountPage(pages[active]);
-    pages.forEach(page => visible.observe(page));
-  }));
+  pages.forEach(page => visible.observe(page));
 
   function settle() {
     if (deck.classList.contains("dragging")) return;
-    const slot = Math.round(deck.scrollLeft / deck.getBoundingClientRect().width);
+    const width = deck.getBoundingClientRect().width;
+    if (!width) return;
+    const slot = Math.round(deck.scrollLeft / width);
     const page = pages.find(page => Number(page.style.order) === slot);
     if (page && page !== pages[active]) center(pages.indexOf(page));
   }
@@ -173,8 +214,14 @@ export function enableSnapshots(handleKey, retryLabel) {
     mountPage(pages[destination]);
     deck.scrollTo({ left: Number(pages[destination].style.order) * deck.getBoundingClientRect().width, behavior: reducedMotion.matches ? "instant" : "smooth" });
   };
-  document.getElementById("page-prev").onclick = () => move(-1);
-  document.getElementById("page-next").onclick = () => move(1);
+  const prevBtn = document.getElementById("page-prev");
+  const nextBtn = document.getElementById("page-next");
+  prevBtn.onclick = () => move(-1);
+  nextBtn.onclick = () => move(1);
+  prevBtn.addEventListener("pointerenter", () => warmNeighbor(-1), { passive: true });
+  nextBtn.addEventListener("pointerenter", () => warmNeighbor(1), { passive: true });
+  prevBtn.addEventListener("focus", () => warmNeighbor(-1));
+  nextBtn.addEventListener("focus", () => warmNeighbor(1));
 
   // Touch and trackpads use native scrolling. Mouse dragging follows the same
   // track without turning a horizontal drag into a click on the embedded site.
@@ -182,10 +229,18 @@ export function enableSnapshots(handleKey, retryLabel) {
   let suppressClick = false;
   deck.addEventListener("pointerdown", event => {
     suppressClick = false;
+    // Ensure mounted neighbor pages already reflect the latest palette before dragging.
+    syncPageTheme(pages[(active - 1 + pages.length) % pages.length]);
+    syncPageTheme(pages[(active + 1) % pages.length]);
     if (event.pointerType === "mouse" && event.button === 0) {
       drag = { x: event.clientX, left: deck.scrollLeft, moved: false };
     }
   });
+  deck.addEventListener("wheel", event => {
+    if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+    syncPageTheme(pages[(active - 1 + pages.length) % pages.length]);
+    syncPageTheme(pages[(active + 1) % pages.length]);
+  }, { passive: true });
   deck.addEventListener("pointermove", event => {
     if (!drag || event.pointerType !== "mouse") return;
     if (!event.buttons) { drag = undefined; return; }
