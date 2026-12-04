@@ -1,6 +1,5 @@
 <div align="center">
-  <img src="icons/icon.svg" alt="Rosewash 图标" width="56" height="56">
-  <h1>Rosewash</h1>
+  <h1><img src="website/assets/wordmark.svg" alt="Rosewash" width="268" height="56"></h1>
   <p>在任意网页上使用你自己的配色、本地字体与专注阅读排版。</p>
   <p>
     <a href="README.md">English</a> ·

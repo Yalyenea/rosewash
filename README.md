@@ -1,6 +1,5 @@
 <div align="center">
-  <img src="icons/icon.svg" alt="Rosewash icon" width="56" height="56">
-  <h1>Rosewash</h1>
+  <h1><img src="website/assets/wordmark.svg" alt="Rosewash" width="268" height="56"></h1>
   <p>Your colors, fonts, and reading layouts across the web.</p>
   <p>
     <strong>English</strong> ·
