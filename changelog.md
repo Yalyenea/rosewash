@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-03
+
 - Create light or dark custom palettes from a built-in theme or a saved copy.
   Preview individual color edits in Settings and switch palettes from the popup.
 - Add a palette quick switcher to Settings and fold site options into their
@@ -23,7 +25,7 @@
 - Use browser system fonts on the website and in its archived previews.
 - Apply palette colors to repeated document backgrounds with an explicit tile size.
 - Edge upload recovery now checks progress without submitting a draft.
-
+- Add the 25-second intro film, modal player, and updated website previews.
 - Match Gemini’s bottom composer area to the chat background while preserving
   the input card’s distinct surface.
 - Match Aligned Math’s composer fade to the chat background so scrolling
