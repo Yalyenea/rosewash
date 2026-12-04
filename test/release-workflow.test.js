@@ -93,8 +93,10 @@ test("manual releases retain explicit store choices without reading tag annotati
 
 test("release checkout must be the qualified tag and match the checked-out and pushed commits", async (t) => {
   const { git, route } = await fixture(t);
-  const current = git("rev-parse", "HEAD");
-  const previous = git("rev-parse", "HEAD^");
+  // Create a parent/child pair locally so shallow CI checkouts (fetch-depth: 1) still pass.
+  const previous = git("rev-parse", "HEAD");
+  const current = git("commit-tree", "HEAD^{tree}", "-p", previous, "-m", "Next release commit");
+  git("update-ref", "HEAD", current);
   git("tag", "fixture-current", current);
   git("tag", "fixture-previous", previous);
   assert.match(workflow, /ref: \$\{\{ format\('refs\/tags\/\{0\}', env\.TAG_NAME\) \}\}/);
