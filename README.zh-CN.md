@@ -6,7 +6,7 @@
     <a href="README.md">English</a> ·
     <strong>简体中文</strong> ·
     <a href="https://rosewash.yfff.me/?lang=zh">官网</a> ·
-    <a href="docs/assets/promo/rosewash-intro.mp4">功能演示视频</a>
+    <a href="#功能演示视频">功能演示视频</a>
   </p>
   <p>
     <strong>安装到</strong>&nbsp;
@@ -25,6 +25,10 @@
   </p>
 </div>
 
+## 功能演示视频
+
+https://github.com/user-attachments/assets/b4287adb-6e17-404d-bcca-46f39676f9ef
+
 <p align="center">
   <img src="docs/assets/screenshots/popup-light.png" alt="Rosewash 浅色模式弹窗" width="260">
   &nbsp;&nbsp;
@@ -40,11 +44,6 @@
 - **专注阅读排版与页面清理：** 为 **X**（紧凑单栏、自动展开长回复、隐藏推广帖）、**知乎**、**哔哩哔哩**（评论区独立侧边滚动、首页与动态清理）、**YouTube**（响应式首页网格、隐藏 Shorts）与 **arXiv**（学科网格、紧凑摘要、居中 HTML 论文）提供可选排版，并支持全局隐藏常见顶部推广横幅。
 - **浏览器边框联动：** 桌面版 Firefox 会让边框与工具栏自动跟随当前配色；Chrome 与 Edge 提供配套静态主题包。
 - **纯本地处理：** 无遥测、无广告、无远端脚本，MIT 开源。
-
-<p align="center">
-  <a href="docs/assets/promo/rosewash-intro.mp4"><img src="docs/assets/promo/rosewash-preview.gif" alt="Rosewash 25 秒功能介绍预览" width="760"></a><br>
-  <sub>25 秒功能介绍预览 · <a href="docs/assets/promo/rosewash-intro.mp4">观看完整 1080p MP4</a></sub>
-</p>
 
 ## 快速上手与快捷键
 

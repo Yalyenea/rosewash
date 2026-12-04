@@ -6,7 +6,7 @@
     <strong>English</strong> ·
     <a href="README.zh-CN.md">简体中文</a> ·
     <a href="https://rosewash.yfff.me/">Website</a> ·
-    <a href="docs/assets/promo/rosewash-intro.mp4">Intro Video</a>
+    <a href="#intro-video">Intro Video</a>
   </p>
   <p>
     <strong>Install on</strong>&nbsp;
@@ -25,6 +25,10 @@
   </p>
 </div>
 
+## Intro video
+
+https://github.com/user-attachments/assets/b4287adb-6e17-404d-bcca-46f39676f9ef
+
 <p align="center">
   <img src="docs/assets/screenshots/popup-light.png" alt="Rosewash popup in light mode" width="260">
   &nbsp;&nbsp;
@@ -40,11 +44,6 @@
 - **Optional reading layouts & cleanup:** Focused layouts for **X** (compact column, auto-expand replies, hide promoted posts), **Zhihu**, **Bilibili** (side-by-side scrolling comments, clean feeds), **YouTube** (responsive home grid with Shorts hidden), and **arXiv** (subject grids, compact abstracts, centered HTML papers), plus a global **Hide top banners** switch.
 - **Browser frame colors:** Desktop Firefox automatically matches the browser frame to your active palette; companion static themes for Chrome and Edge are packaged separately.
 - **Local only:** Zero telemetry, zero ads, no remote scripts.
-
-<p align="center">
-  <a href="docs/assets/promo/rosewash-intro.mp4"><img src="docs/assets/promo/rosewash-preview.gif" alt="Rosewash 25-second intro preview" width="760"></a><br>
-  <sub>25s intro preview · <a href="docs/assets/promo/rosewash-intro.mp4">Watch full 1080p MP4</a></sub>
-</p>
 
 ## Quick start & shortcuts
 
