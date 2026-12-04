@@ -1,6 +1,6 @@
 import { enableLayoutDemo } from "./layout-demo.js?v=48";
 import { websiteColors } from "./colors.js?v=6";
-import { messages } from "./content.js?v=46";
+import { messages } from "./content.js?v=48";
 import { enableSnapshots, paintGrid } from "./snapshot-grid.js?v=41";
 import { palettes } from "./palettes.js?v=25";
 
@@ -13,6 +13,11 @@ const jumpLayouts = document.querySelector(".jump-layouts");
 const layouts = document.getElementById("layouts");
 const comparison = document.getElementById("layout-comparison");
 const reader = document.getElementById("snapshot-reader");
+const watchFilm = document.getElementById("watch-film");
+const filmDialog = document.getElementById("film-dialog");
+const filmClose = document.getElementById("film-close");
+const filmDialogVideo = document.getElementById("film-dialog-video");
+const introFilm = document.getElementById("intro-film");
 const key = "rosewash-site-appearance";
 let saved = {};
 // Browser privacy settings can disable storage while still allowing the preview.
@@ -142,9 +147,9 @@ stops.addEventListener("blur", hideTip);
 function handleShortcut(event) {
   if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
   const target = event.composedPath()[0];
-  if (target?.isContentEditable || target?.closest?.("input, textarea, select, [role=textbox]")) return;
+  if (target?.isContentEditable || target?.closest?.("input, textarea, select, video, [role=textbox]")) return;
   if (event.key === "Escape") { hideTip(); return; }
-  if (panel.matches(":popover-open")) return;
+  if (panel.matches(":popover-open") || filmDialog.open) return;
   if (event.key === "ArrowDown" || event.key === "ArrowUp") {
     // Vertical arrows navigate between sections even when the palette rail has focus.
     if (event.currentTarget !== document || reader.open || document.fullscreenElement ||
@@ -237,6 +242,25 @@ document.getElementById("language-button").addEventListener("click", () => {
   history.replaceState(null, "", url);
   renderLanguage();
   remember();
+});
+
+// Keep the hero video modal and inline section video mutually exclusive.
+watchFilm.addEventListener("click", () => {
+  introFilm.pause();
+  filmDialog.showModal();
+  filmDialogVideo.play().catch(() => {});
+});
+filmClose.addEventListener("click", () => filmDialog.close());
+filmDialog.addEventListener("click", event => {
+  // Clicking the backdrop outside the modal frame closes the player.
+  if (event.target === filmDialog) filmDialog.close();
+});
+filmDialog.addEventListener("close", () => {
+  filmDialogVideo.pause();
+  watchFilm.focus({ preventScroll: true });
+});
+introFilm.addEventListener("play", () => {
+  if (filmDialog.open) filmDialog.close();
 });
 
 modeToggle.addEventListener("click", toggleMode);

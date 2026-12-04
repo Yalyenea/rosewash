@@ -41,6 +41,11 @@
 - **Browser frame colors:** Desktop Firefox automatically matches the browser frame to your active palette; companion static themes for Chrome and Edge are packaged separately.
 - **Local only:** Zero telemetry, zero ads, no remote scripts.
 
+<p align="center">
+  <a href="docs/assets/promo/rosewash-intro.mp4"><img src="docs/assets/promo/rosewash-preview.gif" alt="Rosewash 25-second intro preview" width="760"></a><br>
+  <sub>25s intro preview · <a href="docs/assets/promo/rosewash-intro.mp4">Watch full 1080p MP4</a></sub>
+</p>
+
 ## Quick start & shortcuts
 
 Open the toolbar popup to pick palettes, toggle the current site, or start **Pick**. On Android, open Rosewash from Firefox's **Extensions** menu. **Settings** holds font choices, image dimming, reading layout widths, and site rules.
@@ -65,6 +70,20 @@ just dist firefox   # Stage Firefox → dist-firefox/
 Load the staged folder as an unpacked extension. In Firefox, choose **Load Temporary Add-on** and select `dist-firefox/manifest.json`.
 
 </details>
+
+## Palette credits
+
+Thanks to the creators of [Ayu](https://github.com/ayu-theme/vscode-ayu),
+[Catppuccin](https://github.com/catppuccin/catppuccin),
+[Dracula](https://github.com/dracula/dracula-theme),
+[Everforest](https://github.com/sainnhe/everforest),
+[Gruvbox](https://github.com/morhetz/gruvbox),
+[Night Owl](https://github.com/sdras/night-owl-vscode-theme),
+[Nord](https://www.nordtheme.com/),
+[Rosé Pine](https://github.com/rose-pine/rose-pine-theme),
+[Solarized](https://ethanschoonover.com/solarized/), and
+[Tokyo Night](https://github.com/tokyo-night/tokyo-night-vscode-theme) for
+inspiring Rosewash’s palettes.
 
 ---
 

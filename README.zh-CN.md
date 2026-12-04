@@ -41,6 +41,11 @@
 - **浏览器边框联动：** 桌面版 Firefox 会让边框与工具栏自动跟随当前配色；Chrome 与 Edge 提供配套静态主题包。
 - **纯本地处理：** 无遥测、无广告、无远端脚本，MIT 开源。
 
+<p align="center">
+  <a href="docs/assets/promo/rosewash-intro.mp4"><img src="docs/assets/promo/rosewash-preview.gif" alt="Rosewash 25 秒功能介绍预览" width="760"></a><br>
+  <sub>25 秒功能介绍预览 · <a href="docs/assets/promo/rosewash-intro.mp4">观看完整 1080p MP4</a></sub>
+</p>
+
 ## 快速上手与快捷键
 
 点击工具栏图标打开弹窗即可切换配色、开关当前站点或启动 **Pick**；在 Android 上可通过 Firefox 的 **扩展** 菜单打开。字体选择、图片调暗、阅读栏宽与站点规则位于 **Settings** 页面。
@@ -65,6 +70,20 @@ just dist firefox   # 准备 Firefox 扩展 → dist-firefox/
 将生成目录加载为未打包扩展。Firefox 使用「临时载入附加组件」，选择 `dist-firefox/manifest.json`。
 
 </details>
+
+## 配色致谢
+
+感谢 [Ayu](https://github.com/ayu-theme/vscode-ayu)、
+[Catppuccin](https://github.com/catppuccin/catppuccin)、
+[Dracula](https://github.com/dracula/dracula-theme)、
+[Everforest](https://github.com/sainnhe/everforest)、
+[Gruvbox](https://github.com/morhetz/gruvbox)、
+[Night Owl](https://github.com/sdras/night-owl-vscode-theme)、
+[Nord](https://www.nordtheme.com/)、
+[Rosé Pine](https://github.com/rose-pine/rose-pine-theme)、
+[Solarized](https://ethanschoonover.com/solarized/) 和
+[Tokyo Night](https://github.com/tokyo-night/tokyo-night-vscode-theme)
+的创作者为 Rosewash 的配色带来灵感。
 
 ---
 

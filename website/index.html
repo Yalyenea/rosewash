@@ -13,9 +13,10 @@
   <meta property="og:url" content="https://rosewash.yfff.me/">
   <meta property="og:image" content="https://rosewash.yfff.me/assets/og-card.png">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://rosewash.yfff.me/assets/og-card.png">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=55">
-  <script type="module" src="./app.js?v=52"></script>
+  <link rel="stylesheet" href="./styles.css?v=57">
+  <script type="module" src="./app.js?v=54"></script>
 </head>
 <body>
     <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
@@ -65,6 +66,12 @@
             <a href="https://chromewebstore.google.com/detail/rosewash/jklllohlbljogmomdfhggfojpgellcmh"><img src="./assets/browsers/ardia.png" width="15" height="15" alt="">Ardia</a>
             <a href="https://addons.mozilla.org/en-US/firefox/addon/rosewash/"><img src="./assets/browsers/zen.png" width="15" height="15" alt="">Zen</a><span data-i18n="compatibleMore">and more</span>
           </small>
+          <div class="hero-video-row">
+            <button type="button" class="watch-film-btn" id="watch-film" aria-haspopup="dialog">
+              <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2.5 1.5 10.5 6 2.5 10.5Z"/></svg>
+              <span data-i18n="watchFilm">Watch 25s video</span>
+            </button>
+          </div>
         </div>
         <div class="hero-stage">
           <div class="snapshot-deck" id="snapshot-deck">
@@ -143,6 +150,14 @@
       <header><span id="reader-title"></span><button type="button" id="reader-close" aria-label="Close" data-i18n-aria="closeReader">×</button></header>
       <div class="reader-window"></div>
     </dialog>
+    <dialog id="film-dialog" aria-labelledby="film-dialog-title">
+      <header><span id="film-dialog-title" data-i18n="filmTitle">See it in motion.</span><button type="button" id="film-close" aria-label="Close video" data-i18n-aria="closeFilm">×</button></header>
+      <div class="film-dialog-body">
+        <video id="film-dialog-video" controls playsinline preload="none" poster="./assets/rosewash-cover.jpg" aria-label="Rosewash intro video" data-i18n-aria="filmAria">
+          <source src="./assets/rosewash-intro.mp4" type="video/mp4">
+        </video>
+      </div>
+    </dialog>
     <section class="layout-lab" id="layouts" tabindex="-1" aria-labelledby="layouts-heading">
       <header class="layout-heading">
         <h2 id="layouts-heading" data-i18n="layoutTitle">Give the content more room.</h2>
@@ -174,7 +189,18 @@
       </div>
       <p class="layout-more" data-i18n="layoutMore">More layouts coming.</p>
     </section>
+    <section class="film-section" id="film" tabindex="-1" aria-labelledby="film-heading">
+      <header class="layout-heading">
+        <h2 id="film-heading" data-i18n="filmTitle">See it in motion.</h2>
+        <p data-i18n="filmIntro">Palettes and clean reading layouts across the web.</p>
+      </header>
+      <div class="film-frame">
+        <video id="intro-film" controls playsinline preload="metadata" poster="./assets/rosewash-cover.jpg" aria-label="Rosewash intro video" data-i18n-aria="filmAria">
+          <source src="./assets/rosewash-intro.mp4" type="video/mp4">
+        </video>
+      </div>
+    </section>
   </main>
-  <footer class="footer"><span data-i18n="openSource">Free and open source</span><nav aria-label="Project"><a href="https://github.com/Yalyenea/rosewash">GitHub</a><a data-i18n="privacy" href="https://github.com/Yalyenea/rosewash/blob/main/PRIVACY.md">Privacy</a></nav></footer>
+  <footer class="footer"><span data-i18n="openSource">Free and open source</span><nav aria-label="Project"><a href="#film" data-i18n="filmNav">Video</a><a href="https://github.com/Yalyenea/rosewash">GitHub</a><a data-i18n="privacy" href="https://github.com/Yalyenea/rosewash/blob/main/PRIVACY.md">Privacy</a></nav></footer>
 </body>
 </html>

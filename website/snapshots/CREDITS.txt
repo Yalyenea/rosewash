@@ -24,8 +24,8 @@ https://en.wikipedia.org/wiki/File:Commons-logo.svg
 https://en.wikipedia.org/wiki/File:Wiktionary-logo-en-v2.svg
 
 github.html
-GitHub repository page for Rosewash by Yalyenea and contributors
-https://github.com/Yalyenea/rosewash
+GitHub repository page for Rust (rust-lang/rust)
+https://github.com/rust-lang/rust
 
 news.html
 Hacker News front page, published by Y Combinator
@@ -74,8 +74,8 @@ https://www.reuters.com/
 Site layout examples
 
 layouts/x.html
-X, public @X profile shown with and without the Rosewash layout preset
-https://x.com/X
+X, public @NASA profile shown with and without the Rosewash layout preset
+https://x.com/NASA
 
 layouts/arxiv.html
 arXiv and the authors of Attention Is All You Need
