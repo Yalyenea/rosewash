@@ -3,6 +3,7 @@
 
   const HIDDEN = "data-rosewash-banner-hidden";
   const NOTICE_NAME = /(?:announcement|promo|notification[-_]?bar|notice[-_]?bar|alert[-_]?bar|top[-_]?banner|banner[-_]?top|[\s_-]banner(?:[\s_-]|$))/i;
+  const ANNOUNCEMENT_DISMISS = /^(?:close|dismiss)\s+(?:announcement|banner)$/i;
   const PROMOTION = /\b(?:subscribe|newsletter|discount|sale|free trial|try .+free|download .+app|new release|introducing|limited time)\b|订阅|优惠|促销|下载.{0,8}(?:应用|客户端)|限时|新品/i;
   const CRITICAL = /\b(?:maintenance|outage|security|verify|verification|payment failed|account suspended|data loss|unsaved|emergency|deprecated|end.of.life|cookie|consent)\b|维护|故障|安全|验证|付款失败|账户异常|未保存|紧急|停止支持|隐私|同意/i;
   const CONTENT = "main, article, [role='main'], dialog, [role='dialog'], [contenteditable='true'], [data-rosewash-ignore]";
@@ -88,26 +89,28 @@
         const rect = element.getBoundingClientRect();
         if (rect.height < 20 || rect.height > 140 || rect.width < window.innerWidth * 0.7) continue;
         const style = window.getComputedStyle(element);
-        const buttons = [...element.querySelectorAll("button, [role='button']")];
+        const buttonLabels = [...element.querySelectorAll("button, [role='button']")].map(button =>
+          (button.getAttribute("aria-label") || button.getAttribute("title") || button.textContent || "").trim()
+        );
         const anchors = [...element.querySelectorAll("a")];
         if (element.matches("a")) anchors.push(element);
-        const announcement = element.hasAttribute("data-announcement");
-        // An announcement carousel can repeat every destination to loop.
-        const links = announcement ? new Set(anchors.map(anchor => anchor.href)).size : anchors.length;
+        const markedAnnouncement = element.hasAttribute("data-announcement");
+        const announcement = markedAnnouncement || buttonLabels.some(label => ANNOUNCEMENT_DISMISS.test(label));
+        // Only a marked carousel can collapse repeated links. A dismiss button
+        // also belongs to ancestor candidates that may include navigation.
+        const links = markedAnnouncement ? new Set(anchors.map(anchor => anchor.href)).size : anchors.length;
         const documentTop = rect.top + window.scrollY;
         // An absolute strip can move with its sticky header while scrolling.
         const pinnedAncestor = announcement && documentTop > 220 && hasPinnedAncestor(element);
         const text = (element.textContent || "").replace(/\s+/g, " ").trim();
-        const close = buttons.some(button => /^(?:close|dismiss|关闭|关闭通知|×|✕|x)$/i.test(
-          (button.getAttribute("aria-label") || button.getAttribute("title") || button.textContent || "").trim()
-        ));
+        const close = buttonLabels.some(label => /^(?:close|dismiss|关闭|关闭通知|×|✕|x)$/i.test(label));
         if (!isBanner({
           top: rect.top, documentTop, pinnedAncestor,
           width: rect.width, height: rect.height, viewportWidth: window.innerWidth,
           position: style.position, name: `${element.id} ${element.className}`,
           insideNavigation: Boolean(element.parentElement?.closest(NAVIGATION)),
           announcement, text, role: element.getAttribute("role"), links,
-          buttons: buttons.length, close,
+          buttons: buttonLabels.length, close,
           protectedContent: Boolean(element.querySelector(INTERACTIVE))
             || Boolean(element.querySelector("[role='alert'], [role='status']"))
         })) continue;
@@ -138,7 +141,8 @@
       observer = new window.MutationObserver(handleMutations);
       observer.observe(document, {
         childList: true, subtree: true, characterData: true,
-        attributes: true, attributeFilter: ["class", "id", "hidden", "aria-hidden", "data-announcement"]
+        attributes: true,
+        attributeFilter: ["class", "id", "hidden", "aria-hidden", "aria-label", "title", "data-announcement"]
       });
       window.addEventListener("resize", schedule);
       window.addEventListener("scroll", schedule, { passive: true });

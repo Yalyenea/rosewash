@@ -8,6 +8,8 @@
 - Replace the hero video pill with a compact cover-thumbnail trigger, show the
   video modal as a headerless immersive window, and add a clean cover play
   overlay to the inline video section.
+- Hide announcement bars with explicitly labeled dismiss buttons, including
+  the top banner on DatologyAI Labs.
 
 ## 0.3.0 - 2026-12-03
 

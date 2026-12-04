@@ -752,10 +752,11 @@ old snapshot. Notification responses never block the next save.
 `hideTopBanners` are enabled. Theme and font site rules do not gate it.
 Viewport hit tests collect at most about 100 candidate boxes near the top.
 Checks combine width, height, position, short text, names, links, and controls.
-Navigation containers and article content are excluded; an independently named
-banner inside navigation can qualify. A `data-announcement` marker identifies
-an announcement and counts repeated carousel links by destination. The
-position check recognizes marked announcements inside sticky or fixed headers
+Navigation containers and article content are excluded. A bar inside navigation
+can qualify if its name, a `data-announcement` marker, or an explicit dismiss
+label such as `Dismiss announcement` identifies it. For marked bars, repeated
+carousel links count once per destination. The position check recognizes
+announcements with a marker or dismiss label inside sticky or fixed headers
 after scrolling. Alert/status roles and recognized maintenance, security,
 account, and consent notices are preserved.
 

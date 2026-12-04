@@ -41,7 +41,7 @@ test("recognizes named bars inside navigation without hiding promotional navigat
   assert.equal(isBanner({ ...nested, role: "alert" }), false);
 });
 
-test("filters a marked carousel in a sticky header after scrolling and restores it when disabled", () => {
+test("hides announcements in a pinned header after scrolling and restores them when disabled", () => {
   const hidden = new Set();
   const listeners = new Map();
   let callback;
@@ -49,8 +49,9 @@ test("filters a marked carousel in a sticky header after scrolling and restores 
   let disconnected = false;
   let visible = false;
   let announcement = false;
-  const links = ["/blog/pilot", "/blog/senate", "/science/decomposition"]
+  let links = ["/blog/pilot", "/blog/senate", "/science/decomposition"]
     .flatMap(href => [{ href }, { href }]);
+  const buttons = [];
   const body = { closest: () => null };
   const nav = {
     parentElement: body,
@@ -65,7 +66,7 @@ test("filters a marked carousel in a sticky header after scrolling and restores 
     setAttribute: name => hidden.add(name), removeAttribute: name => hidden.delete(name),
     closest: selector => hidden.size ? banner : selector.split(",").some(part => part.trim() === "nav") ? nav : null,
     getBoundingClientRect: () => ({ top: 0, width: 1200, height: 38 }),
-    querySelectorAll: selector => selector === "a" ? links : [],
+    querySelectorAll: selector => selector === "a" ? links : buttons,
     querySelector: () => null, getAttribute: () => null, matches: () => false
   };
   const inner = Object.assign(Object.create(banner), {
@@ -123,6 +124,13 @@ test("filters a marked carousel in a sticky header after scrolling and restores 
   assert.equal(disconnected, true);
   assert.equal(pending, null);
   assert.equal(listeners.size, 0);
+
+  // A utility-styled bar can identify itself only through its dismiss button.
+  announcement = false;
+  banner.className = "grid";
+  banner.textContent = "Return to Datology AI →";
+  links = Array.from({ length: 3 }, () => ({ href: "https://www.datologyai.com/" }));
+  buttons.push({ getAttribute: name => name === "aria-label" ? "Dismiss announcement" : null });
   controller.setEnabled(true);
   pending();
   assert.equal(hidden.size, 1);
