@@ -386,12 +386,16 @@ test("classifies design-system surface and text tokens for root CSS var override
     ["--composer-surface-primary", "#303030"],
     ["--bg-primary", "rgb(33, 33, 33)"],
     ["--sidebar-surface-primary", "#171717"],
+    ["--foreground", "#ededed"],
+    ["--muted-foreground", "#a1a1a1"],
     ["--text-inverted", "#fff"]
   ], moon));
   assert.equal(darkOverrides["--main-surface-primary"], moon.base);
   assert.equal(darkOverrides["--composer-surface-primary"], moon.surface);
   assert.equal(darkOverrides["--bg-primary"], moon.base);
   assert.equal(darkOverrides["--sidebar-surface-primary"], moon.base);
+  assert.equal(darkOverrides["--foreground"], undefined);
+  assert.equal(darkOverrides["--muted-foreground"], undefined);
   // Seeing any surface token forces the full ChatGPT-known set.
   assert.equal(darkOverrides["--component-sidebar-bg"], moon.base);
   assert.equal(darkOverrides["--main-surface-secondary"], moon.surface);

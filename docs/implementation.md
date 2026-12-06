@@ -484,9 +484,11 @@ Pseudo-elements cannot take per-element inline tints.
   `core.js`): rewrite matching root custom properties to palette colors with
   `!important`. The exact names `--ink` and `--title-ink` match the text rule.
   Suffixed names such as `--ink-purple` can supply colors to figures and
-  retain their original values. Known ChatGPT / Substack surface names are
-  forced even for unparseable values. Records retain original and applied values
-  and priorities.
+  retain their original values. The page keeps control of `--foreground` and
+  `--muted-foreground` so native input text and placeholders keep colors that
+  match their fills. Known ChatGPT / Substack surface names are forced even
+  for unparseable values. Records retain original and applied values and
+  priorities.
   Restoration writes the original declaration only if the current value and
   priority still match the applied override. Later website writes survive;
   re-applying captures them as the new original before tinting again.

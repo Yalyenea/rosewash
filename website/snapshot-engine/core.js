@@ -1466,11 +1466,12 @@
   // Design-system tokens often paint ::before/::after. Inline element styles
   // cannot reach pseudo-elements, so root custom properties must move too.
   // Exclude utility-contrast (on-accent labels), not Substack background_contrast_*.
-  const SURFACE_VAR_EXCLUDE = /text|icon|label|inverted|border|outline|ring|divider|btn-text|msg-text|on-primary|utility-contrast|shadow-color|submit-btn-text|ink|print_on/;
+  const SURFACE_VAR_EXCLUDE = /foreground|text|icon|label|inverted|border|outline|ring|divider|btn-text|msg-text|on-primary|utility-contrast|shadow-color|submit-btn-text|ink|print_on/;
   const SURFACE_VAR_INCLUDE = /main-surface|composer-surface|sidebar-surface|component-sidebar-bg|bg-primary|bg-secondary|bg-elevated|bg-secondary-surface|surface-primary|surface-secondary|surface-tertiary|page-bg|canvas|background-primary|background-secondary|background_contrast|cover_bg|fp-recirc-block-bg|ground|web_bg|theme_bg|color_theme_bg|color-bg|^--bg[123]?(?:_float)?$|^--graph_bg_(?:thin|regular|thick)$|^--background$|^--background-color$/;
   const TEXT_VAR_EXCLUDE = /inverted|on-primary|btn|button|link|brand|accent|success|warning|error|danger|shadow|utility-contrast/;
-  // Suffixed ink tokens can be shared brand colors and paint graphics or fills.
-  const TEXT_VAR_INCLUDE = /^--(?:ink|title-ink)$|(?:^|-)(?:text-primary|text-secondary|text-color|text[1-4]|foreground|body-color|color-text|print_on_web|fg-primary|fg-secondary|cover_print_primary)(?:-|$)/;
+  // Foreground tokens can also color placeholders on native input fills.
+  // Keep those pairs intact. Suffixed ink tokens can supply graphics colors.
+  const TEXT_VAR_INCLUDE = /^--(?:ink|title-ink)$|(?:^|-)(?:text-primary|text-secondary|text-color|text[1-4]|body-color|color-text|print_on_web|fg-primary|fg-secondary|cover_print_primary)(?:-|$)/;
 
   // Always force these when present or when any surface token is active.
   // ChatGPT dark may expose unparseable values (display-p3) or re-declare

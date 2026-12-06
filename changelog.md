@@ -10,6 +10,8 @@
   overlay to the inline video section.
 - Hide announcement bars with explicitly labeled dismiss buttons, including
   the top banner on DatologyAI Labs.
+- Keep search placeholders readable in dark mode on sites such as INeedThis
+  by preserving their foreground color tokens.
 
 ## 0.3.0 - 2026-12-03
 
