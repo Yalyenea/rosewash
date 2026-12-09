@@ -26,11 +26,11 @@ content pipeline, and change recipes, see
 The content scripts run in every frame. Embedded frames follow the tab's
 top-level site rule, and site layouts only apply to the top-level page.
 
-The top frame also hosts an optional banner cleanup controller in
-`src/content/banners.js`. It detects compact top announcements using bounded
-viewport hit tests, hides qualifying boxes reversibly, and restores them when
-disabled. One global setting controls it independently of theme and font site
-rules; both Settings and the popup's collapsed Page cleanup section edit it.
+The optional banner cleanup controller in `src/content/banners.js` detects
+compact top announcements using bounded viewport hit tests. Embedded frames
+qualify when the app exposes a marked, dismissible bar in a named notice
+region. The controller restores hidden bars when disabled. The global switch
+under Settings → Sites applies independently of theme and font site rules.
 X has a separate Hide ads switch that hides promoted feed rows while Rosewash
 is enabled, independently of the theme and compact layout.
 

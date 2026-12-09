@@ -21,7 +21,8 @@ test("recognizes independent promotions and announcements with or without close 
 
 test("preserves navigation, warnings, content, and narrow or offscreen elements", () => {
   for (const overrides of [
-    { protectedContent: true }, { role: "alert" }, { role: "status" },
+    { protectedContent: true }, { role: "alert", declaredNotice: true }, { role: "status" },
+    { embedded: true }, { insideMain: true },
     { text: "Scheduled maintenance tomorrow" }, { text: "Security verification required" },
     { text: "Cookie consent" }, { text: "账户异常，请验证" },
     { width: 400 }, { height: 180 }, { top: -40 }, { top: 300 },
@@ -39,6 +40,61 @@ test("recognizes named bars inside navigation without hiding promotional navigat
   assert.equal(isBanner({ ...nested, name: "nav-link", text: "Subscribe to our newsletter" }), false);
   assert.equal(isBanner({ ...nested, protectedContent: true }), false);
   assert.equal(isBanner({ ...nested, role: "alert" }), false);
+});
+
+test("hides a marked, dismissible site notice in an embedded app and preserves other statuses", () => {
+  const hidden = new Set();
+  const body = { closest: () => null };
+  let pending;
+  let changed;
+  let slot = "message";
+  const region = {
+    parentElement: body, matches: () => false, hasAttribute: () => false,
+    closest: selector => selector.startsWith("[role='region']") ? region : null,
+    getAttribute: name => name === "aria-label" ? "Site announcements" : null,
+    getBoundingClientRect: () => ({ top: 0, width: 1200, height: 40 }),
+    querySelectorAll: () => [], querySelector: selector => selector.includes("status") ? banner : null,
+    setAttribute() { assert.fail("keep the notice region visible"); }
+  };
+  const banner = {
+    parentElement: region,
+    textContent: "Meet our new dashboard", matches: () => false,
+    closest: selector => selector.startsWith("main") ? body : hidden.size ? banner : null,
+    hasAttribute: () => false,
+    getAttribute: name => name === "data-slot" ? slot : name === "role" ? "status" : null,
+    setAttribute: name => hidden.add(name), removeAttribute: name => hidden.delete(name),
+    getBoundingClientRect: () => ({ top: 0, width: 1200, height: 40 }),
+    querySelector: () => null,
+    querySelectorAll: selector => selector === "a" ? [] : [{ getAttribute: () => "Dismiss" }]
+  };
+  const document = {
+    body, documentElement: {}, querySelector: () => slot === "banner" ? banner : null,
+    elementsFromPoint: () => hidden.size ? [] : [banner]
+  };
+  const window = {
+    innerWidth: 1200, scrollY: 0,
+    setTimeout(fn) { pending = fn; return 1; }, clearTimeout() {},
+    addEventListener() {}, removeEventListener() {},
+    getComputedStyle: () => ({ position: "static" }),
+    MutationObserver: class { constructor(fn) { changed = fn; } observe() {} disconnect() {} }
+  };
+  const controller = createController({ document, window, embedded: true });
+  controller.setEnabled(true);
+  pending();
+  assert.equal(hidden.size, 0);
+
+  slot = "banner";
+  banner.textContent = "Scheduled maintenance tomorrow";
+  changed([]);
+  pending();
+  assert.equal(hidden.size, 0);
+
+  banner.textContent = "Meet our new dashboard";
+  changed([]);
+  pending();
+  assert.deepEqual([...hidden], ["data-rosewash-banner-hidden"]);
+  controller.setEnabled(false);
+  assert.equal(hidden.size, 0);
 });
 
 test("hides announcements in a pinned header after scrolling and restores them when disabled", () => {

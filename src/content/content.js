@@ -3,7 +3,7 @@
 
   const core = globalThis.RosewashCore;
   const engine = core.createEngine({ document, window });
-  const banners = globalThis.RosewashBanners.createController({ document, window });
+  const banners = globalThis.RosewashBanners.createController({ document, window, embedded: window.top !== window });
   const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
   const X_COMPACT_ATTRIBUTE = "data-rosewash-x-compact";
   const X_EXPAND_REPLIES_ATTRIBUTE = "data-rosewash-x-expand-replies";
@@ -184,7 +184,7 @@
     syncSiteLayout();
     engine.apply(settingsCache, { report: false });
     // Cleanup follows the global switch independently of theme and font rules.
-    banners.setEnabled(window.top === window && settingsCache.enabled && settingsCache.hideTopBanners);
+    banners.setEnabled(settingsCache.enabled && settingsCache.hideTopBanners);
   }
 
   async function readStorageSettings() {

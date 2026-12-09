@@ -17,6 +17,8 @@
   while reading.
 - Keep small controls readable and theme image-based interface surfaces on
   sites such as QQ Music and NetEase Cloud Music.
+- Hide explicitly marked, dismissible top announcements inside embedded apps
+  such as Stitch.
 
 ## 0.3.0 - 2026-12-03
 

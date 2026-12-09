@@ -31,7 +31,7 @@ src/settings/fonts.js     Automatic font picker (Chromium), font-name inputs (Fi
 src/background/            Background runtime (settings writes and commands)
 src/content/
   core.js                  Pure engine + host helpers (testable via vm)
-  banners.js               Top-frame announcement detection and reversible hiding
+  banners.js               Top announcement detection and reversible hiding
   content.js               Chrome wiring for content world
   picker.js                Element picker overlay (top frame only)
   theme.css                Immediate CSS cover when data-rosewash-theme is set
@@ -763,8 +763,8 @@ old snapshot. Notification responses never block the next save.
 
 ## Top banner cleanup
 
-`src/content/banners.js` runs in the top frame when Rosewash and
-`hideTopBanners` are enabled. Theme and font site rules do not gate it.
+`src/content/banners.js` runs when Rosewash and `hideTopBanners` are enabled.
+Theme and font site rules do not gate it.
 Viewport hit tests collect at most about 100 candidate boxes near the top.
 Checks combine width, height, position, short text, names, links, and controls.
 Navigation containers and article content are excluded. A bar inside navigation
@@ -773,7 +773,10 @@ label such as `Dismiss announcement` identifies it. For marked bars, repeated
 carousel links count once per destination. The position check recognizes
 announcements with a marker or dismiss label inside sticky or fixed headers
 after scrolling. Alert/status roles and recognized maintenance, security,
-account, and consent notices are preserved.
+account, and consent notices are preserved, with one exception for live
+statuses that serve as explicitly marked site announcements. Inside frames,
+main content, and live statuses, a bar must have a notice marker such as
+`data-slot="banner"`, a dismiss button, and a labeled site notice region.
 
 DOM changes, scrolling, and resizing schedule checks at most once per 120ms.
 The outermost qualifying box receives `data-rosewash-banner-hidden`; the shared
