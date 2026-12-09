@@ -12,6 +12,9 @@
   the top banner on DatologyAI Labs.
 - Keep search placeholders readable in dark mode on sites such as INeedThis
   by preserving their foreground color tokens.
+- Improve arXiv subject navigation and keep paper resources and related links
+  available in the immersive layout. Keep the HTML contents menu within reach
+  while reading.
 
 ## 0.3.0 - 2026-12-03
 

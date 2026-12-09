@@ -942,15 +942,17 @@ Search, list, account, and PDF routes keep their native layout.
 
 - Home keeps search and all eight subject groups visible. Native subcategory
   links form responsive grids; physics categories without children use matching
-  tiles with their original browse actions. The subject navigation jumps
-  directly to each group. Math and CS links are grouped individually even
-  though each subject occupies one native list item.
+  tiles with their original browse actions. Subject links target named,
+  focusable sections and support direct fragment navigation. Math and CS
+  subcategories each get their own tile.
 - Abstracts use a compact header and reading column. Original paper links move
-  below the authors, submission history folds into a disclosure, and peripheral
-  tools are hidden. The native BibTeX button and modal remain available.
-- HTML papers use the selected width. The original contents and author details
-  sit in disclosures that Escape closes. Equations scroll inside the column;
-  portrait images can shrink within their panels without changing figure order.
+  below the authors. Submission history, license links and ancillary files stay
+  available in disclosures. The native BibTeX button, modal and related-paper
+  navigation remain available.
+- HTML papers use the selected width. The original contents sit in a sticky
+  disclosure that closes when selecting a section. Escape closes the contents
+  and author disclosures. Equations scroll inside the column and portrait
+  images can shrink within their panels without changing figure order.
 - The width is stored in `arxivColumnWidth` and applied through
   `--rosewash-arxiv-column`, with 20px side gutters (16px on narrow screens).
 - CSS marks the shell immediately. DOM moves wait for parsing to finish and

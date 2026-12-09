@@ -12,7 +12,7 @@ html[data-rosewash-arxiv-page] :is(
   display: none !important;
 }
 
-html[data-rosewash-arxiv-page] :is(.ds-site-header, .arxiv-html-header) {
+html[data-rosewash-arxiv-page] :is(.ds-site-header, header.arxiv-html-header) {
   box-sizing: border-box !important;
   position: static !important;
   width: var(--rosewash-arxiv-width) !important;
@@ -24,12 +24,12 @@ html[data-rosewash-arxiv-page] :is(.ds-site-header, .arxiv-html-header) {
   box-shadow: none !important;
 }
 
-html[data-rosewash-arxiv-page] :is(.ds-site-header-logo img, .arxiv-html-header img) {
+html[data-rosewash-arxiv-page] :is(.ds-site-header-logo img, header.arxiv-html-header img) {
   max-height: 24px !important;
   width: auto !important;
 }
 
-html[data-rosewash-arxiv-page] :is(#ds-site-header-nav, #ds-nav-toggle) {
+html[data-rosewash-arxiv-page="abs"] :is(#ds-site-header-nav, #ds-nav-toggle) {
   display: none !important;
 }
 
@@ -129,29 +129,29 @@ html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject > ul {
 }
 
 /* Native separators and "includes" text are redundant once links form a grid. */
-html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject li {
+html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject > ul > li {
   margin: 0 0 12px !important;
   font-size: 0 !important;
   line-height: 1.5 !important;
 }
 
-html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject li:has(.rosewash-arxiv-topics) {
+html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject > ul > li:has(> .rosewash-arxiv-topics) {
   grid-column: 1 / -1;
   margin-bottom: 6px !important;
 }
 
-html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject li > :is(a, strong) {
+html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject > ul > li > :is(a, strong) {
   display: inline-block !important;
   margin-right: 10px !important;
   font-size: 12px !important;
 }
 
-html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject li > a:first-child {
+html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject > ul > li > a:first-child {
   font-size: 14px !important;
   font-weight: 500 !important;
 }
 
-html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject li > br {
+html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject > ul > li > br {
   display: none !important;
 }
 
@@ -159,12 +159,20 @@ html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-topics {
   display: grid !important;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)) !important;
   gap: 6px !important;
-  margin-top: 6px !important;
+  margin: 6px 0 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-topics > li {
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex;
 }
 
 html[data-rosewash-arxiv-page="home"] :is(
-  .rosewash-arxiv-topics > a,
-  .rosewash-arxiv-subject li:not(:has(.rosewash-arxiv-topics))
+  .rosewash-arxiv-topics a,
+  .rosewash-arxiv-subject > ul > li:not(:has(> .rosewash-arxiv-topics))
 ) {
   box-sizing: border-box !important;
   min-width: 0 !important;
@@ -174,27 +182,28 @@ html[data-rosewash-arxiv-page="home"] :is(
   border-radius: 3px !important;
 }
 
-html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-topics > a {
+html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-topics a {
   display: flex !important;
   align-items: center !important;
   min-height: 34px !important;
+  width: 100%;
   font-size: 14px !important;
   line-height: 1.4 !important;
   text-decoration: none !important;
   overflow-wrap: anywhere;
 }
 
-html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject li:not(:has(.rosewash-arxiv-topics)) > a:first-child {
+html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject > ul > li:not(:has(> .rosewash-arxiv-topics)) > a:first-child {
   display: block !important;
   margin: 0 0 4px !important;
   font-weight: 400 !important;
 }
 
-html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject li:not(:has(.rosewash-arxiv-topics)) > :is(a, strong) {
+html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject > ul > li:not(:has(> .rosewash-arxiv-topics)) > :is(a, strong) {
   margin-right: 6px !important;
 }
 
-html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-topics > a:is(:hover, :focus-visible) {
+html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-topics a:is(:hover, :focus-visible) {
   outline: 1px solid var(--rosewash-link, currentColor);
   outline-offset: -1px;
 }
@@ -219,11 +228,10 @@ html[data-rosewash-arxiv-page="abs"] :is(.leftcolumn, #content-inner, #abs, .ext
 html[data-rosewash-arxiv-page="abs"] :is(
   .subheader,
   .header-breadcrumbs-mobile,
-  .mobile-submission-download,
+  #abs:has(> .full-text li > a[href]) > .mobile-submission-download,
   .full-text > h2,
   .full-text > .descriptor,
-  .full-text .abs-license,
-  .extra-services > :not(:has(#bib-cite-trigger), #bib-cite-modal),
+  .extra-services > :not(.full-text, .ancillary, .browse, :has(#bib-cite-trigger), #bib-cite-modal),
   #labstabs,
   .endorsers
 ) {
@@ -294,18 +302,34 @@ html[data-rosewash-arxiv-page="abs"] .extra-services > :has(#bib-cite-trigger) {
   border: 0 !important;
 }
 
+html[data-rosewash-arxiv-page="abs"] .rosewash-arxiv-fold[data-section="resources"] > :is(.abs-license, .ancillary) {
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow-wrap: anywhere;
+}
+
+html[data-rosewash-arxiv-page="abs"] .extra-services > .browse {
+  margin: 12px 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
 /* HTML: use the native TOC inside a disclosure in normal flow. Formula and
    table structure stays native; only wide blocks scroll inside the column. */
-html[data-rosewash-arxiv-page="html"] body {
+html[data-rosewash-arxiv-page="html"] body:has(> .ltx_page_main) {
+  /* arXiv's desktop body grid reserves columns for the original sidebar. */
+  display: block !important;
   margin: 0 !important;
   padding: 0 !important;
 }
 
-html[data-rosewash-arxiv-page="html"] :is(
-  .html-header-nav > :not([href^="/abs/"], [href^="/pdf/"]),
-  .arxiv-html-footer,
-  #fixed-buttons-container
-) {
+html[data-rosewash-arxiv-page="html"] .arxiv-html-footer,
+html[data-rosewash-arxiv-page="html"]:has(.rosewash-arxiv-fold[data-section="toc"])
+  :is(.arxiv-html-site-chrome, header.arxiv-html-header)
+  :is([onclick^="toggleNavTOC("], [href^="javascript:toggleNavTOC("]) {
   display: none !important;
 }
 
@@ -331,7 +355,7 @@ html[data-rosewash-arxiv-page="html"] #infobox {
   font-size: 12px !important;
 }
 
-html[data-rosewash-arxiv-page="html"] .ltx_page_navbar {
+html[data-rosewash-arxiv-page="html"] .rosewash-arxiv-fold .ltx_page_navbar {
   box-sizing: border-box !important;
   display: block !important;
   position: static !important;
@@ -340,7 +364,7 @@ html[data-rosewash-arxiv-page="html"] .ltx_page_navbar {
   max-width: 100% !important;
   height: auto !important;
   max-height: none !important;
-  margin: 0 0 16px !important;
+  margin: 0 !important;
   padding: 0 !important;
   transform: none !important;
   border: 0 !important;
@@ -349,6 +373,26 @@ html[data-rosewash-arxiv-page="html"] .ltx_page_navbar {
 
 html[data-rosewash-arxiv-page="html"] .rosewash-arxiv-fold {
   margin-bottom: 16px !important;
+}
+
+html[data-rosewash-arxiv-page="html"]:has(.rosewash-arxiv-fold[data-section="toc"]) {
+  scroll-padding-top: 46px;
+}
+
+html[data-rosewash-arxiv-page="html"] .rosewash-arxiv-fold[data-section="toc"] {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: var(--rosewash-base, var(--background-color, Canvas));
+}
+
+/* The native visibility preference still applies after Rosewash is turned off. */
+html[data-rosewash-arxiv-page="html"] .rosewash-arxiv-fold .ltx_page_navbar > nav.ltx_TOC {
+  display: block !important;
+  position: static !important;
+  max-height: min(50vh, 28rem) !important;
+  margin: 0 !important;
+  overflow: auto !important;
 }
 
 html[data-rosewash-arxiv-page="html"] .ltx_document {
@@ -400,7 +444,7 @@ html[data-rosewash-arxiv-page="html"] :is(section, .ltx_bibitem) {
     --rosewash-arxiv-width: calc(100% - 32px);
   }
 
-  html[data-rosewash-arxiv-page="html"] .arxiv-html-header {
+  html[data-rosewash-arxiv-page="html"] :is(.ds-site-header, header.arxiv-html-header) {
     flex-wrap: wrap !important;
     gap: 8px !important;
   }

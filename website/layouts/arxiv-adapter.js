@@ -38,20 +38,23 @@ export function installArxivLayout(document, location) {
     anchor.before(details);
     undo.push(() => details.remove());
     for (const node of nodes) move(node, details);
-    return summary;
+    return details;
   }
 
   function enhanceHome() {
     const subjects = document.createElement("nav");
     subjects.className = "rosewash-arxiv-subject-nav";
     subjects.setAttribute("aria-label", "Subjects");
-    let index = 0;
     for (const heading of document.querySelectorAll("#content > h2")) {
       const list = heading.nextElementSibling;
       if (list?.tagName !== "UL" || !list.querySelector("a[href^='/list/']")) continue;
       const section = document.createElement("section");
+      const title = heading.textContent.trim();
+      const subject = title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
       section.className = "rosewash-arxiv-subject";
-      section.id = `rosewash-arxiv-subject-${index++}`;
+      section.id = `rosewash-arxiv-subject-${subject}`;
+      section.tabIndex = -1; // A fragment jump also sets the keyboard starting point.
+      section.setAttribute("aria-label", title);
       heading.before(section);
       undo.push(() => section.remove());
       if (!subjects.isConnected) {
@@ -60,9 +63,7 @@ export function installArxivLayout(document, location) {
       }
       const jump = document.createElement("a");
       jump.href = `#${section.id}`;
-      jump.textContent = heading.textContent;
-      // Jump immediately even when fragment scrolling is waiting for a paint.
-      jump.addEventListener("click", () => section.scrollIntoView({ block: "start", behavior: "instant" }));
+      jump.textContent = title;
       subjects.appendChild(jump);
       move(heading, section);
       move(list, section);
@@ -70,15 +71,23 @@ export function installArxivLayout(document, location) {
       for (const item of list.children) {
         // A native li can contain dozens of subcategories (notably Math and
         // CS). Lay out those links individually, preserving their IDs/listeners.
-        const topics = [...item.querySelectorAll("a[href^='/list/'][href$='/recent']")]
-          .filter((link) => link.textContent.trim() !== "recent");
+        const topics = item.querySelectorAll("a[href^='/list/'][href$='/recent']:not([id^='recent-'])");
         if (!topics.length) continue;
-        const grid = document.createElement("div");
+        const grid = document.createElement("ul");
         grid.className = "rosewash-arxiv-topics";
         item.appendChild(grid);
         undo.push(() => grid.remove());
-        for (const topic of topics) move(topic, grid);
+        for (const topic of topics) {
+          const tile = document.createElement("li");
+          grid.appendChild(tile);
+          move(topic, tile);
+        }
       }
+    }
+    const hash = window.location.hash;
+    if (hash.startsWith("#rosewash-arxiv-subject-")) {
+      // The fragment may have been resolved before its generated target existed.
+      document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
     }
   }
 
@@ -88,12 +97,28 @@ export function installArxivLayout(document, location) {
     if (fullText && abstract) move(fullText, abstract.parentNode, abstract);
     const history = document.querySelector(".submission-history");
     if (history) fold([history], "Submission history", history, "history");
+    const services = document.querySelector("#abs-outer .extra-services");
+    if (!services) return;
+    const resources = [
+      fullText?.querySelector(".abs-license:has(a[href])"),
+      services.querySelector(".ancillary")
+    ].filter(Boolean);
+    if (resources.length) fold(resources, "Resources", services, "resources");
   }
 
   function enhanceHtml() {
-    const nav = document.querySelector(".ltx_page_navbar");
-    const content = document.querySelector(".ltx_page_content");
-    if (nav && content) fold([nav], "Contents", content, "toc");
+    const nav = document.querySelector(".ltx_page_navbar:has(> nav.ltx_TOC a[href])");
+    const content = document.querySelector(".ltx_page_main > .ltx_page_content");
+    if (nav && content) {
+      const contents = fold([nav], "Contents", content, "toc");
+      contents.addEventListener("click", (event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.target.closest?.("a[href^='#']")) {
+          // Collapse before the browser scrolls to the section under the sticky bar.
+          contents.open = false;
+        }
+      });
+    }
     const authors = document.querySelector(".ltx_document > .ltx_authors");
     if (authors) fold([authors], "Authors", authors, "authors");
   }
@@ -117,7 +142,7 @@ export function installArxivLayout(document, location) {
   }
 
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
+    if (event.defaultPrevented || event.key !== "Escape") return;
     const details = event.target.closest?.(`details.${FOLD_CLASS}[open]`);
     if (!details) return;
     details.open = false;
