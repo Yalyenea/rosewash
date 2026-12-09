@@ -1096,6 +1096,11 @@ function createMockDom(nodes) {
     const computed = {
       backgroundColor: spec.backgroundColor || "rgba(0, 0, 0, 0)",
       backgroundImage: spec.backgroundImage || "none",
+      backgroundPositionX: spec.backgroundPositionX || "0%",
+      backgroundPositionY: spec.backgroundPositionY || "0%",
+      backgroundRepeat: spec.backgroundRepeat || "repeat",
+      backgroundOrigin: "padding-box",
+      backgroundSize: spec.backgroundSize || "auto",
       backgroundClip: spec.backgroundClip || "border-box",
       webkitBackgroundClip: spec.webkitBackgroundClip || "border-box",
       maskImage: spec.maskImage || "none",
@@ -1113,6 +1118,9 @@ function createMockDom(nodes) {
       borderBottomStyle: spec.borderBottomStyle || "none",
       borderLeftStyle: spec.borderLeftStyle || "none",
       borderRadius: spec.borderRadius || "0px",
+      width: spec.width || "auto",
+      height: spec.height || "auto",
+      textIndent: spec.textIndent || "0px",
       colorScheme: spec.colorScheme || "normal",
       fontFamily: spec.fontFamily || "serif",
       length: computedNames.length,
@@ -1143,8 +1151,13 @@ function createMockDom(nodes) {
       parentElement: parent,
       getRootNode() { return node.parentElement?.getRootNode() || node.parentNode || document; },
       children,
+      clientWidth: spec.rect?.width || 0,
+      clientHeight: spec.rect?.height || 0,
+      get firstChild() { return spec.text || children[0] || null; },
+      get textContent() { return spec.text || children.map((child) => child.textContent).join(""); },
       style,
       _computed: computed,
+      _pseudoStyles: spec.pseudoStyles || {},
       getAttribute(name) {
         if (name === "class") {
           return node.className || null;
@@ -1200,6 +1213,10 @@ function createMockDom(nodes) {
           current = current.parentElement;
         }
         return null;
+      },
+      querySelector(selector) {
+        const tags = selector.split(", ").map((part) => part.toUpperCase());
+        return node.querySelectorAll("*").find((child) => tags.includes(child.tagName)) || null;
       },
       querySelectorAll(selector) {
         if (selector === "*") {
@@ -1286,7 +1303,7 @@ function createMockDom(nodes) {
     fonts: new Set(),
     documentElement: html,
     body,
-    location: { href: nodes.href || "https://example.com/" },
+    location: new URL(nodes.href || "https://example.com/"),
     createNodeIterator(root) {
       function* visit(node) {
         if (node.nodeType === 1) yield node;
@@ -1300,8 +1317,10 @@ function createMockDom(nodes) {
       if (tag !== "canvas") return {};
       const scratch = { width: 0, height: 0, _fill: [0, 0, 0, 0] };
       scratch.getContext = (kind) => kind === "2d" ? {
+        clearRect() { scratch._fill = [0, 0, 0, 0]; },
         drawImage(source) {
           scratch._fill = source._fill || [0, 0, 0, 0];
+          scratch._topEdgeAlpha = source._topEdgeAlpha;
         },
         getImageData(x, y, width, height) {
           const data = new Uint8ClampedArray(width * height * 4);
@@ -1310,7 +1329,7 @@ function createMockDom(nodes) {
             data[index] = red;
             data[index + 1] = green;
             data[index + 2] = blue;
-            data[index + 3] = alpha;
+            data[index + 3] = index < width * 4 ? (scratch._topEdgeAlpha ?? alpha) : alpha;
           }
           return { data };
         }
@@ -1361,6 +1380,7 @@ function createMockDom(nodes) {
   const window = {
     innerWidth: nodes.innerWidth || 1440,
     innerHeight: nodes.innerHeight || 900,
+    Image: nodes.Image,
     FontFace: class {
       constructor(family, source, descriptors) {
         this.family = family;
@@ -1371,7 +1391,8 @@ function createMockDom(nodes) {
       }
       async load() { return this; }
     },
-    getComputedStyle(element) {
+    getComputedStyle(element, pseudo) {
+      if (pseudo) return element._pseudoStyles[pseudo] || { content: "none" };
       if (nodes.trackInlineBackground) {
         const inlineBackground = element.style.getPropertyValue("background-color");
         if (inlineBackground) {
@@ -1469,6 +1490,135 @@ test("currentColor mask icons follow the foreground without preserving masked su
   }
   engine.clear();
   assert.equal(icon.style.getPropertyValue("color"), "");
+});
+
+test("themes tiled paper behind document sections while preserving artwork", async () => {
+  const core = await loadCore();
+  const backdrop = {
+    rect: { width: 1400, height: 400 }, backgroundRepeat: "repeat-x",
+    backgroundImage: 'url("https://example.com/paper.jpg")'
+  };
+  const { document, window, byId } = createMockDom({ innerWidth: 2200, tree: [
+    { tag: "section", id: "catalog", ...backdrop, children: [{ tag: "h2", id: "heading" }] },
+    { id: "two-columns", ...backdrop, rect: { width: 980, height: 600 }, backgroundRepeat: "repeat-y",
+      backgroundPositionX: "100%", backgroundPositionY: "100%", children: [{ tag: "p", id: "overview" }] },
+    { tag: "section", id: "photo", ...backdrop, backgroundRepeat: "no-repeat", children: [{ tag: "h2" }] },
+    { tag: "figure", id: "artwork", ...backdrop, children: [{ tag: "h2" }] }
+  ] });
+  const engine = core.createEngine({ document, window });
+  engine.apply({ appearance: "dark" });
+  for (const id of ["catalog", "two-columns"]) {
+    assert.equal(byId.get(id).style.getPropertyValue("background-image"), "none", id);
+    assert.equal(byId.get(id).style.getPropertyValue("background-color"), core.PALETTES.moon.base, id);
+  }
+  for (const id of ["heading", "overview"]) assert.equal(byId.get(id).style.getPropertyValue("color"), core.PALETTES.moon.text, id);
+  for (const id of ["photo", "artwork"]) assert.equal(byId.get(id).style.getPropertyValue("background-image"), "");
+  engine.clear();
+  for (const id of ["catalog", "two-columns"]) assert.equal(byId.get(id).style.getPropertyValue("background-image"), "", id);
+});
+
+test("retains authored paper behind a wordmark when the surrounding paper changes tone", async () => {
+  const core = await loadCore();
+  const { document, window, byId } = createMockDom({ tree: [
+    { backgroundColor: "#242424", children: [
+      { id: "wordmark", tag: "h1", width: "170px", backgroundRepeat: "no-repeat",
+        backgroundImage: 'url("masthead.png")', children: [{ tag: "a", text: "Catalogue", textIndent: "-999px" }] },
+      { id: "heading", tag: "h1", width: "170px", backgroundRepeat: "no-repeat",
+        backgroundImage: 'url("masthead.png")', children: [{ tag: "a", text: "New entries" }] }
+    ] }
+  ] });
+  const engine = core.createEngine({ document, window });
+  const wordmark = byId.get("wordmark").style;
+  engine.apply({ appearance: "light" });
+  assert.equal(wordmark.getPropertyValue("background-color"), "#242424");
+  assert.equal(wordmark.getPropertyValue("background-image"), "");
+  assert.equal(byId.get("heading").style.getPropertyValue("background-color"), "");
+  engine.apply({ appearance: "dark" });
+  assert.equal(wordmark.getPropertyValue("background-color"), "");
+  engine.clear();
+  assert.equal(wordmark.getPropertyValue("background-color"), "");
+});
+
+test("interprets cropped panel backgrounds by their rendered coverage and paint", async () => {
+  const core = await loadCore();
+  const pending = [];
+  const sprites = new Map([
+    ["/paper.png", [248, 248, 248, 255]],
+    ["/decoration.png", [0, 0, 0, 0]],
+    ["/illustration.png", [220, 26, 40, 255]]
+  ]);
+  const tree = Array.from(sprites.keys(), (path) => ({
+    id: path, rect: { width: 240, height: 60 }, backgroundRepeat: "no-repeat", backgroundPositionY: "-70px",
+    backgroundImage: `url("https://example.com${path}")`, children: [{ id: `${path}-label`, tag: "p", text: "Recent entries" }]
+  }));
+  const { document, window, byId } = createMockDom({ tree, Image: class {
+    naturalWidth = 320;
+    naturalHeight = 180;
+    set src(value) {
+      const path = new URL(value).pathname;
+      this._fill = sprites.get(path);
+      if (path === "/paper.png") this._topEdgeAlpha = 208;
+      pending.push(this);
+    }
+  } });
+  const engine = core.createEngine({ document, window });
+  engine.apply({ appearance: "dark" });
+  assert.equal(pending.length, 3);
+  for (const image of pending) image.onload();
+  window.flushAllFrames();
+  assert.equal(byId.get("/paper.png").style.getPropertyValue("background-image"), "none");
+  assert.equal(byId.get("/paper.png-label").style.getPropertyValue("color"), core.PALETTES.moon.text);
+  assert.equal(byId.get("/decoration.png").style.getPropertyValue("background-image"), "");
+  assert.equal(byId.get("/decoration.png-label").style.getPropertyValue("color"), core.PALETTES.moon.text);
+  assert.equal(byId.get("/illustration.png").style.getPropertyValue("background-image"), "");
+  assert.equal(byId.get("/illustration.png-label").style.getPropertyValue("color"), "");
+  engine.clear();
+  assert.equal(byId.get("/paper.png").style.getPropertyValue("background-image"), "");
+});
+
+test("keeps sprites and translucent control states distinct across palettes", async () => {
+  const core = await loadCore();
+  const sprite = {
+    width: "20px", height: "20px",
+    backgroundImage: 'image-set(url("icons.png") 1dppx, url("icons-large.png") 2dppx)'
+  };
+  const dot = { width: "8px", height: "8px", borderRadius: "50%" };
+  const { document, window, byId } = createMockDom({ trackInlineBackground: true, tree: [
+    { tag: "button", children: [{ ...sprite, tag: "i", id: "search", color: "#111111" }] },
+    { tag: "button", ...sprite, id: "pause", color: "#ffffff" },
+    { tag: "button", id: "toggle", width: "28px", height: "28px", pseudoStyles: {
+      "::before": { ...sprite, content: '""', color: "#111111" }
+    } },
+    { tag: "button", ...sprite, id: "tinted-icon", color: "#1177ee" },
+    { ...sprite, tag: "i", id: "illustration", color: "#111111" },
+    { tag: "button", children: [{ ...dot, tag: "span", id: "selected", backgroundColor: "rgba(0, 0, 0, .3)" }] },
+    { tag: "button", children: [{ ...dot, tag: "span", id: "unselected", backgroundColor: "rgba(0, 0, 0, .1)" }] },
+    { id: "meter", height: "2px", backgroundColor: "rgba(255, 255, 255, .2)", children: [
+      { id: "value", height: "2px", backgroundColor: "rgba(255, 255, 255, .7)" }
+    ] }
+  ] });
+  const engine = core.createEngine({ document, window });
+  const value = (id, property) => byId.get(id).style.getPropertyValue(property);
+  for (const appearance of ["dark", "light"]) {
+    engine.apply({ appearance });
+    assert.equal(value("search", "filter"), appearance === "dark" ? "invert(1)" : "");
+    assert.equal(value("pause", "filter"), appearance === "light" ? "brightness(0.3)" : "");
+    assert.equal(value("toggle", "--rosewash-before-sprite-filter"), appearance === "dark" ? "invert(1)" : "");
+    assert.equal(value("tinted-icon", "filter"), "");
+    assert.equal(value("illustration", "filter"), "");
+    const ink = core.parseColor(core.PALETTES[`rose-pine-${appearance}`].text);
+    const paintedOpacity = (id) => core.parseColor(value(id, "background-color")).alpha;
+    for (const [id, alpha] of [["selected", 0.3], ["unselected", 0.1], ["meter", 0.2], ["value", 0.7]]) {
+      const paint = plain(core.parseColor(value(id, "background-color")));
+      assert.ok(paint.alpha >= alpha, id);
+      assert.deepEqual(paint, { ...ink, alpha: paint.alpha }, id);
+    }
+    assert.ok(paintedOpacity("selected") > paintedOpacity("unselected"));
+    assert.ok(paintedOpacity("value") > paintedOpacity("meter"));
+  }
+  engine.clear();
+  assert.equal(value("pause", "filter"), "");
+  assert.equal(value("value", "background-color"), "");
 });
 
 test("ordinary code text follows the palette while highlighted code and editors remain protected", async () => {

@@ -40,6 +40,15 @@ html[data-rosewash-theme] ::selection {
   color: var(--rosewash-text);
 }
 
+/* Pseudo-elements cannot receive the engine's inline filter directly. */
+html[data-rosewash-theme] [style*="--rosewash-before-sprite-filter:"]::before {
+  filter: var(--rosewash-before-sprite-filter) !important;
+}
+
+html[data-rosewash-theme] [style*="--rosewash-after-sprite-filter:"]::after {
+  filter: var(--rosewash-after-sprite-filter) !important;
+}
+
 /* Site shells that paint top bars via CSS-in-JS (e.g. Zhihu AppHeader, Bilibili header). */
 html[data-rosewash-theme] :is(.AppHeader, .LeanAppHeaderBar, .MobileAppHeader, .bili-header__bar.slide-down, .bili-header .mini-header):not(
   :where([data-rosewash-ignore], [data-rosewash-ignored], [data-rosewash-player]),

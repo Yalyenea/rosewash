@@ -394,7 +394,13 @@ Helpers classify opaque colors, chromatic fills and text, neutral borders,
 and generated gradients. A background containing `url()` is generally treated
 as media, including backgrounds with both image and gradient layers. A single
 image repeated on both axes on the document root or body, with an explicit
-pixel tile size, is treated as a page surface.
+pixel tile size, is treated as a page surface. Horizontally or vertically
+repeated images can also supply the paper for a wide reading section.
+
+For small panels with real text and an offset raster background, the engine
+samples the visible sprite frame. It uses same-origin images or CDN images
+that allow anonymous CORS. Nearly solid neutral frames become palette paper.
+Sparse frames retain the artwork and let nearby text follow the palette.
 
 ### Full-page cover (`processElement`)
 
@@ -449,11 +455,18 @@ For each non-skipped element:
    nearest painted ancestor retain that ancestor's paper color. This preserves
    spacing borders such as the one below Dot's composer.
 
-Inline SVGs containing text elements use a separate paint pass.
+Low-contrast controls can use foreground treatment for neutral sprite images,
+including those painted by `::before` and `::after`. Thin tracks and small
+state markers preserve their relative opacity differences in the new palette.
+Raster wordmarks that replace linked heading text can keep their original
+backing when the surrounding surface changes tone.
+
+Inline SVGs containing text elements and small SVGs inside controls use a
+separate paint pass.
 Solid label and mark colors are checked against the plot surface or a solid
 rectangle behind the label. The pass preserves readable series colors, paint
-servers, definitions, and deliberately faint guides. Text over CSS image
-backgrounds retains its authored paint. The skip list protects media, canvas,
+servers, definitions, and deliberately faint guides. Text over image-backed
+content retains its authored paint. The skip list protects media, canvas,
 iframes, form controls, editors, rendered formulas, and
 `[data-rosewash-ignore]`.
 

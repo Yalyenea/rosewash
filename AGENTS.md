@@ -23,6 +23,10 @@ Guidance for coding agents working in the Rosewash repository.
 
 - Prefer small, explicit changes. Do not add fallback or compatibility layers
   unless required.
+- Fix recurring theme and contrast problems in the shared engine. Base rules
+  on standard element semantics and rendered styles. Use affected sites as
+  verification cases and check a representative fixture with unrelated names
+  and markup. Keep site-specific code for explicitly requested site layouts.
 - Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.
 - Treat existing UI and interactions as constraints. Add new functionality within
   the established layout, colors, and control styles. Explain the proposed change

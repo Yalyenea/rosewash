@@ -1453,14 +1453,95 @@
       && /\b(?:linear|radial|conic|repeating-linear|repeating-radial|repeating-conic)-gradient\(/.test(value);
   }
 
+  function isSingleImageUrl(value) {
+    return /^url\("(?:[^"\\]|\\.)*"\)$/.test(value);
+  }
+
   function isTiledPageBackground(style, image) {
     // An explicitly sized tile repeated across the document acts as paper.
     // Default-sized images and layers mixed with gradients may be artwork.
-    if (!/^url\("(?:[^"\\]|\\.)*"\)$/.test(image)
+    if (!isSingleImageUrl(image)
       || !/^repeat(?: repeat)?$/.test(style.backgroundRepeat)) return false;
     const dimensions = style.backgroundSize.split(" ");
     return dimensions.some((value) => value.endsWith("px"))
       && dimensions.every((value) => value === "auto" || value.endsWith("px"));
+  }
+
+  function isSectionPaperTile(style, image) {
+    if (!isSingleImageUrl(image)) return false;
+    const repeat = style.backgroundRepeat;
+    // Landscape strips draw section fades, while vertical strips often draw
+    // the main and sidebar papers of a legacy fixed-width layout.
+    return (/^(?:repeat-x|repeat no-repeat)$/.test(repeat) && /^(?:0%|0px)$/.test(style.backgroundPositionY))
+      || (/^(?:repeat-y|no-repeat repeat)$/.test(repeat) && /^(?:0px|0%|50%|100%)$/.test(style.backgroundPositionX));
+  }
+
+  function classifyBackgroundSample(pixels) {
+    let visible = 0;
+    let paper = 0;
+    let opaque = 0;
+    let low = 255;
+    let high = 0;
+    for (let index = 0; index < pixels.length; index += 4) {
+      const [red, green, blue, alpha] = pixels.subarray(index, index + 4);
+      if (alpha < 32) continue;
+      visible += 1;
+      if (Math.max(red, green, blue) - Math.min(red, green, blue) > 18) continue;
+      if (alpha >= 230) opaque += 1;
+      const lightness = luminance({ red, green, blue });
+      low = Math.min(low, lightness);
+      high = Math.max(high, lightness);
+      paper += 1;
+    }
+    const area = pixels.length / 4;
+    if (visible <= area * 0.2) return "decoration";
+    // Interpolation along a sprite's edges can lower the outer pixels' alpha.
+    if (paper >= area * 0.94 && opaque >= area * 0.8 && high - low <= 36 && (low >= 200 || high <= 55)) return "paper";
+    return "media";
+  }
+
+  const INTERACTIVE_SELECTOR = "a, button, label, [role='button'], [role='tab'], [role='slider'], [role='progressbar']";
+
+  function isIconSized(style, maxWidth = 40) {
+    const width = parseFloat(style.width);
+    const height = parseFloat(style.height);
+    return width >= 8 && width <= maxWidth && height >= 8 && height <= 40;
+  }
+
+  function isSpriteBackground(style) {
+    // Sprite frames are clipped to an icon-sized box, often with negative
+    // offsets or density variants. Leave ordinary background artwork alone.
+    const offset = style.backgroundPositionX?.startsWith("-") || style.backgroundPositionY?.startsWith("-");
+    return /^(?:-webkit-)?image-set\(/.test(style.backgroundImage)
+      || (offset && isSingleImageUrl(style.backgroundImage));
+  }
+
+  function spriteControlFor(element, style, window) {
+    if (!isIconSized(style, 80) || !isSpriteBackground(style)) return null;
+    const control = element.closest(INTERACTIVE_SELECTOR);
+    if (element === control) return control;
+    if (parseFloat(style.width) > 40) return null;
+    if (element.querySelector?.(":scope > input[type='checkbox'], :scope > input[type='radio']")) return element;
+    if (element.firstChild) return null;
+    if (control) return control;
+    const parent = element.parentElement;
+    // A custom slider's thumb can be drawn inside a thin track with no role.
+    if (parent && style.position === "absolute") {
+      const trackHeight = parseFloat(window.getComputedStyle(parent).height);
+      if (trackHeight >= 1 && trackHeight <= 4) return parent;
+    }
+    return null;
+  }
+
+  function isTranslucentControlPaint(element, style, color) {
+    if (!color || color.alpha < 0.06 || color.alpha >= 0.95) return false;
+    const width = parseFloat(style.width);
+    const height = parseFloat(style.height);
+    // A thin track can contain a thumb or a second track. Round indicators
+    // inside controls can use the same translucent ink for each state.
+    if (height >= 1 && height <= 4 && !element.textContent?.trim()) return true;
+    return width >= 4 && width <= 16 && width === height && parseFloat(style.borderRadius) >= width / 2
+      && !element.firstChild && Boolean(element.closest(INTERACTIVE_SELECTOR));
   }
 
   // Design-system tokens often paint ::before/::after. Inline element styles
@@ -1741,6 +1822,8 @@
     let surfaceRecords = new WeakMap();
     // Scratch 2D context for canvas backdrop sampling, created lazily.
     let backdropSampler = null;
+    let spriteSampler = null;
+    const spriteImages = new Map();
     let backdropTimer = 0;
     let lastBackdropCheck = -Infinity;
 
@@ -2032,16 +2115,93 @@
       );
     }
 
-    function isReadingSurface(element, backgroundImage, background) {
+    function isReadingSection(element, minimumWidth = window.innerWidth * 0.65) {
       // Size and document content distinguish a page-sized colored sheet from
       // a badge, chart, or illustration that uses color to convey meaning.
       if (!["DIV", "SECTION", "ARTICLE", "MAIN"].includes(element.tagName)
-        || backgroundImage !== "none" || !isOpaqueColor(background)
         || !element.children.length || !element.getBoundingClientRect) return false;
       const rect = element.getBoundingClientRect();
-      return rect.width >= window.innerWidth * 0.65 && rect.height >= window.innerHeight * 0.3
+      return rect.width >= minimumWidth && rect.height >= window.innerHeight * 0.3
         && !element.closest("button, a, figure, [role='button'], [role='img'], [role='dialog']")
         && Boolean(element.querySelector("h1, h2, h3, p, [role='heading']"));
+    }
+
+    function isImageWordmark(element, style) {
+      if (element.tagName !== "H1" || style.backgroundRepeat !== "no-repeat"
+        || !isSingleImageUrl(style.backgroundImage) || element.children.length !== 1) return false;
+      const link = element.children[0];
+      if (link.tagName !== "A" || !link.textContent?.trim()) return false;
+      const width = parseFloat(style.width);
+      return width > 0 && parseFloat(window.getComputedStyle(link).textIndent) <= -width;
+    }
+
+    function classifyPanelSprite(element, style, background) {
+      // Sample only cropped image frames behind real text on small panels.
+      if (background?.alpha !== 0 || style.backgroundRepeat !== "no-repeat" || style.backgroundOrigin !== "padding-box"
+        || !/^(?:auto|auto auto)$/.test(style.backgroundSize) || !isSingleImageUrl(style.backgroundImage)
+        || !["DIV", "SECTION", "ASIDE", "HEADER"].includes(element.tagName)) return null;
+      const pixelOffset = /^(?:0%|-?\d+(?:\.\d+)?px)$/;
+      if (!pixelOffset.test(style.backgroundPositionX) || !pixelOffset.test(style.backgroundPositionY)) return null;
+      const x = parseFloat(style.backgroundPositionX);
+      const y = parseFloat(style.backgroundPositionY);
+      if (x >= 0 && y >= 0) return null;
+      const width = element.clientWidth;
+      const height = element.clientHeight;
+      if (!(width >= 120 && height >= 24 && height <= 260) || !element.textContent?.trim()) return null;
+      let url;
+      try {
+        url = new URL(style.backgroundImage.slice(5, -2), document.location.href);
+      } catch {
+        return null;
+      }
+      if (!/^https?:$/.test(url.protocol)) return null;
+      let entry = spriteImages.get(url.href);
+      if (!entry) {
+        if (spriteImages.size >= 32) return null;
+        const image = new window.Image();
+        entry = { image, waiting: new Set(), frames: new Map(), ready: false };
+        spriteImages.set(url.href, entry);
+        // Read CDN pixels only when the asset permits anonymous CORS access.
+        if (url.origin !== document.location.origin) image.crossOrigin = "anonymous";
+        image.onload = () => {
+          entry.ready = true;
+          if (activePalette) {
+            for (const panel of entry.waiting) {
+              if (panel.isConnected !== false) scheduleScan(panel);
+            }
+          }
+          entry.waiting = null;
+        };
+        image.onerror = () => { entry.waiting = null; };
+        image.src = url.href;
+      }
+      if (!entry.ready) {
+        entry.waiting?.add(element);
+        return null;
+      }
+      const key = `${width}:${height}:${x}:${y}`;
+      if (entry.frames.has(key)) return entry.frames.get(key);
+      let classification = "media";
+      try {
+        const size = 8;
+        if (!spriteSampler) {
+          const canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          spriteSampler = canvas.getContext("2d", { willReadFrequently: true });
+        }
+        const { image } = entry;
+        spriteSampler.clearRect(0, 0, size, size);
+        spriteSampler.drawImage(image, x * size / width, y * size / height,
+          image.naturalWidth * size / width, image.naturalHeight * size / height);
+        classification = classifyBackgroundSample(spriteSampler.getImageData(0, 0, size, size).data);
+      } catch {
+        // Keep the original rendering if the browser cannot sample the image.
+        spriteSampler = null;
+      }
+      if (entry.frames.size >= 32) entry.frames.clear();
+      entry.frames.set(key, classification);
+      return classification;
     }
 
     function readTintSnapshot({ element, font, tint, chart, skipElement }) {
@@ -2077,9 +2237,25 @@
       const backgroundImage = computedStyle.backgroundImage;
       const hasBackgroundImage = Boolean(backgroundImage && backgroundImage !== "none");
       const generatedBackground = hasBackgroundImage && isGeneratedBackgroundImage(backgroundImage);
-      const tiledPageBackground = hasBackgroundImage && isPageElement(element, document)
-        && isTiledPageBackground(computedStyle, backgroundImage);
+      // Fixed-width reading columns still use paper tiles on wide viewports.
+      const tiledSection = hasBackgroundImage && isSectionPaperTile(computedStyle, backgroundImage)
+        && isReadingSection(element, Math.min(window.innerWidth * 0.65, 800));
+      const tiledPageBackground = tiledSection || (hasBackgroundImage && isPageElement(element, document)
+        && isTiledPageBackground(computedStyle, backgroundImage));
+      const panelSprite = hasBackgroundImage && !generatedBackground && !tiledPageBackground
+        && classifyPanelSprite(element, computedStyle, background);
       const color = computedStyle.color;
+      const spriteControl = hasBackgroundImage && !generatedBackground && background?.alpha === 0
+        && spriteControlFor(element, computedStyle, window);
+      let pseudoSprites;
+      if (!hasBackgroundImage && isIconSized(computedStyle, 80) && element.closest(INTERACTIVE_SELECTOR) === element) {
+        for (const pseudo of ["before", "after"]) {
+          const style = window.getComputedStyle(element, `::${pseudo}`);
+          if (style.content === '""' && isIconSized(style) && isSpriteBackground(style)) {
+            (pseudoSprites ??= []).push({ property: `--rosewash-${pseudo}-sprite-filter`, color: style.color, filter: style.filter });
+          }
+        }
+      }
       let borders;
       for (const side of BORDER_SIDES) {
         const style = computedStyle[side.style];
@@ -2091,8 +2267,11 @@
       }
       return {
         element, tint, skipElement, fontFamily, background, hasBackgroundImage, generatedBackground,
-        tiledPageBackground, color, borders,
-        readingSurface: isReadingSurface(element, backgroundImage, background),
+        tiledPageBackground, panelSprite, color, borders,
+        spriteControl, filter: spriteControl ? computedStyle.filter : null, pseudoSprites,
+        imageWordmark: hasBackgroundImage && isImageWordmark(element, computedStyle),
+        readingSurface: tiledSection || (!hasBackgroundImage && isOpaqueColor(background) && isReadingSection(element)),
+        translucentControlPaint: !hasBackgroundImage && isTranslucentControlPaint(element, computedStyle, background),
         gradientText: generatedBackground
           && (computedStyle.backgroundClip === "text" || computedStyle.webkitBackgroundClip === "text"),
         maskImage: !hasBackgroundImage && backgroundColor === color ? computedStyle.maskImage : null,
@@ -2161,6 +2340,23 @@
       }
     }
 
+    function tintControlSprite(element, control, property, color, filter, surface) {
+      const ownFilter = originalStyles.get(element)?.[property];
+      const controlFilter = originalStyles.get(control)?.filter;
+      if (surface.media || (ownFilter && matchesOverride(element, property, ownFilter))
+        || (controlFilter && matchesOverride(control, "filter", controlFilter))) return;
+      let ink = readColor(color);
+      const paper = readColor(surface.fill);
+      if (!ink) return;
+      // Descendants can see their control's already-themed ink on later scans.
+      // Recover the authored tone before comparing it with the new surface.
+      const inherited = textRecords.get(control);
+      if (inherited?.fill === hexColor(ink)) ink = readColor(inherited.original);
+      if (accentRoleFor(oklchParts(ink)) >= 0 || contrastRatio(ink, paper) >= 3) return;
+      const correction = luminance(ink) >= 128 ? "brightness(0.3)" : "invert(1)";
+      setStyle(element, property, filter && filter !== "none" ? `${filter} ${correction}` : correction);
+    }
+
     function processSnapshot(snapshot) {
       const element = snapshot.element;
       if (snapshot.chart) {
@@ -2199,10 +2395,23 @@
         && background?.alpha === 1 && hexColor(background) === previousSurface.fill) {
         background = previousSurface.original;
       }
-      const { hasBackgroundImage, generatedBackground, tiledPageBackground, gradientText } = snapshot;
-      const mediaBackground = hasBackgroundImage && !generatedBackground && !tiledPageBackground;
+      const { hasBackgroundImage, generatedBackground, tiledPageBackground, panelSprite, gradientText } = snapshot;
+      const mediaBackground = hasBackgroundImage && !generatedBackground && !tiledPageBackground
+        && panelSprite !== "paper" && panelSprite !== "decoration";
+      if (snapshot.spriteControl) {
+        const surface = textSurfaceFor(composedParent(element), palette);
+        tintControlSprite(element, snapshot.spriteControl, "filter", snapshot.color, snapshot.filter, surface);
+        if (!surface.media && snapshot.borders) tintBorders(element, snapshot.borders, palette, background, surface);
+      }
       if (mediaBackground) {
         // Text over an image belongs to that image's own foreground pairing.
+        if (snapshot.imageWordmark) {
+          const { original, fill } = textSurfaceFor(composedParent(element), palette);
+          if (original?.alpha === 1 && fill && contrastRatio(original, readColor(fill)) >= 3) {
+            // Keep the authored backing behind lettering baked into a logo.
+            setStyle(element, "background-color", hexColor(original));
+          }
+        }
         surfaceRecords.set(element, { media: true });
       }
       // A single-color mask on an empty element can draw a glyph with currentColor.
@@ -2214,6 +2423,19 @@
         setStyle(element, "-webkit-text-fill-color", "currentColor");
       }
       const pageElement = isPageElement(element, document);
+
+      // Tracks and small state markers use different strengths of the same
+      // neutral ink. Raise faint strengths while keeping their relative order.
+      const controlPaint = snapshot.translucentControlPaint && !maskedInk
+        && (hexColor(background) === palette.text || accentRoleFor(oklchParts(background)) < 0);
+      const themedControlPaint = controlPaint && hexColor(background) === palette.text
+        && override && matchesOverride(element, "background-color", override);
+      if (controlPaint && !themedControlPaint && !textSurfaceFor(composedParent(element), palette).media) {
+        const { red, green, blue } = readColor(palette.text);
+        const strength = background.alpha < 0.8 ? Math.sqrt(background.alpha * 0.8) : background.alpha;
+        surfaceRecords.delete(element);
+        setStyle(element, "background-color", `rgb(${red} ${green} ${blue} / ${strength})`);
+      }
 
       const knownChromeClass = hasPageChromeClass(elementClassName(element));
       // Semantic headers / known site shells still paint when the root is
@@ -2231,11 +2453,11 @@
       }
 
       // Gradients and document paper tiles give way to the palette's surfaces.
-      const coverSurface = !gradientText && !maskedInk && !pageChromeTinted
+      const coverSurface = !gradientText && !maskedInk && !pageChromeTinted && !controlPaint
         && !mediaBackground
-        && (isCoverSurfaceBackground(background, { pageElement }) || generatedBackground || tiledPageBackground);
+        && (isCoverSurfaceBackground(background, { pageElement }) || generatedBackground || tiledPageBackground || panelSprite === "paper");
       if (coverSurface) {
-        if (generatedBackground || tiledPageBackground) {
+        if (generatedBackground || tiledPageBackground || panelSprite === "paper") {
           setStyle(element, "background-image", "none");
         }
         const useAccent = element.tagName === "BUTTON" || element.tagName === "A"
@@ -2261,6 +2483,11 @@
       // chrome. Resolve text against that paper, even when its color inherits.
       const surface = textSurfaceFor(element, palette);
       if (!surface.media) {
+        if (snapshot.pseudoSprites) {
+          for (const sprite of snapshot.pseudoSprites) {
+            tintControlSprite(element, element, sprite.property, sprite.color, sprite.filter, surface);
+          }
+        }
         tintText(element, gradientText ? { color: palette.text, textFill: palette.text } : snapshot, palette, surface);
         if (snapshot.borders) tintBorders(element, snapshot.borders, palette, background, surface);
       }
@@ -2505,7 +2732,12 @@
         if (!charts.has(svg)) {
           const hasLabels = svg.querySelector("text");
           const hasRects = hasLabels && Boolean(svg.querySelector("rect"));
-          charts.set(svg, hasLabels ? {
+          // Small SVGs inside controls can use fixed white or black paint.
+          // Use the same contrast check as graphics with labels.
+          const control = !hasLabels && svg.closest(INTERACTIVE_SELECTOR);
+          const box = control && svg.getBoundingClientRect();
+          const icon = box && box.width > 0 && box.width <= 48 && box.height > 0 && box.height <= 48;
+          charts.set(svg, hasLabels || icon ? {
             hasRects, viewport: null, plates: [], opacities: new WeakMap()
           } : null);
         }

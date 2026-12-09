@@ -15,6 +15,8 @@
 - Improve arXiv subject navigation and keep paper resources and related links
   available in the immersive layout. Keep the HTML contents menu within reach
   while reading.
+- Keep small controls readable and theme image-based interface surfaces on
+  sites such as QQ Music and NetEase Cloud Music.
 
 ## 0.3.0 - 2026-12-03
 
