@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.1 - 2026-12-10
+
 - Trim unused CSS, custom properties, offscreen DOM, and oversized images across
   website snapshots and layout demos, and keep visited preview groups mounted
   with cached blob URLs so switching groups never reloads.
