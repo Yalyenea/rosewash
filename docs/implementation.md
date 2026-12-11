@@ -832,10 +832,11 @@ when Rosewash is enabled, X is not blocked, and `xCompactLayout` is true.
 
 - From 720px, `x.css` collapses X's native navigation to an 88px rail and
   hides the right sidebar and floating dock. The main column and timeline
-  share the selected width. The column centers in the viewport when space
-  permits and keeps at least 12px clear of the rail.
-  The rail and profile cards use X's native interactions. Below 720px, the
-  layout follows X's defaults.
+  share the selected width. The column centers in the space beside the rail
+  and shrinks to keep at least 12px clear on either side. A 52px icon has an
+  18px inset from the left, which also sets the rail's top inset. The column's
+  vertical dividers use a translucent foreground color. The rail and profile
+  cards use X's native interactions. Below 720px, the layout follows X's defaults.
 - The `Legacy X (rweb)` section scopes the old layout to the banner, which
   stays mounted while navigation replaces the primary column. Remove the
   section once X finishes migrating signed-in traffic.

@@ -268,10 +268,10 @@ enable switches. It skips the current post, ancestors, and quoted content.
 
 Optional site-specific layouts are isolated under `src/sites/`. When
 `xCompactLayout` is on, X pages from 720px get a compact navigation rail and
-an adjustable centered timeline. The selected width shrinks to the available
-viewport. Thread pages stay on that same single column; below 720px, and when
-Rosewash is disabled, X is blocked, or the option is off, X keeps its native
-layout.
+an adjustable timeline centered in the area beside it. The selected width
+shrinks to keep at least 12px clear on both sides of the column. Thread pages
+use the same single column. Below 720px, and when Rosewash is disabled, X is
+blocked, or the option is off, X keeps its native layout.
 
 The Zhihu clean layout is the same kind of optional overlay. When
 `zhihuArticleLayout` is on, home (`/`, `/follow`, `/hot`), `/question/{id}`,

@@ -19,6 +19,8 @@
   sites such as QQ Music and NetEase Cloud Music.
 - Hide explicitly marked, dismissible top announcements inside embedded apps
   such as Stitch.
+- Center the X compact column within the area beside the navigation rail,
+  align the rail's top and left insets, and soften the column dividers.
 
 ## 0.3.0 - 2026-12-03
 

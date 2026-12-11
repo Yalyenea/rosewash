@@ -237,7 +237,7 @@ test("centers the X grid and applies the selected width to the timeline", async 
   assert.ok(rule);
   assert.match(rule, /grid-template-columns:\s*minmax\(0, 1fr\) !important/);
   assert.match(rule, /inline-size:\s*min\(var\(--x-main-column-width\), calc\(100% - 24px\)\) !important/);
-  assert.match(rule, /margin-inline-start:\s*max\(\s*12px,\s*calc\(\(100% - var\(--x-main-column-width\) - var\(--rosewash-x-rail\)\) \/ 2\)\s*\) !important/);
+  assert.match(rule, /margin-inline:\s*auto !important/);
   assert.match(rule, /--x-main-column-width:\s*var\(--rosewash-x-single\) !important/);
   assert.match(rule, /--x-timeline-max-width:\s*var\(--x-main-column-width\) !important/);
 });

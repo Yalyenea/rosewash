@@ -9,6 +9,8 @@ html[data-rosewash-x-hide-ads]
 @media (min-width: 720px) {
   html[data-rosewash-x-compact] {
     --rosewash-x-rail: 88px;
+    --rosewash-x-rail-item: 52px;
+    --rosewash-x-rail-inset: calc((var(--rosewash-x-rail) - var(--rosewash-x-rail-item)) / 2);
     --rosewash-x-single: 600px;
   }
 
@@ -25,18 +27,23 @@ html[data-rosewash-x-hide-ads]
 
   html[data-rosewash-x-compact] div:has(> [data-rail-overflow]) {
     margin-inline: auto !important;
+    padding-block-start: var(--rosewash-x-rail-inset) !important;
   }
 
-  /* Size and center the feed using the space left by the rail and scrollbar. */
+  /* The grid track already excludes the rail. Split its spare space evenly. */
   html[data-rosewash-x-compact] div:has(> div > [data-rail-overflow]) + div:has(> main + aside) {
     --x-main-column-width: var(--rosewash-x-single) !important;
     --x-timeline-max-width: var(--x-main-column-width) !important;
     grid-template-columns: minmax(0, 1fr) !important;
     inline-size: min(var(--x-main-column-width), calc(100% - 24px)) !important;
-    margin-inline-start: max(
-      12px,
-      calc((100% - var(--x-main-column-width) - var(--rosewash-x-rail)) / 2)
-    ) !important;
+    margin-inline: auto !important;
+  }
+
+  /* Paint the existing side strokes over the theme engine's inline border colors. */
+  html[data-rosewash-x-compact] div:has(> div > [data-rail-overflow]) + div > main,
+  html[data-rosewash-x-compact] #react-root main[role="main"] [data-testid="primaryColumn"] {
+    --rosewash-x-divider: color-mix(in srgb, var(--rosewash-text, currentColor) 14%, transparent);
+    border-image: linear-gradient(var(--rosewash-x-divider), var(--rosewash-x-divider)) 1 / 0 1 !important;
   }
 
   html[data-rosewash-x-compact] div:has(> div > [data-rail-overflow]) + div > main + aside,
@@ -66,8 +73,12 @@ html[data-rosewash-x-hide-ads] #react-root
         max-inline-size: var(--rosewash-x-rail) !important;
       }
 
+      div:has(> h1 > a[href="/home"]) {
+        padding-block-start: var(--rosewash-x-rail-inset) !important;
+      }
+
       nav {
-        inline-size: 52px !important;
+        inline-size: var(--rosewash-x-rail-item) !important;
       }
 
       :is(nav a, nav [role="button"], [data-testid="SideNav_NewTweet_Button"], [data-testid="SideNav_AccountSwitcher_Button"]) {
@@ -75,7 +86,7 @@ html[data-rosewash-x-hide-ads] #react-root
         align-self: center !important;
         justify-content: center !important;
         padding-inline: 0 !important;
-        inline-size: 52px !important;
+        inline-size: var(--rosewash-x-rail-item) !important;
       }
 
       :is(nav a, nav [role="button"]) span,
@@ -87,7 +98,7 @@ html[data-rosewash-x-hide-ads] #react-root
 
       :is([data-testid="SideNav_NewTweet_Button"], [data-testid="SideNav_AccountSwitcher_Button"]) {
         background-color: transparent !important;
-        block-size: 52px !important;
+        block-size: var(--rosewash-x-rail-item) !important;
       }
 
       /* rweb replaces the native compose icon with text on wide viewports. */
@@ -106,11 +117,7 @@ html[data-rosewash-x-hide-ads] #react-root
       > div:has([data-testid="primaryColumn"]) {
         flex: none !important;
         inset-inline-start: 0 !important;
-        margin-inline-start: max(
-          12px,
-          calc((100% - var(--rosewash-x-single) - var(--rosewash-x-rail)) / 2)
-        ) !important;
-        margin-inline-end: auto !important;
+        margin-inline: auto !important;
         inline-size: min(var(--rosewash-x-single), calc(100% - 24px)) !important;
         max-inline-size: none !important;
       }
