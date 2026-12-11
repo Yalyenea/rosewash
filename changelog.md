@@ -21,6 +21,8 @@
   such as Stitch.
 - Center the X compact column within the area beside the navigation rail,
   align the rail's top and left insets, and soften the column dividers.
+- Preserve the contrast of titles over thumbnails on sites such as FragCoord
+  by keeping their original gradients, text colors, and shadows together.
 
 ## 0.3.0 - 2026-12-03
 

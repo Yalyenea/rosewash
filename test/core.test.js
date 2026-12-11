@@ -1120,6 +1120,8 @@ function createMockDom(nodes) {
       borderRadius: spec.borderRadius || "0px",
       width: spec.width || "auto",
       height: spec.height || "auto",
+      position: spec.position || "static",
+      visibility: spec.visibility || "visible",
       textIndent: spec.textIndent || "0px",
       colorScheme: spec.colorScheme || "normal",
       fontFamily: spec.fontFamily || "serif",
@@ -1149,8 +1151,14 @@ function createMockDom(nodes) {
         }
       },
       parentElement: parent,
+      get offsetParent() {
+        let ancestor = parent;
+        while (ancestor?._computed.position === "static") ancestor = ancestor.parentElement;
+        return ancestor;
+      },
       getRootNode() { return node.parentElement?.getRootNode() || node.parentNode || document; },
       children,
+      contains(child) { return child === node || node.querySelectorAll("*").includes(child); },
       clientWidth: spec.rect?.width || 0,
       clientHeight: spec.rect?.height || 0,
       get firstChild() { return spec.text || children[0] || null; },
@@ -1230,7 +1238,7 @@ function createMockDom(nodes) {
           walk(node);
           return collected;
         }
-        if (selector === "canvas" || selector === "video") {
+        if (selector === "canvas" || selector === "video" || selector === "img") {
           const collected = [];
           const walk = (current) => {
             for (const child of current.children) {
@@ -2049,6 +2057,57 @@ test("mixed image and gradient backgrounds survive tinting and refresh", async (
   assert.equal(byId.get("hero").style.getPropertyValue("background-image"), image);
   assert.equal(byId.get("header").style.getPropertyValue("background-image"), "");
   assert.equal(byId.get("gradient").style.getPropertyValue("background-image"), "");
+});
+
+test("keeps captions on images and themes adjacent gradients as pictures load or leave", async () => {
+  const core = await loadCore();
+  const gradient = "linear-gradient(transparent, rgba(0, 0, 0, 0.8))";
+  const picture = { left: 40, top: 20, right: 280, bottom: 20, width: 240, height: 0 };
+  const { document, window, byId } = createMockDom({ tree: [
+    { tag: "figure", position: "relative", children: [
+      { id: "art", tag: "picture", children: [{ id: "preview", tag: "img", rect: picture }] },
+      { tag: "div", children: [
+        { id: "caption", tag: "figcaption", position: "absolute", backgroundImage: gradient,
+          rect: { left: 52, top: 110, right: 268, bottom: 160, width: 216, height: 50 },
+          children: [{ id: "title", tag: "a", color: "#fff" }] }
+      ] },
+      { id: "below", position: "absolute", backgroundImage: gradient,
+        rect: { left: 40, top: 180, right: 280, bottom: 220, width: 240, height: 40 } }
+    ] }
+  ] });
+  const engine = core.createEngine({ document, window });
+  const art = byId.get("art");
+  const container = art.parentElement;
+  const caption = byId.get("caption");
+  const title = byId.get("title");
+  const below = byId.get("below");
+  caption.style.setProperty("background-image", gradient);
+  title.style.setProperty("color", "#fff");
+  title.style.setProperty("text-shadow", "0 0 6px #000");
+  engine.apply({ appearance: "light" });
+  assert.equal(caption.style.getPropertyValue("background-image"), "none");
+  assert.equal(title.style.getPropertyValue("color"), core.PALETTES.dawn.link);
+
+  Object.assign(picture, { bottom: 170, height: 150 });
+  document.dispatchEvent({ type: "load", target: byId.get("preview") });
+  window.flushFrames();
+  for (const appearance of ["light", "dark"]) {
+    engine.apply({ appearance });
+    assert.equal(caption.style.getPropertyValue("background-image"), gradient);
+    assert.equal(caption.style.getPropertyValue("background-color"), "");
+    assert.equal(title.style.getPropertyValue("color"), "#fff");
+    assert.equal(title.style.getPropertyValue("text-shadow"), "0 0 6px #000");
+    assert.equal(below.style.getPropertyValue("background-image"), "none");
+  }
+
+  container.children.shift();
+  window.deliverMutations([{ type: "childList", target: container, removedNodes: [art] }]);
+  window.flushFrames();
+  assert.equal(caption.style.getPropertyValue("background-image"), "none");
+  assert.notEqual(title.style.getPropertyValue("color"), "#fff");
+  engine.clear();
+  assert.equal(caption.style.getPropertyValue("background-image"), gradient);
+  assert.equal(title.style.getPropertyValue("color"), "#fff");
 });
 
 test("document paper tiles follow the palette and restore their authored background", async () => {

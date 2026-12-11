@@ -79,9 +79,11 @@ painted surface becomes Rose Pine:
   its own fill stays untouched.
   Wide, background-colored spacing borders on transparent elements follow
   the nearest painted ancestor, keeping Dot's composer spacing on the canvas.
-- CSS gradients are flattened to solid palette fills. Gradients clipped to text
+- Ordinary CSS gradients become solid palette fills. Gradients clipped to text
   become readable palette text without a surface fill. Backgrounds containing
   `url()` images generally retain all layers, including accompanying gradients.
+  Gradients on caption layers over rendered image elements also keep the
+  original foreground and shadows.
   A single image repeated on both axes on the document root or body with an
   explicit pixel tile size gives way to the palette fill.
   CSS mask icons drawn with `currentColor` follow the themed foreground.

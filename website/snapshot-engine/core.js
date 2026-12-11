@@ -1813,6 +1813,7 @@
     let playerLayoutTargets = new Set();
     let playerResizeObserver;
     let playerUpdatePending = false;
+    let imageOverlayContainers = null;
     let activePresetLight = null;
     let activePresetDark = null;
     let activeAppearance = null;
@@ -2204,6 +2205,37 @@
       return classification;
     }
 
+    function isImageOverlay(element, style, background) {
+      if (style.position !== "absolute" || background?.alpha >= 1) return false;
+      const container = element.offsetParent;
+      if (!container || isPageElement(container, document)) return false;
+      (imageOverlayContainers ??= new WeakSet()).add(container);
+      const box = element.getBoundingClientRect();
+      if (!box.width || !box.height) return false;
+      for (const image of container.querySelectorAll("img")) {
+        if (element.contains(image)) continue;
+        const frame = image.getBoundingClientRect();
+        // A caption below the image can share its container, but only a layer
+        // inside the image bounds uses the picture as its backdrop.
+        if (frame.width && frame.height && box.left >= frame.left - 1 && box.top >= frame.top - 1
+          && box.right <= frame.right + 1 && box.bottom <= frame.bottom + 1
+          && window.getComputedStyle(image).visibility === "visible") return true;
+      }
+      return false;
+    }
+
+    function imageOverlayContainerFor(element) {
+      if (!imageOverlayContainers) return null;
+      for (let parent = element; parent; parent = composedParent(parent)) {
+        if (imageOverlayContainers.has(parent)) return parent;
+      }
+      return null;
+    }
+
+    function containsImage(node) {
+      return isElementNode(node) && (node.tagName === "IMG" || node.querySelector("img"));
+    }
+
     function readTintSnapshot({ element, font, tint, chart, skipElement }) {
       const computedStyle = window.getComputedStyle(element);
       if (chart && element.ownerSVGElement) {
@@ -2237,6 +2269,9 @@
       const backgroundImage = computedStyle.backgroundImage;
       const hasBackgroundImage = Boolean(backgroundImage && backgroundImage !== "none");
       const generatedBackground = hasBackgroundImage && isGeneratedBackgroundImage(backgroundImage);
+      const gradientText = generatedBackground
+        && (computedStyle.backgroundClip === "text" || computedStyle.webkitBackgroundClip === "text");
+      const imageOverlay = generatedBackground && !gradientText && isImageOverlay(element, computedStyle, background);
       // Fixed-width reading columns still use paper tiles on wide viewports.
       const tiledSection = hasBackgroundImage && isSectionPaperTile(computedStyle, backgroundImage)
         && isReadingSection(element, Math.min(window.innerWidth * 0.65, 800));
@@ -2272,8 +2307,7 @@
         imageWordmark: hasBackgroundImage && isImageWordmark(element, computedStyle),
         readingSurface: tiledSection || (!hasBackgroundImage && isOpaqueColor(background) && isReadingSection(element)),
         translucentControlPaint: !hasBackgroundImage && isTranslucentControlPaint(element, computedStyle, background),
-        gradientText: generatedBackground
-          && (computedStyle.backgroundClip === "text" || computedStyle.webkitBackgroundClip === "text"),
+        gradientText, imageOverlay,
         maskImage: !hasBackgroundImage && backgroundColor === color ? computedStyle.maskImage : null,
         textFill: computedStyle.webkitTextFillColor,
         borderRadius: !hasBackgroundImage && background?.alpha >= 0.9 && !element.firstChild
@@ -2387,6 +2421,11 @@
       }
       const palette = activePalette;
       if (!snapshot.tint) return;
+      if (snapshot.imageOverlay) {
+        // Keep the gradient and the foreground it was authored to support.
+        surfaceRecords.set(element, { media: true });
+        return;
+      }
       let background = snapshot.background;
       const previousSurface = surfaceRecords.get(element);
       const override = originalStyles.get(element)?.["background-color"];
@@ -2932,7 +2971,9 @@
 
         for (const record of records) {
           if (record.type === "attributes") {
-            scheduleScan(record.target.ownerSVGElement || record.target);
+            const target = record.target;
+            const container = imageOverlayContainerFor(target);
+            scheduleScan(container && containsImage(target) ? container : target.ownerSVGElement || target);
             continue;
           }
           const target = isElementNode(record.target) ? record.target : record.target.parentElement;
@@ -2941,9 +2982,12 @@
             scheduleStyleSheet(style.sheet);
             continue;
           }
-          if (!playerUpdatePending && [...(record.addedNodes || []), ...(record.removedNodes || [])].some((node) =>
+          const changedNodes = [...(record.addedNodes || []), ...(record.removedNodes || [])];
+          if (!playerUpdatePending && changedNodes.some((node) =>
             isElementNode(node) && (node.tagName === "VIDEO" || node.querySelectorAll("video").length)
           )) requestPlayerUpdate();
+          const container = imageOverlayContainerFor(target);
+          if (container && changedNodes.some(containsImage)) scheduleScan(container);
           for (const node of record.addedNodes || []) {
             if (isElementNode(node)) {
               const styles = node.tagName === "STYLE" ? [node] : node.querySelectorAll("style");
@@ -2955,14 +2999,14 @@
         }
       });
       observer.observe(document.documentElement, OBSERVER_OPTIONS);
-      document.addEventListener("load", handleStylesheetLoad, true);
+      document.addEventListener("load", handleResourceLoad, true);
       for (const shadow of connectedShadowRoots()) observeShadowRoot(shadow);
     }
 
-    // Mutations and stylesheet loads do not cross shadow boundaries.
+    // Mutations and resource loads do not cross shadow boundaries.
     function observeShadowRoot(shadow) {
       observer.observe(shadow, OBSERVER_OPTIONS);
-      shadow.addEventListener("load", handleStylesheetLoad, true);
+      shadow.addEventListener("load", handleResourceLoad, true);
     }
 
     function refresh() {
@@ -2971,9 +3015,13 @@
       }
     }
 
-    function handleStylesheetLoad(event) {
+    function handleResourceLoad(event) {
       if (event.target.tagName === "LINK" && event.target.relList.contains("stylesheet")) {
         scheduleStyleSheet(event.target.sheet);
+      } else if (event.target.tagName === "IMG") {
+        // A lazy image can acquire its layout after the caption was themed.
+        const container = imageOverlayContainerFor(event.target);
+        if (container) scheduleScan(container);
       }
     }
 
@@ -2981,8 +3029,8 @@
       if (observer) {
         observer.disconnect();
         observer = null;
-        document.removeEventListener("load", handleStylesheetLoad, true);
-        for (const shadow of shadowRoots) shadow.removeEventListener("load", handleStylesheetLoad, true);
+        document.removeEventListener("load", handleResourceLoad, true);
+        for (const shadow of shadowRoots) shadow.removeEventListener("load", handleResourceLoad, true);
       }
       if (pendingFrame !== null) {
         if (typeof window.cancelAnimationFrame === "function") {
@@ -2999,6 +3047,7 @@
       for (const root of playerRoots) root.removeAttribute(PLAYER_ATTRIBUTE);
       playerRoots.clear();
       playerUpdatePending = false;
+      imageOverlayContainers = null;
       pendingRoots = new Set();
       pendingSheets = new Set();
       resetScanQueue();

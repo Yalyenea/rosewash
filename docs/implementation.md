@@ -397,6 +397,11 @@ image repeated on both axes on the document root or body, with an explicit
 pixel tile size, is treated as a page surface. Horizontally or vertically
 repeated images can also supply the paper for a wide reading section.
 
+A translucent, absolutely positioned gradient is an image overlay when its
+bounds fit within a visible `img` in the same positioning container. Rosewash
+keeps that gradient and the caption's authored foreground and shadow. Image
+loads and changes to the image subtree trigger a rescan of that local container.
+
 For small panels with real text and an offset raster background, the engine
 samples the visible sprite frame. It uses same-origin images or CDN images
 that allow anonymous CORS. Nearly solid neutral frames become palette paper.
