@@ -46,6 +46,9 @@ Guidance for coding agents working in the Rosewash repository.
 
 ## Browser verification
 
+- Edit locally. Run previews and automated tests on Instabox. Bind local
+  preview forwards to `127.0.0.1` only. Use the Mac mini for stress tests
+  and batch screenshots that require Ardia on macOS.
 - Use Ardia CLI for browser operations, including page inspection, extension
   verification, and screenshots. Do not use CUA.
 - Stage the unpacked extension with `just dist` before checking extension
