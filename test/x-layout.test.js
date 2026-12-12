@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
 
-async function replyRuntime({ path = "/", rows = [], autoExpand = false } = {}) {
+async function replyRuntime({ path = "/", rows = [], legacyCells = [], autoExpand = false } = {}) {
   const navigation = new EventTarget();
   const location = { pathname: path };
   const timers = new Map();
@@ -20,6 +20,10 @@ async function replyRuntime({ path = "/", rows = [], autoExpand = false } = {}) 
         }
       },
       querySelectorAll(selector) {
+        if (selector.startsWith("[data-testid='primaryColumn'] section[role='region']")) {
+          for (const [index, cell] of legacyCells.entries()) cell.nextElementSibling = legacyCells[index + 1];
+          return legacyCells.flatMap((cell) => cell.permalinks || []);
+        }
         assert.equal(selector, "main article a[aria-current='page'][href]");
         for (const [index, row] of rows.entries()) row.nextElementSibling = rows[index + 1];
         return rows.flatMap((row) => row.currentLinks);
@@ -106,6 +110,60 @@ function truncatedPost(id, detail = false) {
   const buttons = [button];
   return { row, post, articles, button, buttons, link };
 }
+
+function legacyCell(post = null, sectionHeading = false) {
+  return {
+    matches: (selector) => selector === "[data-testid='cellInnerDiv']",
+    querySelector: (selector) => selector === "article[data-testid='tweet']" ? post : sectionHeading
+  };
+}
+
+function legacyPost(id) {
+  const post = {
+    nodeType: 1,
+    matches: (selector) => selector.startsWith("article, "),
+    querySelectorAll(selector) {
+      if (selector === "a[href*='/status/']:has(time):not([role='link'] *)") return [permalink];
+      assert.equal(selector, "button[data-testid='tweet-text-show-more-link']:not([role='link'] *)");
+      return buttons;
+    }
+  };
+  const cell = legacyCell(post);
+  const permalink = {
+    pathname: `/reader/status/${id}`,
+    matches: (selector) => selector.includes("a[href*='/status/']:has(time)"),
+    closest: (selector) => selector === "article" ? post : cell.matches(selector) ? cell : null
+  };
+  cell.permalinks = [permalink];
+  const button = { clicks: 0, closest: () => post, click() { this.clicks++; } };
+  const buttons = [button];
+  return { post, cell, permalink, button, buttons };
+}
+
+test("expands only conversation replies in legacy X after the current post", async () => {
+  const ancestor = legacyPost("10");
+  const detail = legacyPost("20");
+  const reply = legacyPost("30");
+  const quote = legacyPost("40");
+  const suggested = legacyPost("50");
+  reply.buttons.push(quote.button);
+
+  const legacyCells = [ancestor.cell, detail.cell, legacyCell(), reply.cell, legacyCell(null, true), suggested.cell];
+  const runtime = await replyRuntime({ path: "/reader/status/20", legacyCells, autoExpand: true });
+  assert.deepEqual([ancestor, detail, reply, quote, suggested].map(({ button }) => button.clicks), [0, 0, 1, 0, 0]);
+
+  const added = legacyPost("60");
+  legacyCells.splice(4, 0, added.cell);
+  runtime.addPost(added.post);
+  assert.equal(reply.button.clicks, 1);
+  assert.equal(added.button.clicks, 1);
+
+  reply.permalink.pathname = "/reader/status/70";
+  runtime.changePostAttribute(reply.permalink, "href");
+  runtime.changePostAttribute(reply.permalink, "href");
+  assert.equal(reply.button.clicks, 2);
+  assert.equal(suggested.button.clicks, 0);
+});
 
 test("expands text in replies after the detail post and skips ancestors and quotes", async () => {
   const ancestor = truncatedPost("10");

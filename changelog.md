@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Restore automatic expansion of long replies on legacy X post pages. Quoted
+  posts and recommendations stay collapsed.
+
 ## 0.3.1 - 2026-12-10
 
 - Trim unused CSS, custom properties, offscreen DOM, and oversized images across

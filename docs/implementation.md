@@ -850,9 +850,12 @@ when Rosewash is enabled, X is not blocked, and `xCompactLayout` is true.
   while Rosewash and the site are enabled. At any viewport width, `x.js` finds
   the current post by its permalink and clicks inline expand buttons for
   replies in subsequent rows of the same thread. Each row can contain several
-  replies. Quoted posts keep their original state. Added replies and native
-  navigation events trigger checks. A `WeakMap` tracks clicked buttons by
-  post ID so recycled buttons can expand a different reply.
+  replies. On legacy X, the timestamp link identifies the current post in
+  the primary column. The scan skips empty cells and stops at the next
+  standalone section heading. Both layouts leave quoted posts alone and
+  recheck replies when links change, rows appear, or the user navigates.
+  A `WeakMap` tracks clicked buttons by post ID so recycled buttons can
+  expand a different reply.
 - When `xHideAds` is enabled, the content runtime sets `data-rosewash-x-hide-ads`
   on the top-level X page. `x.css` hides promoted feed rows using the legacy
   placement wrapper or the redesigned site's disclosure markers. The rules
