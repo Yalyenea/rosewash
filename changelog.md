@@ -6,6 +6,8 @@
   posts and recommendations stay collapsed.
 - Keep episode cards readable on hover and keyboard focus on pages such as
   Anthropic's podcast list.
+- Keep artwork visible behind transparent main content, including the radial
+  graphic on the yfff.me homepage.
 
 ## 0.3.1 - 2026-12-10
 

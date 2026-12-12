@@ -492,7 +492,7 @@ Pseudo-elements cannot take per-element inline tints.
   tokens and Substack publication tokens on root / `.dark` scopes; pin sticky
   footer fade pseudos (`thread-bottom-container`, `threadFooterContentFade`)
   to `--rosewash-base`; cover SPA roots plus Substack shells (`#entry`,
-  `#main`, `.use-theme-bg`, `.intro-popup`). Gemini's full-width composer
+  `.use-theme-bg`, `.intro-popup`). Gemini's full-width composer
   container and its `::before` fade use `--rosewash-base` to match the chat
   canvas while the input card keeps its own surface role.
 - **Aligned Math** (`src/sites/alignedmath.css`): paint the full-width composer
@@ -645,9 +645,9 @@ Active only under `html[data-rosewash-theme]`:
 - Sets `--rosewash-*` tokens and `color-scheme`.
 - Forces `html`/`body` base + body text.
 - Covers common SPA roots (`#react-root`, `#root`, `#app`, `#__next`) and
-  Substack shells (`#entry`, `#main`, `.use-theme-bg`, intro popup). Generic
-  `main` elements use the engine's surface rules so fixed navigation remains
-  visible through transparent content.
+  Substack shells (`#entry`, `.use-theme-bg`, intro popup). Generic `main` and
+  `#main` containers use the engine's surface rules so artwork and fixed
+  navigation remain visible through transparent content.
 - Forces Zhihu header shells and descendant text/links with `!important`
   (`:is(div, span, a, …)`, not `:not(svg *)`).
 - Selection and default link colors.
