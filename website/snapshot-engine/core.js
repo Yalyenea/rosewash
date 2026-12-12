@@ -1637,7 +1637,10 @@
       return [];
     }
 
-    const styles = window.getComputedStyle(root);
+    return listCssCustomProperties(window.getComputedStyle(root), include);
+  }
+
+  function listCssCustomProperties(styles, include) {
     const entries = [];
     for (let index = 0, length = styles.length; index < length; index += 1) {
       const name = styles[index];
@@ -2061,7 +2064,8 @@
       const explicitFill = snapshot.textFill && snapshot.textFill !== snapshot.color;
       const color = readColor(explicitFill ? snapshot.textFill : snapshot.color);
       if (!isOpaqueColor(color)) return;
-      const background = readColor(surface.fill);
+      const paper = surface.textPaper || surface.fill;
+      const background = readColor(paper);
       // Palette colors may already be inherited from a scanned parent. Keep
       // their identity before considering colored syntax or semantic text.
       const hex = hexColor(color);
@@ -2075,7 +2079,7 @@
         break;
       }
       const token = [palette.text, palette.link].find((value) => value.toLowerCase() === hex);
-      const key = [hex, surface.fill, surface.strong, element.tagName === "A", surface.ink && hexColor(surface.ink), inherited?.fill, activeTheme].join(":");
+      const key = [hex, paper, surface.strong, element.tagName === "A", surface.ink && hexColor(surface.ink), inherited?.fill, activeTheme].join(":");
       let fill = textColorCache.get(key);
       if (!fill) {
         const original = readColor(inherited?.original || hex);
@@ -2236,6 +2240,26 @@
       return isElementNode(node) && (node.tagName === "IMG" || node.querySelector("img"));
     }
 
+    // A negative layer inside an isolated row can paint behind its text on
+    // hover or keyboard focus. Remap its local tokens without forcing it on.
+    function highlightColors(element, styles) {
+      if (styles.isolation !== "isolate" || styles.position === "static") return;
+      const backdrop = ["::before", "::after"].some((pseudo) => {
+        const layer = window.getComputedStyle(element, pseudo);
+        return layer.content === '""' && layer.position === "absolute" && Number(layer.zIndex) < 0
+          && layer.backgroundImage === "none" && layer.transitionProperty.includes("background-color");
+      });
+      if (!backdrop) return;
+      const tokens = listCssCustomProperties(styles, (name) => /-(?:background|border)-secondary$/.test(name));
+      const overrides = [];
+      for (const [name, value] of tokens) {
+        const color = readColor(value);
+        if (!color || color.alpha < 0.9 || accentRoleFor(oklchParts(color)) >= 0) continue;
+        overrides.push([name, name.endsWith("-border-secondary") ? activePalette.muted : activePalette.surface]);
+      }
+      return overrides;
+    }
+
     function readTintSnapshot({ element, font, tint, chart, skipElement }) {
       const computedStyle = window.getComputedStyle(element);
       if (chart && element.ownerSVGElement) {
@@ -2303,6 +2327,7 @@
       return {
         element, tint, skipElement, fontFamily, background, hasBackgroundImage, generatedBackground,
         tiledPageBackground, panelSprite, color, borders,
+        highlight: !hasBackgroundImage && background?.alpha === 0 && highlightColors(element, computedStyle),
         spriteControl, filter: spriteControl ? computedStyle.filter : null, pseudoSprites,
         imageWordmark: hasBackgroundImage && isImageWordmark(element, computedStyle),
         readingSurface: tiledSection || (!hasBackgroundImage && isOpaqueColor(background) && isReadingSection(element)),
@@ -2520,8 +2545,19 @@
 
       // Background records are now final, including colored buttons in page
       // chrome. Resolve text against that paper, even when its color inherits.
-      const surface = textSurfaceFor(element, palette);
+      let surface = textSurfaceFor(element, palette);
       if (!surface.media) {
+        if (snapshot.highlight?.length) {
+          for (const [name, value] of snapshot.highlight) setStyle(element, name, value);
+          // Choose ink that stays readable through the transition, without
+          // treating a transparent row as a painted surface for its children.
+          const ink = readColor(palette.text);
+          if (surface.fill === palette.base && snapshot.highlight.some(([, value]) => value === palette.surface)
+            && contrastRatio(ink, readColor(palette.surface)) < contrastRatio(ink, readColor(palette.base))) {
+            surface = { ...surface, textPaper: palette.surface };
+            surfaceRecords.set(element, surface);
+          }
+        }
         if (snapshot.pseudoSprites) {
           for (const sprite of snapshot.pseudoSprites) {
             tintControlSprite(element, element, sprite.property, sprite.color, sprite.filter, surface);

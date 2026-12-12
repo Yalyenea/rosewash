@@ -484,7 +484,7 @@ siblings of the video. The walk stops at page and article boundaries. Video
 insertion, removal, or resizing can change the detected root. The scan queue
 restores any inline overrides inside a newly protected player.
 
-### Root CSS variable remapping
+### CSS variable remapping
 
 Pseudo-elements cannot take per-element inline tints.
 
@@ -510,6 +510,14 @@ Pseudo-elements cannot take per-element inline tints.
   Restoration writes the original declaration only if the current value and
   priority still match the applied override. Later website writes survive;
   re-applying captures them as the new original before tinting again.
+- **Row highlights**. A transparent, positioned row with `isolation: isolate`
+  can animate a background behind its text using an empty, absolutely
+  positioned `::before` or `::after` with a negative z-index. For these layers,
+  `highlightColors` maps nearly opaque neutral tokens ending in
+  `-background-secondary` and `-border-secondary` on the row to the palette's
+  surface and muted colors. The page controls hover, focus, and transitions.
+  On base paper, text uses the lower-contrast of the base and highlighted
+  surfaces when choosing readable ink.
 
 ### Scan slices
 

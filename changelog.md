@@ -4,6 +4,8 @@
 
 - Restore automatic expansion of long replies on legacy X post pages. Quoted
   posts and recommendations stay collapsed.
+- Keep episode cards readable on hover and keyboard focus on pages such as
+  Anthropic's podcast list.
 
 ## 0.3.1 - 2026-12-10
 

@@ -116,6 +116,10 @@ per-element inline tints, so:
    name match leaves shared colors such as `--ink-purple` available to
    graphics. Known ChatGPT token names are forced even when the current value
    cannot be parsed.
+3. **Row highlights** can inherit colors from a nested theme. The engine
+   remaps neutral background and border tokens on rows with an animated
+   pseudo-element behind the text. The page retains its hover and focus
+   behavior, and the engine accounts for both states when choosing text colors.
 
 Inverted icon/button tokens and brand accents are left alone. Root variable
 records retain the original value and priority plus the applied override.

@@ -1121,6 +1121,7 @@ function createMockDom(nodes) {
       width: spec.width || "auto",
       height: spec.height || "auto",
       position: spec.position || "static",
+      isolation: spec.isolation || "auto",
       visibility: spec.visibility || "visible",
       textIndent: spec.textIndent || "0px",
       colorScheme: spec.colorScheme || "normal",
@@ -2155,6 +2156,43 @@ test("document paper tiles follow the palette and restore their authored backgro
     assert.equal(body.style.getPropertyValue("background-image"), body._computed.backgroundImage);
     engine.clear();
   }
+});
+
+test("row highlights preserve readable ink in both states and leave other layers alone", async () => {
+  const core = await loadCore();
+  const cssVars = {
+    "--shelf-background-secondary": "#f6f4f2",
+    "--shelf-border-secondary": "#d0cecb",
+    "--badge-background-secondary": "#ff8800",
+    "--hint-border-secondary": "rgba(0, 0, 0, 0.2)"
+  };
+  const { document, window, byId } = createMockDom({ tree: [
+    { id: "shelf", tag: "li", position: "relative", isolation: "isolate", cssVars,
+      pseudoStyles: { "::after": {
+        content: '""', position: "absolute", zIndex: "-1", backgroundImage: "none",
+        transitionProperty: "background-color, border-color"
+      } },
+      children: [{ tag: "small", id: "note", color: "#747474" }] },
+    { id: "plain", position: "relative", isolation: "isolate", cssVars }
+  ] });
+  const engine = core.createEngine({ document, window });
+  const style = byId.get("shelf").style;
+  for (const appearance of ["dark", "light"]) {
+    engine.apply({ appearance });
+    const palette = core.PALETTES[`rose-pine-${appearance}`];
+    assert.equal(style.getPropertyValue("--shelf-background-secondary"), palette.surface);
+    assert.equal(style.getPropertyValue("--shelf-border-secondary"), palette.muted);
+    const ink = core.parseColor(byId.get("note").style.getPropertyValue("color"));
+    for (const paper of [palette.base, palette.surface]) {
+      assert.ok(core.contrastRatio(ink, core.parseColor(paper)) >= 4.5);
+    }
+    assert.equal(style.getPropertyValue("--badge-background-secondary"), "");
+    assert.equal(style.getPropertyValue("--hint-border-secondary"), "");
+    assert.equal(byId.get("plain").style.getPropertyValue("--shelf-background-secondary"), "");
+  }
+  engine.clear();
+  assert.equal(style.getPropertyValue("--shelf-background-secondary"), "");
+  assert.equal(style.getPropertyValue("--shelf-border-secondary"), "");
 });
 
 test("root CSS variables restore their original value and priority", async () => {
