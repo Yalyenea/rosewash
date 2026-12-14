@@ -8,6 +8,8 @@
   Anthropic's podcast list.
 - Keep artwork visible behind transparent main content, including the radial
   graphic on the yfff.me homepage.
+- Remove blurry shadows from recolored text while keeping sharp outlines and
+  bold strokes, including those in Yulin's navigation.
 
 ## 0.3.1 - 2026-12-10
 

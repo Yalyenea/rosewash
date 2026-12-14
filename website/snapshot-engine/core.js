@@ -335,7 +335,7 @@
     ]
   });
   // Declarations that can change colors, borders, or fonts read by the engine.
-  const STYLE_RULE_PROPERTY = /^(?:--|all$|color$|background|border|font|(?:-webkit-)?mask(?:-image)?$|fill(?:-opacity)?$|stroke(?:-opacity)?$|-webkit-text-fill-color$|-webkit-background-clip$)/;
+  const STYLE_RULE_PROPERTY = /^(?:--|all$|color$|text-shadow$|background|border|font|(?:-webkit-)?mask(?:-image)?$|fill(?:-opacity)?$|stroke(?:-opacity)?$|-webkit-text-fill-color$|-webkit-background-clip$)/;
   const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
   const SVG_LABEL_SELECTOR = "text, tspan, textPath";
   const SVG_DRAWING_SELECTOR = "rect, line, circle, ellipse, path, polyline, polygon";
@@ -2096,6 +2096,17 @@
       }
       setStyle(element, "color", fill);
       if (explicitFill) setStyle(element, "-webkit-text-fill-color", fill);
+      if (snapshot.textShadow && snapshot.textShadow !== "none") {
+        // Computed shadows end in the blur radius. Keep sharp outlines and
+        // synthetic bold strokes tied to the new ink when they used its color.
+        const layers = snapshot.textShadow.split(/(?<=px),\s*/);
+        const sharp = layers.filter((layer) => layer.endsWith(" 0px"));
+        if (sharp.length !== layers.length) {
+          const strokes = sharp.map((layer) => layer.startsWith(snapshot.color + " ")
+            ? "currentColor" + layer.slice(snapshot.color.length) : layer);
+          setStyle(element, "text-shadow", strokes.join(", ") || "none");
+        }
+      }
       textRecords.set(element, { original: inherited?.original || hex, input: hex, fill });
     }
 
@@ -2335,6 +2346,7 @@
         gradientText, imageOverlay,
         maskImage: !hasBackgroundImage && backgroundColor === color ? computedStyle.maskImage : null,
         textFill: computedStyle.webkitTextFillColor,
+        textShadow: computedStyle.textShadow,
         borderRadius: !hasBackgroundImage && background?.alpha >= 0.9 && !element.firstChild
           ? computedStyle.borderRadius : null
       };

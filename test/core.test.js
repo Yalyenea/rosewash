@@ -1105,6 +1105,7 @@ function createMockDom(nodes) {
       webkitBackgroundClip: spec.webkitBackgroundClip || "border-box",
       maskImage: spec.maskImage || "none",
       color: spec.color || "rgb(0, 0, 0)",
+      textShadow: spec.textShadow || "none",
       borderTopColor: spec.borderTopColor || "rgb(0, 0, 0)",
       borderRightColor: spec.borderRightColor || "rgb(0, 0, 0)",
       borderBottomColor: spec.borderBottomColor || "rgb(0, 0, 0)",
@@ -2058,6 +2059,29 @@ test("mixed image and gradient backgrounds survive tinting and refresh", async (
   assert.equal(byId.get("hero").style.getPropertyValue("background-image"), image);
   assert.equal(byId.get("header").style.getPropertyValue("background-image"), "");
   assert.equal(byId.get("gradient").style.getPropertyValue("background-image"), "");
+});
+
+test("removes blurred shadows from tinted text but keeps sharp strokes and image lettering", async () => {
+  const core = await loadCore();
+  const halo = "rgba(0, 0, 0, 0.8) 0px 2px 6px";
+  const stroke = "rgb(255, 255, 255) 0.5px 0px 0px";
+  const { document, window, byId } = createMockDom({ tree: [
+    { id: "label", tag: "strong", text: "Volume", textShadow: halo },
+    { id: "number", tag: "span", text: "12", color: "rgb(255, 255, 255)", textShadow: halo + ", " + stroke },
+    { id: "cover", tag: "h2", text: "Album", backgroundImage: 'url("cover.jpg")', textShadow: halo }
+  ] });
+  const engine = core.createEngine({ document, window });
+  const shadow = (id) => byId.get(id).style.getPropertyValue("text-shadow");
+  byId.get("label").style.setProperty("text-shadow", halo);
+  for (const appearance of ["light", "dark"]) {
+    engine.apply({ appearance });
+    assert.equal(shadow("label"), "none");
+    assert.equal(shadow("number"), "currentColor 0.5px 0px 0px");
+    assert.equal(shadow("cover"), "");
+  }
+  engine.clear();
+  assert.equal(shadow("label"), halo);
+  assert.equal(shadow("number"), "");
 });
 
 test("keeps captions on images and themes adjacent gradients as pictures load or leave", async () => {

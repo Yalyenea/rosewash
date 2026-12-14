@@ -402,6 +402,10 @@ bounds fit within a visible `img` in the same positioning container. Rosewash
 keeps that gradient and the caption's authored foreground and shadow. Image
 loads and changes to the image subtree trigger a rescan of that local container.
 
+When recoloring text, the engine removes blurred `text-shadow` layers and
+keeps zero-blur strokes. In mixed shadows, strokes that matched the original
+text color follow the new color through `currentColor`.
+
 For small panels with real text and an offset raster background, the engine
 samples the visible sprite frame. It uses same-origin images or CDN images
 that allow anonymous CORS. Nearly solid neutral frames become palette paper.
