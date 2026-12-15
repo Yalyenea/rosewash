@@ -229,6 +229,36 @@
       verify: (sample) => sameColor(css(find(sample), "fill"), series[0], "Illustration fill")
     },
     {
+      id: "vector-mark", name: "Monochrome logo and multicolor artwork",
+      markup: ({ ink }) => {
+        const mark = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><circle cx="24" cy="24" r="18" fill="${ink}"/></svg>`;
+        return `<a href="#sample"><img data-target alt="Emblem" src="data:image/svg+xml,${encodeURIComponent(mark)}">
+          <img data-art alt="Palette" src="${externalImage}"></a>`;
+      },
+      verify: async (sample) => {
+        const mark = find(sample);
+        await mark.decode();
+        check(css(mark, "filter") !== "none", "The monochrome logo disappeared into the page");
+        check(css(find(sample, "[data-art]"), "filter") === "none", "A multicolor image was filtered");
+      }
+    },
+    {
+      id: "light-effect", name: "Transparent decorative gradient behind an action",
+      markup: ({ ink, paper }) => `<div style="position:relative">
+        <div data-light style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(#4488ff22,transparent)"></div>
+        <a data-target href="#example" style="--primary:${ink};--primary-foreground:${paper};background:var(--primary);color:var(--primary-foreground)">Explore</a>
+        <button data-other style="background:${paper};color:${ink}">Cancel</button></div>`,
+      verify: (sample) => {
+        const light = find(sample, "[data-light]");
+        check(css(light, "background-image").startsWith("radial-gradient("), "Gradient was flattened");
+        check(parse(css(light, "background-color")).alpha === 0, "Gradient gained an opaque background");
+        const action = find(sample);
+        readable(action);
+        check(contrast(background(action), background(sample)) >= 3, "Primary action lost its emphasis");
+        readable(find(sample, "[data-other]"));
+      }
+    },
+    {
       id: "external-svg", name: "SVG used as a separate image",
       markup: () => `<img data-target width="128" height="54" alt="Two color swatches" src="${externalImage}">`,
       verify: async (sample) => {

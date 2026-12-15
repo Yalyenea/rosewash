@@ -12,6 +12,8 @@
   bold strokes, including those in Yulin's navigation.
 - Match scaled SVG charts to the page theme while keeping data colors,
   translucent shading, and subtle grid lines distinct.
+- Keep monochrome SVG logos and primary actions visible on sites such as
+  Subrosa. Preserve transparent radial lighting effects.
 
 ## 0.3.1 - 2026-12-10
 

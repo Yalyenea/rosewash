@@ -1826,6 +1826,7 @@
     let surfaceRecords = new WeakMap();
     // Scratch 2D context for canvas backdrop sampling, created lazily.
     let backdropSampler = null;
+    const vectorInks = new WeakMap();
     let spriteSampler = null;
     const spriteImages = new Map();
     let backdropTimer = 0;
@@ -2084,7 +2085,8 @@
       if (!fill) {
         const original = readColor(inherited?.original || hex);
         const neutral = token === palette.text || accentRoleFor(oklchParts(original)) < 0;
-        const target = element.tagName === "A" ? palette.link
+        const target = surface.strong && paper === palette.link ? pairedTextFor(palette, background)
+          : element.tagName === "A" ? palette.link
           : surface.ink && hexColor(original) === hexColor(surface.ink) ? palette.text
           : token === palette.link ? token
           : neutral ? neutralTextFor(original, palette, background, surface.strong)
@@ -2149,6 +2151,41 @@
       if (link.tagName !== "A" || !link.textContent?.trim()) return false;
       const width = parseFloat(style.width);
       return width > 0 && parseFloat(window.getComputedStyle(link).textIndent) <= -width;
+    }
+
+    function isVectorMark(image) {
+      return image.tagName === "IMG" && image.naturalWidth > 0
+        && /^(?:data:image\/svg\+xml[,;]|https?:\/\/[^?#]+\.svg(?:[?#]|$))/i.test(image.currentSrc)
+        && image.closest("a, button, h1, h2, [role='heading']")
+        && !image.parentElement?.closest(SKIP_SELECTOR);
+    }
+
+    // Use the decoded image itself. Never fetch a second copy or infer the
+    // color from the surrounding text, which can differ from the SVG paint.
+    function vectorMarkInk(image) {
+      const size = 32;
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      const context = canvas.getContext("2d");
+      let pixels;
+      try {
+        context.drawImage(image, 0, 0, size, size);
+        pixels = context.getImageData(0, 0, size, size).data;
+      } catch {
+        // Cross-origin images can be displayed but not sampled.
+        return null;
+      }
+      let clear = 0;
+      let ink;
+      for (let i = 0; i < pixels.length; i += 4) {
+        const alpha = pixels[i + 3];
+        if (!alpha) clear++;
+        if (alpha < 128) continue;
+        const color = { red: pixels[i], green: pixels[i + 1], blue: pixels[i + 2], alpha: 1 };
+        if (channelSpread(color) > 12 || (ink && !colorsSharePaper(ink, color))) return null;
+        ink = color;
+      }
+      return ink && clear > size * size * 0.1 ? hexColor(ink) : null;
     }
 
     function classifyPanelSprite(element, style, background) {
@@ -2271,8 +2308,14 @@
       return overrides;
     }
 
-    function readTintSnapshot({ element, font, tint, chart, skipElement }) {
+    function readTintSnapshot({ element, font, tint, chart, skipElement, vectorMark }) {
       const computedStyle = window.getComputedStyle(element);
+      if (vectorMark) {
+        const filter = computedStyle.filter;
+        if (filter !== "none" && !filter.startsWith("brightness(")) return { element };
+        if (!vectorInks.has(element)) vectorInks.set(element, vectorMarkInk(element));
+        return { element, vectorMark, ink: vectorInks.get(element), filter };
+      }
       if (chart && element.ownerSVGElement) {
         const label = element.matches(SVG_LABEL_SELECTOR);
         const rect = element.localName === "rect";
@@ -2304,6 +2347,10 @@
       const backgroundImage = computedStyle.backgroundImage;
       const hasBackgroundImage = Boolean(backgroundImage && backgroundImage !== "none");
       const generatedBackground = hasBackgroundImage && isGeneratedBackgroundImage(backgroundImage);
+      // Empty, non-interactive light effects should not become opaque panels.
+      if (generatedBackground && background?.alpha === 0 && !element.firstChild
+        && computedStyle.pointerEvents === "none" && computedStyle.position === "absolute"
+        && backgroundImage.startsWith("radial-gradient(")) return { element, fontFamily, skipElement };
       const gradientText = generatedBackground
         && (computedStyle.backgroundClip === "text" || computedStyle.webkitBackgroundClip === "text");
       const imageOverlay = generatedBackground && !gradientText && isImageOverlay(element, computedStyle, background);
@@ -2347,6 +2394,10 @@
         maskImage: !hasBackgroundImage && backgroundColor === color ? computedStyle.maskImage : null,
         textFill: computedStyle.webkitTextFillColor,
         textShadow: computedStyle.textShadow,
+        primaryAction: !hasBackgroundImage && background?.alpha === 1
+          && element.matches("a, button, [role='button']")
+          && colorsSharePaper(background, readColor(computedStyle.getPropertyValue("--primary")))
+          && colorsSharePaper(readColor(color), readColor(computedStyle.getPropertyValue("--primary-foreground"))),
         borderRadius: !hasBackgroundImage && background?.alpha >= 0.9 && !element.firstChild
           ? computedStyle.borderRadius : null
       };
@@ -2461,6 +2512,12 @@
 
     function processSnapshot(snapshot) {
       const element = snapshot.element;
+      if (snapshot.vectorMark) {
+        if (snapshot.ink) {
+          tintControlSprite(element, element, "filter", snapshot.ink, snapshot.filter, textSurfaceFor(element, activePalette));
+        }
+        return;
+      }
       if (snapshot.chart) {
         tintChartPaint(snapshot, activePalette);
         return;
@@ -2569,9 +2626,10 @@
         }
         const useAccent = element.tagName === "BUTTON" || element.tagName === "A"
           || element.getAttribute("role") === "button";
-        const chromatic = !pageElement && !snapshot.readingSurface && !generatedBackground
-          ? mapChromaticSurface(background, palette, useAccent)
-          : null;
+        const chromatic = snapshot.primaryAction ? { fill: palette.link, strong: true }
+          : !pageElement && !snapshot.readingSurface && !generatedBackground
+            ? mapChromaticSurface(background, palette, useAccent)
+            : null;
         // Small neutral dots in figures are marks. Give them the same
         // foreground contrast as the surrounding labels in either appearance.
         const neutralMark = !chromatic && !hasBackgroundImage && background?.alpha >= 0.9
@@ -2843,6 +2901,7 @@
 
     function scanOptions(element, charts) {
       if (isProtectedElement(element)) return { prune: true };
+      if (activePalette && isVectorMark(element)) return { element, tint: true, vectorMark: true };
       const skipElement = shouldSkipElement(element);
       if (element.namespaceURI === SVG_NAMESPACE) {
         if (!activePalette || skipElement || element.closest(SVG_DEFINITION_SELECTOR)) return { prune: true };
@@ -3098,9 +3157,11 @@
       if (event.target.tagName === "LINK" && event.target.relList.contains("stylesheet")) {
         scheduleStyleSheet(event.target.sheet);
       } else if (event.target.tagName === "IMG") {
+        vectorInks.delete(event.target);
         // A lazy image can acquire its layout after the caption was themed.
         const container = imageOverlayContainerFor(event.target);
         if (container) scheduleScan(container);
+        else if (activePalette && (isVectorMark(event.target) || originalStyles.has(event.target))) scheduleScan(event.target);
       }
     }
 
@@ -3155,12 +3216,21 @@
     // (which flashed the underlying site colors between load handlers).
     function applyCssVarSurfaces(palette) {
       const root = document.documentElement;
+      const style = window.getComputedStyle(root);
       const nextEntries = resolveSurfaceCssVarOverrides(
-        listRootCssCustomProperties(window, document, (name) =>
+        listCssCustomProperties(style, (name) =>
           FORCED_SURFACE_ROLES.has(name) || surfaceCssVarRole(name) || isTextCssVar(name)),
         palette
       );
       const next = new Map(nextEntries);
+      // Secondary surfaces can appear only on hover or focus. Keep the
+      // foreground paired, including for controls added after the first scan.
+      const secondary = readColor(style.getPropertyValue("--secondary"));
+      if (secondary?.alpha === 1 && isOpaqueColor(readColor(style.getPropertyValue("--secondary-foreground")))
+        && accentRoleFor(oklchParts(secondary)) < 0) {
+        next.set("--secondary", palette.overlay);
+        next.set("--secondary-foreground", palette.text);
+      }
 
       for (const [name, item] of cssVarOverrides) {
         if (next.has(name)) {

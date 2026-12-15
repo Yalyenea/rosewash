@@ -470,6 +470,17 @@ state markers preserve their relative opacity differences in the new palette.
 Raster wordmarks that replace linked heading text can keep their original
 backing when the surrounding surface changes tone.
 
+For SVG images in links, buttons, and headings, the engine samples the
+decoded image at 32 × 32 pixels. Transparent, nearly monochrome marks with
+low contrast can receive a brightness or inversion filter. Unreadable images
+and multicolor artwork keep their original rendering. Empty, absolutely
+positioned radial gradients with transparent backgrounds and disabled pointer
+events retain their lighting effects.
+
+Controls matching both `--primary` and `--primary-foreground` use the palette
+link color with a contrasting label. A neutral `--secondary` paired with
+`--secondary-foreground` uses the overlay and text colors for hover and focus.
+
 Inline SVGs containing text elements and small SVGs inside controls use a
 separate paint pass. An opaque rectangle covering the viewport within half a
 CSS pixel sets the plot background to `palette.base`. Neutral outlined panels
