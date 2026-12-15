@@ -471,10 +471,14 @@ Raster wordmarks that replace linked heading text can keep their original
 backing when the surrounding surface changes tone.
 
 Inline SVGs containing text elements and small SVGs inside controls use a
-separate paint pass.
-Solid label and mark colors are checked against the plot surface or a solid
-rectangle behind the label. The pass preserves readable series colors, paint
-servers, definitions, and deliberately faint guides. Text over image-backed
+separate paint pass. An opaque rectangle covering the viewport within half a
+CSS pixel sets the plot background to `palette.base`. Neutral outlined panels
+close to the original background use `palette.surface`. Data fills retain their
+colors and opacity, and faint guides retain their contrast across theme changes.
+
+Label contrast accounts for the rectangles behind the text, compositing
+translucent layers over the nearest opaque rectangle or plot background.
+The engine preserves paint servers and definitions. Text over image-backed
 content retains its authored paint. The skip list protects media, canvas,
 iframes, form controls, editors, rendered formulas, and
 `[data-rosewash-ignore]`.

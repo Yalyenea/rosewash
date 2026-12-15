@@ -163,6 +163,23 @@
       }
     },
     {
+      id: "svg-scaled-paper", name: "Scaled plot with a shaded interval",
+      markup: () => svg(`<rect data-paper width="200" height="55" fill="#fff"/>
+        <path data-guide d="M5 50H185" stroke="#cbd1da"/>
+        <rect data-band x="5" y="5" width="180" height="42" fill="#3977ab" fill-opacity=".8"/>
+        ${label('data-target fill="#fff"', "Prediction interval")}`, 'style="width:200.25px"'),
+      verify: (sample, mode) => {
+        sameColor(css(find(sample, "[data-paper]"), "fill"), mode.paper, "Plot background");
+        const guide = parse(css(find(sample, "[data-guide]"), "stroke"));
+        const ratio = contrast(guide, parse(mode.paper));
+        check(ratio > 1.3 && ratio < 2, "Guide lost its subtle contrast");
+        const band = find(sample, "[data-band]");
+        sameColor(css(band, "fill"), "#3977ab", "Interval shading");
+        check(Number(css(band, "fill-opacity")) === 0.8, "Interval opacity changed");
+        svgLabel(find(sample), blend({ ...parse("#3977ab"), alpha: 0.8 }, parse(mode.paper)));
+      }
+    },
+    {
       id: "svg-css-surface", name: "Chart with an opaque CSS backdrop",
       markup: ({ ink, paper }) => svg(label(`data-target fill="${ink}"`, "Policy drift"), `style="background-color:${paper}"`),
       verify: (sample) => svgLabel(find(sample))

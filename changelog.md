@@ -10,6 +10,8 @@
   graphic on the yfff.me homepage.
 - Remove blurry shadows from recolored text while keeping sharp outlines and
   bold strokes, including those in Yulin's navigation.
+- Match scaled SVG charts to the page theme while keeping data colors,
+  translucent shading, and subtle grid lines distinct.
 
 ## 0.3.1 - 2026-12-10
 

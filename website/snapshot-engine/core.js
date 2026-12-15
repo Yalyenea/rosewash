@@ -2353,27 +2353,36 @@
     }
 
     function chartBackground({ box, chart, label }, paper) {
-      // A preceding solid box can be the local paper of an annotation.
-      // Later marks, strokes and paint-server fills cannot supply that paper.
-      if (label && box?.width && box.height) {
-        for (let index = chart.plates.length - 1; index >= 0; index -= 1) {
-          const { bounds, fill } = chart.plates[index];
-          if (bounds.left <= box.left && bounds.right >= box.right
-            && bounds.top <= box.top && bounds.bottom >= box.bottom) return fill;
+      if (!label || !box?.width || !box.height) return paper;
+      // Composite only the rectangles behind this label, stopping at the
+      // first opaque layer. A translucent data cell can sit on a panel.
+      let overlays;
+      for (let index = chart.plates.length - 1; index >= 0; index -= 1) {
+        const plate = chart.plates[index];
+        const { bounds, fill, strength } = plate;
+        if (bounds.left > box.left || bounds.right < box.right
+          || bounds.top > box.top || bounds.bottom < box.bottom) continue;
+        if (strength === 1) {
+          paper = fill;
+          break;
         }
+        (overlays ??= []).push(plate);
       }
-      return chart.paper || paper;
+      return overlays ? overlays.reduceRight((behind, layer) =>
+        blendColor(layer.fill, behind, layer.strength), paper) : paper;
     }
 
     function tintChartPaint(snapshot, palette) {
       const { element, label, rect, chart, box } = snapshot;
       const surface = textSurfaceFor(element, palette);
       if (surface.media) return;
-      const background = chartBackground(snapshot, parseColor(surface.fill));
+      const background = chartBackground(snapshot, readColor(chart.originalPaper ? palette.base : surface.fill));
+      // Scaling a viewBox can leave subpixel gaps along the viewport edges.
       const fillsViewport = rect && box?.width && box.height
-        && box.left <= chart.viewport.left && box.right >= chart.viewport.right
-        && box.top <= chart.viewport.top && box.bottom >= chart.viewport.bottom;
+        && box.left <= chart.viewport.left + 0.5 && box.right >= chart.viewport.right - 0.5
+        && box.top <= chart.viewport.top + 0.5 && box.bottom >= chart.viewport.bottom - 0.5;
       const outline = rect ? parseColor(snapshot.stroke) : null;
+      let panel = false;
       for (const [property, value, paintOpacity] of [
         ["fill", snapshot.fill, snapshot.fillOpacity],
         ["stroke", snapshot.stroke, snapshot.strokeOpacity]
@@ -2381,22 +2390,47 @@
         const paint = parseColor(value);
         if (!isOpaqueColor(paint)) continue; // Includes none and SVG paint servers.
         const alpha = paint.alpha * paintOpacity;
-        const opacity = snapshot.opacity;
-        // Keep faint guides, hidden animation marks and authored fades faint.
-        const minimum = label ? 4.5 : 3;
-        const strength = alpha * opacity;
-        const subtle = strength < (label ? 0.35 : 0.5);
+        const strength = alpha * snapshot.opacity;
+        if (!strength) continue;
+        const plate = property === "fill" && rect && box?.width && box.height;
+        if (plate && strength === 1 && fillsViewport) {
+          chart.originalPaper = paint;
+          chart.plates.length = 0;
+          setStyle(element, "fill", palette.base);
+          continue;
+        }
+        // Preserve data fills and opacity. Only neutral, outlined panels
+        // close to the original plot background take the surface color.
+        if (chart.originalPaper && property === "fill" && !label) {
+          if (!plate) continue;
+          panel = strength === 1 && outline && contrastRatio(paint, chart.originalPaper) < 1.2
+            && accentRoleFor(oklchParts(paint)) < 0;
+          if (panel) setStyle(element, "fill", palette.surface);
+          chart.plates.push({ bounds: box, fill: panel ? readColor(palette.surface) : paint, strength });
+          continue;
+        }
         const current = contrastRatio(blendColor(paint, background, strength), background);
-        // A plot's own backdrop or an already outlined annotation box has
-        // deliberate paper. Its contained labels are checked against it.
-        const plate = property === "fill" && rect && strength === 1 && box?.width && box.height;
-        const outlined = plate && outline && contrastRatio(
+        let minimum = label ? MIN_TEXT_CONTRAST : 3;
+        if (chart.originalPaper && !label) {
+          const original = contrastRatio(paint, chart.originalPaper);
+          // A faint grid or panel edge should not outshine selected marks
+          // when the plot switches from light to dark or vice versa.
+          if (strength === 1 && original > 1 && original < 3 && current >= 3
+            && (panel || accentRoleFor(oklchParts(paint)) < 0)) {
+            const edge = panel ? readColor(palette.surface) : background;
+            setStyle(element, "stroke", readableTextFor(edge, edge, original));
+            continue;
+          }
+          minimum = Math.min(minimum, original);
+        }
+        const subtle = strength < (label ? 0.35 : 0.5);
+        const outlined = plate && strength === 1 && outline && contrastRatio(
           blendColor(outline, paint, outline.alpha * snapshot.strokeOpacity), paint
         ) >= 3;
         let fill = paint;
-        if (current < minimum && strength > 0 && !(plate && (fillsViewport || outlined))) {
+        if (!outlined && current < minimum) {
           const neutral = accentRoleFor(oklchParts(paint)) < 0;
-          const ink = neutral ? parseColor(palette.text) : paint;
+          const ink = neutral && (label || !chart.originalPaper) ? readColor(palette.text) : paint;
           const adjusted = parseColor(readableTextFor(ink, background, subtle ? 1 + strength : minimum, strength));
           if (contrastRatio(blendColor(adjusted, background, strength), background) > current) {
             fill = adjusted;
@@ -2404,10 +2438,7 @@
               : `rgb(${fill.red} ${fill.green} ${fill.blue} / ${paint.alpha})`);
           }
         }
-        if (plate) {
-          chart.plates.push({ bounds: box, fill });
-          if (fillsViewport) chart.paper = fill;
-        }
+        if (plate) chart.plates.push({ bounds: box, fill, strength });
       }
     }
 
