@@ -146,11 +146,21 @@
     },
     {
       id: "svg-stroke-text", name: "SVG stroke-only lettering",
-      markup: ({ ink }) => svg(label(`data-target fill="none" stroke="${ink}" stroke-width=".8"`, "Variance range")),
+      markup: ({ ink }) => svg(label(`data-target fill="none" stroke="${ink}" stroke-width=".8" paint-order="stroke"`, "Variance range")),
       verify: (sample) => {
         const target = find(sample);
         check(css(target, "fill") === "none", "Outline text gained a fill");
         readable(target, "stroke");
+      }
+    },
+    {
+      id: "svg-label-halo", name: "Line chart with a halo behind the label",
+      markup: ({ ink, paper }) => svg(`<path d="M0 24H200" stroke="${series[0]}"/>
+        ${label(`data-target fill="${ink}" stroke="${paper}" stroke-width="5" paint-order="stroke fill"`, "Daily average")}`),
+      verify: (sample, mode) => {
+        const target = find(sample);
+        sameColor(css(target, "stroke"), mode.paper, "Label halo");
+        svgLabel(target);
       }
     },
     {

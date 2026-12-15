@@ -14,6 +14,8 @@
   translucent shading, and subtle grid lines distinct.
 - Keep monochrome SVG logos and primary actions visible on sites such as
   Subrosa. Preserve transparent radial lighting effects.
+- Keep chart labels legible where a thick outline separates text from lines,
+  including interactive charts on Thinking Machines Lab.
 
 ## 0.3.1 - 2026-12-10
 

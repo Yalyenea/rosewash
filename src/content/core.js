@@ -2333,6 +2333,7 @@
           box: chart.hasRects && (label || rect) ? element.getBoundingClientRect() : null,
           fill: computedStyle.fill,
           stroke: computedStyle.stroke,
+          strokeFirst: label && computedStyle.paintOrder.startsWith("stroke"),
           fillOpacity: parseFloat(computedStyle.fillOpacity),
           strokeOpacity: parseFloat(computedStyle.strokeOpacity),
           opacity
@@ -2443,6 +2444,13 @@
         const alpha = paint.alpha * paintOpacity;
         const strength = alpha * snapshot.opacity;
         if (!strength) continue;
+        // A neutral stroke painted behind solid lettering masks chart lines.
+        // Match the local paper instead of boosting the halo as foreground ink.
+        if (property === "stroke" && snapshot.strokeFirst && snapshot.fillOpacity === 1
+          && readColor(snapshot.fill)?.alpha === 1 && accentRoleFor(oklchParts(paint)) < 0) {
+          setStyle(element, "stroke", hexColor(background));
+          continue;
+        }
         const plate = property === "fill" && rect && box?.width && box.height;
         if (plate && strength === 1 && fillsViewport) {
           chart.originalPaper = paint;

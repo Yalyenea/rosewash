@@ -489,6 +489,9 @@ colors and opacity, and faint guides retain their contrast across theme changes.
 
 Label contrast accounts for the rectangles behind the text, compositing
 translucent layers over the nearest opaque rectangle or plot background.
+When an SVG label paints a neutral stroke before an opaque fill, the stroke
+uses that local background to mask lines behind the text. Stroke-only labels
+still receive foreground contrast checks.
 The engine preserves paint servers and definitions. Text over image-backed
 content retains its authored paint. The skip list protects media, canvas,
 iframes, form controls, editors, rendered formulas, and
