@@ -2133,15 +2133,30 @@
       );
     }
 
-    function isReadingSection(element, minimumWidth = window.innerWidth * 0.65) {
-      // Size and document content distinguish a page-sized colored sheet from
-      // a badge, chart, or illustration that uses color to convey meaning.
-      if (!["DIV", "SECTION", "ARTICLE", "MAIN"].includes(element.tagName)
-        || !element.children.length || !element.getBoundingClientRect) return false;
+    function readingSurfaceRole(element, tiled) {
+      if (!["DIV", "SECTION", "ARTICLE", "MAIN", "ASIDE", "TD"].includes(element.tagName)
+        || !element.children.length || !element.getBoundingClientRect) return null;
       const rect = element.getBoundingClientRect();
-      return rect.width >= minimumWidth && rect.height >= window.innerHeight * 0.3
-        && !element.closest("button, a, figure, [role='button'], [role='img'], [role='dialog']")
-        && Boolean(element.querySelector("h1, h2, h3, p, [role='heading']"));
+      if (rect.height < window.innerHeight * 0.3 || !rect.width
+        || element.closest("button, a, figure, [role='button'], [role='img'], [role='dialog']")) return null;
+      // Fixed-width reading columns still use paper tiles on wide viewports.
+      const minimumWidth = tiled ? Math.min(window.innerWidth * 0.65, 800) : window.innerWidth * 0.65;
+      if (rect.width >= minimumWidth && !["ASIDE", "TD"].includes(element.tagName)
+        && element.querySelector("h1, h2, h3, p, [role='heading']")) return "base";
+
+      // Require a side-by-side layout so stacked link cards keep their color.
+      const minOverlap = window.innerHeight * 0.5;
+      if (rect.height < minOverlap || rect.width > window.innerWidth * 0.4
+        || element.tagName === "ARTICLE" || element.tagName === "MAIN"
+        || !element.querySelector("a[href]")) return null;
+      for (const sibling of [element.previousElementSibling, element.nextElementSibling]) {
+        if (!sibling) continue;
+        const other = sibling.getBoundingClientRect();
+        if (other.width > rect.width && (other.left >= rect.right || other.right <= rect.left)
+          && Math.min(rect.bottom, other.bottom) - Math.max(rect.top, other.top) >= minOverlap
+          && sibling.querySelector("h1, h2, h3, p, [role='heading']")) return "overlay";
+      }
+      return null;
     }
 
     function isImageWordmark(element, style) {
@@ -2355,11 +2370,11 @@
       const gradientText = generatedBackground
         && (computedStyle.backgroundClip === "text" || computedStyle.webkitBackgroundClip === "text");
       const imageOverlay = generatedBackground && !gradientText && isImageOverlay(element, computedStyle, background);
-      // Fixed-width reading columns still use paper tiles on wide viewports.
-      const tiledSection = hasBackgroundImage && isSectionPaperTile(computedStyle, backgroundImage)
-        && isReadingSection(element, Math.min(window.innerWidth * 0.65, 800));
-      const tiledPageBackground = tiledSection || (hasBackgroundImage && isPageElement(element, document)
-        && isTiledPageBackground(computedStyle, backgroundImage));
+      const sectionTile = hasBackgroundImage && isSectionPaperTile(computedStyle, backgroundImage);
+      const readingSurface = sectionTile || (!hasBackgroundImage && isOpaqueColor(background))
+        ? readingSurfaceRole(element, sectionTile) : null;
+      const tiledPageBackground = (sectionTile && readingSurface !== null) || (hasBackgroundImage
+        && isPageElement(element, document) && isTiledPageBackground(computedStyle, backgroundImage));
       const panelSprite = hasBackgroundImage && !generatedBackground && !tiledPageBackground
         && classifyPanelSprite(element, computedStyle, background);
       const color = computedStyle.color;
@@ -2389,7 +2404,7 @@
         highlight: !hasBackgroundImage && background?.alpha === 0 && highlightColors(element, computedStyle),
         spriteControl, filter: spriteControl ? computedStyle.filter : null, pseudoSprites,
         imageWordmark: hasBackgroundImage && isImageWordmark(element, computedStyle),
-        readingSurface: tiledSection || (!hasBackgroundImage && isOpaqueColor(background) && isReadingSection(element)),
+        readingSurface,
         translucentControlPaint: !hasBackgroundImage && isTranslucentControlPaint(element, computedStyle, background),
         gradientText, imageOverlay,
         maskImage: !hasBackgroundImage && backgroundColor === color ? computedStyle.maskImage : null,
@@ -2643,11 +2658,10 @@
         const neutralMark = !chromatic && !hasBackgroundImage && background?.alpha >= 0.9
           && snapshot.borderRadius === "50%" && !element.firstChild && luminance(background) < 90
           && Boolean(element.closest("figure, [role='img']"));
-        const fill = chromatic?.fill ?? (neutralMark ? palette.text : resolveSurfaceFill(element, background, palette, {
-          pageElement: pageElement || snapshot.readingSurface,
-          theme: activeTheme,
-          tagName: element.tagName
-        }));
+        const fill = snapshot.readingSurface ? palette[snapshot.readingSurface]
+          : chromatic?.fill ?? (neutralMark ? palette.text : resolveSurfaceFill(element, background, palette, {
+            pageElement, theme: activeTheme, tagName: element.tagName
+          }));
         setStyle(element, "background-color", fill);
         rememberSurface(element, background, fill, chromatic?.strong, snapshot.readingSurface ? readColor(snapshot.color) : null);
       }

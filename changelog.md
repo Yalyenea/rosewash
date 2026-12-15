@@ -16,6 +16,8 @@
   Subrosa. Preserve transparent radial lighting effects.
 - Keep chart labels legible where a thick outline separates text from lines,
   including interactive charts on Thinking Machines Lab.
+- Give narrow link columns beside articles a distinct theme background,
+  including the archive sidebar on Plover.
 
 ## 0.3.1 - 2026-12-10
 

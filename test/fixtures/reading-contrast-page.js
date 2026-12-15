@@ -90,6 +90,21 @@
       verify: (sample) => readable(find(sample))
     },
     {
+      id: "article-links", name: "Resource links beside an article",
+      markup: () => `<div style="display:grid;grid-template-columns:2fr 1fr;min-height:60vh">
+        <article><p>Survey notes</p></article>
+        <aside style="background:#a73859"><a data-target href="#stage">Index</a><br><a href="#suite">Maps</a></aside>
+        </div>
+        <section style="background:#a73859;width:33%;min-height:60vh"><a href="#suite">Offer</a></section>`,
+      verify: (sample) => {
+        const overlay = css(sample, "--rosewash-overlay");
+        sameColor(css(find(sample, "aside"), "background-color"), overlay, "Side column");
+        check(css(find(sample, "section"), "background-color") !== css(find(sample, "aside"), "background-color"),
+          "Stacked card lost its accent");
+        readable(find(sample));
+      }
+    },
+    {
       id: "html-legend", name: "HTML legend with inline label color",
       markup: ({ ink }) => `<div class="fixture-legend"><span style="background:${series[0]};width:12px;height:12px"></span><p data-target style="color:${ink}">Baseline</p></div>`,
       verify: (sample) => readable(find(sample))

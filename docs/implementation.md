@@ -395,7 +395,12 @@ and generated gradients. A background containing `url()` is generally treated
 as media, including backgrounds with both image and gradient layers. A single
 image repeated on both axes on the document root or body, with an explicit
 pixel tile size, is treated as a page surface. Horizontally or vertically
-repeated images can also supply the paper for a wide reading section.
+repeated images can also supply the paper for a reading section.
+
+Wide reading sections use `palette.base`. A link column up to 40% of the
+viewport width uses `palette.overlay` when it sits beside a wider sibling
+with headings or paragraphs and overlaps it vertically by at least half
+the viewport height. Stacked cards keep their accent colors.
 
 A translucent, absolutely positioned gradient is an image overlay when its
 bounds fit within a visible `img` in the same positioning container. Rosewash
