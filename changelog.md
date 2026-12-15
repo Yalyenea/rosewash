@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.1 - 2026-12-15
+
 - Restore automatic expansion of long replies on legacy X post pages. Quoted
   posts and recommendations stay collapsed.
 - Keep episode cards readable on hover and keyboard focus on pages such as
@@ -18,9 +20,6 @@
   including interactive charts on Thinking Machines Lab.
 - Give narrow link columns beside articles a distinct theme background,
   including the archive sidebar on Plover.
-
-## 0.3.1 - 2026-12-10
-
 - Trim unused CSS, custom properties, offscreen DOM, and oversized images across
   website snapshots and layout demos, and keep visited preview groups mounted
   with cached blob URLs so switching groups never reloads.
