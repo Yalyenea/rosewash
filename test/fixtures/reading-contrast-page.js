@@ -72,6 +72,87 @@
 
   const cases = [
     {
+      id: "page-fade", name: "Fixed fade above the page",
+      markup: () => "Scroll to inspect the top edge",
+      verify: (sample, mode) => {
+        const fade = getComputedStyle(document.body, "::before");
+        const color = parse(fade.backgroundColor);
+        check(color.alpha === 0.85 && contrast(color, parse(mode.paper)) === 1, "Fixed header fade changed tone or opacity");
+        check(fade.maskImage.startsWith("linear-gradient("), "Fade lost its mask");
+      }
+    },
+    {
+      id: "decorative-loop", name: "Muted loop behind a heading",
+      markup: ({ paper, ink }) => `<section style="position:relative;background:${paper};height:80px">
+        <div aria-hidden="true" data-layer style="position:absolute;inset:0;pointer-events:none">
+          <video muted loop style="width:100%;height:100%;background:${paper}"></video>
+          <div data-shade style="position:absolute;inset:0;background:linear-gradient(transparent,${paper})"></div>
+        </div>
+        <b data-target style="position:relative;color:${ink}">Night sky forecast</b>
+      </section>`,
+      verify: (sample) => {
+        check(css(find(sample, "[data-layer]"), "filter").includes("invert("), "Decorative loop kept the opposite tone");
+        check(css(find(sample, "[data-shade]"), "background-image").includes("gradient"), "The scrim was flattened");
+        readable(find(sample));
+      }
+    },
+    {
+      id: "diagram-panels", name: "Outlined stages on transparent paper",
+      markup: () => svg(`<rect data-panel x="4" y="5" width="94" height="38" fill="#fff" stroke="#ccc"/>
+        <text data-target x="10" y="30" fill="#333">Draft</text>
+        <rect data-status x="105" y="5" width="80" height="38" fill="#367ba8" stroke="#346e99"/>`),
+      verify: (sample, mode) => {
+        const panel = find(sample, "[data-panel]");
+        const fill = parse(css(panel, "fill"));
+        check(contrast(fill, parse(mode.paper)) < 1.5, "Panel became foreground ink");
+        check(contrast(fill, parse(css(panel, "stroke"))) < 2, "Panel border became foreground ink");
+        sameColor(css(find(sample, "[data-status]"), "fill"), "#367ba8", "Colored stage");
+        svgLabel(find(sample), fill);
+      }
+    },
+    {
+      id: "footer-mark", name: "Footer lettering with animated paint",
+      markup: ({ ink }) => `<footer style="--letter:${ink}"><svg width="140" height="30">
+        <path d="M0 0h30v30H0z" fill="var(--letter)"/>
+        <path data-target d="M40 0h80v30H40z" fill="#d15010"/>
+      </svg></footer>`,
+      verify: (sample) => {
+        const mark = find(sample);
+        mark.style.fill = "var(--letter)";
+        readable(mark, "fill", background(mark), 3);
+      }
+    },
+    {
+      id: "menu-trigger", name: "Menu trigger with a temporary background",
+      markup: () => '<header><nav><button data-target aria-expanded="false">Browse</button></nav></header>',
+      verify: (sample) => {
+        const trigger = find(sample);
+        trigger.setAttribute("aria-expanded", "true");
+        readable(trigger);
+        trigger.setAttribute("aria-expanded", "false");
+        check(parse(css(trigger, "background-color")).alpha === 0, "Closed menu kept its highlight");
+      }
+    },
+    {
+      id: "navigation-paper", name: "Navigation over a noninteractive layer at stack level zero",
+      markup: () => '<nav class="directory" data-target><a href="#suite">Index</a></nav>',
+      verify: (sample, mode) => {
+        const paper = getComputedStyle(find(sample), "::before");
+        sameColor(paper.backgroundColor, mode.paper, "Navigation background");
+      }
+    },
+    {
+      id: "banner-paper", name: "Banner with a painted backdrop and a narrow decoration",
+      markup: () => '<header class="masthead" data-target>Observatory</header>',
+      verify: (sample, mode) => {
+        const banner = find(sample);
+        const paper = getComputedStyle(banner, "::after");
+        sameColor(paper.backgroundColor, mode.paper, "Banner background");
+        check(paper.backgroundImage === "none", "Banner retained its white fade");
+        sameColor(getComputedStyle(banner, "::before").backgroundColor, "#fff", "Decoration");
+      }
+    },
+    {
       id: "page-canvas", name: "Page canvas",
       markup: () => "<p>The author’s page starts in the opposite appearance.</p>",
       verify: (_sample, mode) => {
@@ -188,6 +269,21 @@
       }
     },
     {
+      id: "svg-inset-paper", name: "Inset plot with an external axis label",
+      markup: () => svg(`<g><rect data-paper x="20" y="2" width="174" height="36" fill="#fff"/>
+        <line data-guide x1="20" y1="18" x2="194" y2="18" stroke="#ccc"/>
+        <circle data-point cx="70" cy="18" r="3" fill="#367ba8"/></g>
+        <text data-target x="20" y="52" fill="#333">Elapsed time</text>`),
+      verify: (sample, mode) => {
+        sameColor(css(find(sample, "[data-paper]"), "fill"), mode.paper, "Inset background");
+        const guide = parse(css(find(sample, "[data-guide]"), "stroke"));
+        const ratio = contrast(guide, parse(mode.paper));
+        check(ratio > 1.3 && ratio < 2, "Grid should remain visible and subtle");
+        sameColor(css(find(sample, "[data-point]"), "fill"), "#367ba8", "Data point");
+        svgLabel(find(sample));
+      }
+    },
+    {
       id: "svg-scaled-paper", name: "Scaled plot with a shaded interval",
       markup: () => svg(`<rect data-paper width="200" height="55" fill="#fff"/>
         <path data-guide d="M5 50H185" stroke="#cbd1da"/>
@@ -257,12 +353,18 @@
       id: "vector-mark", name: "Monochrome logo and multicolor artwork",
       markup: ({ ink }) => {
         const mark = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><circle cx="24" cy="24" r="18" fill="${ink}"/></svg>`;
+        const badge = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">
+          <path fill="white" d="M2 2h20v20H2z"/><path fill="#ddd" d="M22 2h6v20h-6z"/></svg>`;
         return `<a href="#sample"><img data-target alt="Emblem" src="data:image/svg+xml,${encodeURIComponent(mark)}">
-          <img data-art alt="Palette" src="${externalImage}"></a>`;
+          <img data-art alt="Palette" src="${externalImage}"></a>
+          <ul><li><img data-icon alt="" src="data:image/svg+xml,${encodeURIComponent(badge)}">
+          <button>Details</button></li></ul>`;
       },
       verify: async (sample) => {
         const mark = find(sample);
-        await mark.decode();
+        const icon = find(sample, "[data-icon]");
+        await Promise.all([mark.decode(), icon.decode()]);
+        check((css(icon, "filter") !== "none") === (background(icon).red > 128), "List icon contrast");
         check(css(mark, "filter") !== "none", "The monochrome logo disappeared into the page");
         check(css(find(sample, "[data-art]"), "filter") === "none", "A multicolor image was filtered");
       }

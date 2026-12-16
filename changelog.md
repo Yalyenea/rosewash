@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Keep inset chart backgrounds and grid lines distinct from data curves on
+  TANCHJIM AutoEQ. Give outlined panels in SVG diagrams a theme surface.
+- Match layered headers on Huozhi and the Google blog to the page theme and
+  prevent flashes of the original background during scrolling.
+- Improve contrast on Factory Workstreams for text over looping video,
+  navigation highlights, template icons, and animated footer lettering.
+
 ## 0.3.1 - 2026-12-15
 
 - Restore automatic expansion of long replies on legacy X post pages. Quoted

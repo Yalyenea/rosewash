@@ -2600,6 +2600,9 @@ test("large scans continue across frames and keep previous tints until each slic
   engine.refresh();
   window.flushFrames();
   assert.equal(fill("card-2049"), tinted);
+  window.deliverMutations([{ type: "attributes", attributeName: "class", target: last }]);
+  window.flushFrames();
+  assert.equal(fill("card-2049"), tinted, "queued mutation root stays tinted while earlier work drains");
   window.flushAllFrames();
   assert.equal(fill("card-2049"), tinted);
   assert.equal(byId.get("card-2049").getAttribute("data-rosewash-tinted"), "rose-pine-light");

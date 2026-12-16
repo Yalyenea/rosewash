@@ -423,7 +423,11 @@ For each non-skipped element:
 1. **Page chrome** (`header`, `[role=banner]`, top-level `nav`, Zhihu
    `.AppHeader` / `.LeanAppHeaderBar` / `.MobileAppHeader` outside
    `main`/`article`): force `palette.base` + clear generated backgrounds with
-   `!important`; text is resolved against the final painted background.
+   `!important`. Text uses the final painted background. Full-size neutral
+   pseudo-elements behind the header can also take the base color. Fixed,
+   masked header fades on the body retain their opacity and mask. Header
+   navigation uses the overlay color on hover and expansion, and the text
+   color for keyboard focus outlines.
 2. **Chromatic fills** (`mapChromaticSurface`): ordinary strong fills retain
    their source hue and move halfway toward the theme's primary accent in
    OKLCH lightness and chroma. Chroma is reduced as needed to fit sRGB.
@@ -475,8 +479,9 @@ state markers preserve their relative opacity differences in the new palette.
 Raster wordmarks that replace linked heading text can keep their original
 backing when the surrounding surface changes tone.
 
-For SVG images in links, buttons, and headings, the engine samples the
-decoded image at 32 × 32 pixels. Transparent, nearly monochrome marks with
+For SVG images in links, buttons, and headings, and icons up to 64 × 64 CSS
+pixels in list items with buttons, the engine samples the decoded image
+at 32 × 32 pixels. Transparent, nearly monochrome marks with
 low contrast can receive a brightness or inversion filter. Unreadable images
 and multicolor artwork keep their original rendering. Empty, absolutely
 positioned radial gradients with transparent backgrounds and disabled pointer
@@ -486,10 +491,14 @@ Controls matching both `--primary` and `--primary-foreground` use the palette
 link color with a contrasting label. A neutral `--secondary` paired with
 `--secondary-foreground` uses the overlay and text colors for hover and focus.
 
-Inline SVGs containing text elements and small SVGs inside controls use a
-separate paint pass. An opaque rectangle covering the viewport within half a
-CSS pixel sets the plot background to `palette.base`. Neutral outlined panels
-close to the original background use `palette.surface`. Data fills retain their
+Inline SVGs with text, small control and footer icons, and compact footer
+wordmarks use a separate paint pass. Animated lettering can inherit a corrected
+fill token scoped to the wordmark. An opaque rectangle covering the viewport
+within half a CSS pixel sets the plot background to `palette.base`. The first
+opaque neutral panel can also qualify when it sits inside the viewport and
+covers more than half its area, leaving margins for axes. Neutral outlined
+panels close to the original background and panels with subtle neutral borders
+on transparent diagrams use `palette.surface`. Data fills retain their
 colors and opacity, and faint guides retain their contrast across theme changes.
 
 Label contrast accounts for the rectangles behind the text, compositing
@@ -503,6 +512,11 @@ iframes, form controls, editors, rendered formulas, and
 `[data-rosewash-ignore]`.
 
 ### Video players
+
+Muted loops without controls can share a full-size, noninteractive,
+`aria-hidden` background layer with a poster and shading. When the surrounding
+paper switches between light and dark, the engine inverts the unfiltered
+layer as a unit, rotates its hue by 180 degrees, and applies 45% opacity.
 
 The engine walks up from each rendered `video` to find the outermost container
 that contains the video, shares its center, and matches its width or height.
@@ -557,7 +571,9 @@ redundant writes. A batch restores the elements
 it is about to refresh, reads the computed properties it needs, then writes,
 so styles recalculate once per batch. Font-only elements read `font-family`.
 Tinted elements read border widths and colors only for visible border styles.
-Elements waiting in the queue keep their previous tint. When a queued element
+Queued subtree roots and descendants keep their previous tint until their
+batch runs. Only the document root resets before its theme tokens are applied.
+When a queued element
 still has its applied fill, the engine transforms the recorded original color.
 A document refresh, theme change, or clear resets the queue. Completed jobs
 release their DOM references as the queue advances.

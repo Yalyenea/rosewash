@@ -14,6 +14,19 @@
       .sample p { margin: 0; }
       .sample figure { margin: 0; }
       .sample svg, .sample img, .sample canvas { display: block; max-width: 100%; }
+      body::before {
+        content: ""; position: fixed; inset: 0 0 auto; height: 28px; pointer-events: none;
+        background: rgb(16 16 16 / .85); mask-image: linear-gradient(black, transparent);
+      }
+      .masthead { position: relative; isolation: isolate; }
+      .masthead::after, .masthead::before { content: ""; position: absolute; inset: 0; z-index: -1; background: white; }
+      .masthead::after { background-image: linear-gradient(white, transparent); }
+      .masthead::before { width: 4px; }
+      #menu-trigger button { background: transparent; }
+      #menu-trigger button[aria-expanded="true"] { background: var(--source-paper); }
+      .directory { position: relative; height: 32px; }
+      .directory::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: white; }
+      .directory a { position: relative; }
       .fixture-css-fill { fill: var(--source-ink); }
       .fixture-legend { display: flex; align-items: center; gap: 6px; }
     </style>

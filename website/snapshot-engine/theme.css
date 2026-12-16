@@ -40,6 +40,14 @@ html[data-rosewash-theme] ::selection {
   color: var(--rosewash-text);
 }
 
+html[data-rosewash-theme] [style*="--rosewash-before-paper:"]::before {
+  background: var(--rosewash-before-paper) !important;
+}
+
+html[data-rosewash-theme] [style*="--rosewash-after-paper:"]::after {
+  background: var(--rosewash-after-paper) !important;
+}
+
 /* Pseudo-elements cannot receive the engine's inline filter directly. */
 html[data-rosewash-theme] [style*="--rosewash-before-sprite-filter:"]::before {
   filter: var(--rosewash-before-sprite-filter) !important;
@@ -47,6 +55,18 @@ html[data-rosewash-theme] [style*="--rosewash-before-sprite-filter:"]::before {
 
 html[data-rosewash-theme] [style*="--rosewash-after-sprite-filter:"]::after {
   filter: var(--rosewash-after-sprite-filter) !important;
+}
+
+/* Navigation states can change without a new DOM scan. Leave the
+   resting background and the site's focus ring geometry intact. */
+html[data-rosewash-theme] :is(header, [role="banner"]) :is(nav, [role="navigation"])
+  :is(a, button)[data-rosewash-tinted]:is(:hover, [aria-expanded="true"]) {
+  background-color: var(--rosewash-overlay) !important;
+}
+
+html[data-rosewash-theme] :is(header, [role="banner"]) :is(nav, [role="navigation"])
+  :is(a, button)[data-rosewash-tinted]:focus-visible {
+  outline-color: var(--rosewash-text) !important;
 }
 
 /* Site shells that paint top bars via CSS-in-JS (e.g. Zhihu AppHeader, Bilibili header). */
