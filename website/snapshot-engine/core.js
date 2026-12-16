@@ -299,6 +299,7 @@
     hideTopBanners: false,
     xSingleColumnWidth: 600,
     zhihuArticleLayout: false,
+    zhihuAutoRead: false,
     zhihuArticleWidth: 960,
     bilibiliLayout: false,
     bilibiliColumnWidth: 960,
@@ -1120,6 +1121,7 @@
         ? source.xSingleColumnWidth
         : DEFAULT_SETTINGS.xSingleColumnWidth,
       zhihuArticleLayout: source.zhihuArticleLayout === true,
+      zhihuAutoRead: source.zhihuAutoRead === true,
       zhihuArticleWidth: ZHIHU_ARTICLE_WIDTHS.includes(source.zhihuArticleWidth)
         ? source.zhihuArticleWidth
         : DEFAULT_SETTINGS.zhihuArticleWidth,
@@ -1343,6 +1345,7 @@
       hideTopBanners: normalized.hideTopBanners,
       xSingleColumnWidth: normalized.xSingleColumnWidth,
       zhihuArticleLayout: normalized.zhihuArticleLayout,
+      zhihuAutoRead: normalized.zhihuAutoRead,
       zhihuArticleWidth: normalized.zhihuArticleWidth,
       bilibiliLayout: normalized.bilibiliLayout,
       bilibiliColumnWidth: normalized.bilibiliColumnWidth,

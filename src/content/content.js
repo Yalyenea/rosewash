@@ -56,6 +56,7 @@
 
   function dispose() {
     disposed = true;
+    globalThis.RosewashZhihuRead?.setEnabled(false);
     darkQuery.removeEventListener("change", applyCachedSettings);
     darkQuery.removeEventListener("change", notifyColorSchemeChange);
     document.removeEventListener("DOMContentLoaded", handlePageLoaded);
@@ -129,6 +130,7 @@
       document.documentElement.toggleAttribute(X_HIDE_ADS_ATTRIBUTE, xHideAds);
     }
 
+    globalThis.RosewashZhihuRead?.setEnabled(allowed && settings.zhihuAutoRead);
     const zhihuActive = allowed && core.isZhihuHost(host) && settings.zhihuArticleLayout;
     if (zhihuActive) {
       document.documentElement.style.setProperty(

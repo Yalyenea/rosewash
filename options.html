@@ -215,10 +215,19 @@
           <span class="toggle-track"></span>
         </label>
       </div>
-      <div id="zhihu-options" class="site-feature-row site-feature-width" role="group" aria-labelledby="zhihu-options-toggle" hidden>
-        <label for="zhihu-article-width">Column width</label>
-        <input id="zhihu-article-width" aria-label="Zhihu column width" type="range" min="0" max="3" step="1" value="1">
-        <output id="zhihu-article-width-value" for="zhihu-article-width">960 px</output>
+      <div id="zhihu-options" role="group" aria-labelledby="zhihu-options-toggle" hidden>
+        <div class="site-feature-row site-feature-width">
+          <label for="zhihu-article-width">Column width</label>
+          <input id="zhihu-article-width" aria-label="Zhihu column width" type="range" min="0" max="3" step="1" value="1">
+          <output id="zhihu-article-width-value" for="zhihu-article-width">960 px</output>
+        </div>
+        <label class="site-feature-row">
+          <span>Auto-mark notifications and messages as read</span>
+          <span class="toggle">
+            <input id="zhihu-auto-read" type="checkbox">
+            <span class="toggle-track"></span>
+          </span>
+        </label>
       </div>
     </li>
     <li>

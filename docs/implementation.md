@@ -133,6 +133,7 @@ The normalized settings below are backed by **`chrome.storage.sync`**.
   "hideTopBanners": false,
   "xSingleColumnWidth": 600,
   "zhihuArticleLayout": false,
+  "zhihuAutoRead": false,
   "zhihuArticleWidth": 960,
   "bilibiliLayout": false,
   "bilibiliColumnWidth": 960,
@@ -165,6 +166,7 @@ The normalized settings below are backed by **`chrome.storage.sync`**.
 | `hideTopBanners` | boolean | Hides recognized top banners in the top frame; off by default and independent of site theme/font rules |
 | `xSingleColumnWidth` | 520 / 600 / 680 / 760 | Centered X timeline width |
 | `zhihuArticleLayout` | boolean | Enables the centered Zhihu reading layout on home, questions, and articles |
+| `zhihuAutoRead` | boolean | Marks Zhihu notifications and private messages as read independently of the layout |
 | `zhihuArticleWidth` | 720 / 840 / 960 / 1080 | Centered Zhihu column width |
 | `bilibiliLayout` | boolean | Enables Bilibili's clean home, dynamic, video, and article layouts |
 | `bilibiliColumnWidth` | 720 / 840 / 960 / 1080 | Centered Bilibili dynamic feed and article width |
@@ -809,7 +811,8 @@ old snapshot. Notification responses never block the next save.
   Bilibili, YouTube, and arXiv layout switches. Hide top banners defaults to off.
   X, Zhihu, Bilibili, and arXiv each expand independently to show the column
   width slider. The X row also expands to show Auto-expand reply text and Hide
-  ads. Always on / Always off lists and ignored elements follow.
+  ads. The Zhihu row includes an independent auto-read switch.
+  Always on / Always off lists and ignored elements follow.
 - Images use one row for the dimming switch, brightness slider, and percentage.
   The slider is disabled while dimming is off.
 - Shortcuts shows actual bindings or Not set. Change shortcuts opens Chromium
@@ -940,6 +943,21 @@ The observer only watches the layout attribute on `html`.
 
 Popup and options load `src/content/core.js` for `PRESETS` / `listPresets` /
 `normalizeSettings`. Engine + background also share `core.js`.
+
+## Zhihu auto-read
+
+The Settings → Sites → Zhihu switch defaults to off. The manifest loads
+`src/sites/zhihu-read.js` before the shared content runtime on Zhihu hosts.
+The runtime enables it only when Rosewash and the site's theme rule allow it.
+A visible top-level page checks unread counts on activation and every minute
+after the previous check finishes. Hiding the page or disabling the feature
+cancels pending requests.
+
+The script marks unread notification groups as read and pages through the
+available common and stranger inboxes to submit unread conversation IDs.
+It uses the signed-in account and leaves message history intact.
+`test/zhihu-read.test.js` covers request selection, pagination, visibility,
+cancellation, and unmatched unread counts.
 
 ## Bilibili clean layout
 

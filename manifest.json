@@ -49,6 +49,17 @@
   "content_scripts": [
     {
       "matches": [
+        "https://zhihu.com/*",
+        "https://www.zhihu.com/*",
+        "https://zhuanlan.zhihu.com/*"
+      ],
+      "js": [
+        "src/sites/zhihu-read.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
         "<all_urls>"
       ],
       "css": [

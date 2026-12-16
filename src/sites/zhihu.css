@@ -226,3 +226,7 @@ html[data-rosewash-zhihu-question] .RichText img,
 html[data-rosewash-zhihu-question] .RichText figure {
   max-width: 100% !important;
 }
+
+header button[data-rosewash-read] > :first-child > svg + * {
+  display: none !important;
+}

@@ -854,3 +854,14 @@ test("shortcut controls open Edge settings and explain Firefox's privileged-page
   assert.equal(firefox.openedTabs.length, 0);
   assert.match(firefox.element("#shortcut-help").textContent, /about:addons/);
 });
+
+test("Zhihu auto-read saves independently of the reading layout", async () => {
+  const ui = await settingsUI("options", { zhihuArticleLayout: false });
+  const toggle = ui.element("#zhihu-auto-read");
+  assert.equal(toggle.checked, false);
+  toggle.checked = true;
+  await ui.change("#zhihu-auto-read");
+  await ui.done();
+  assert.equal(ui.raw().zhihuAutoRead, true);
+  assert.equal(ui.raw().zhihuArticleLayout, false);
+});

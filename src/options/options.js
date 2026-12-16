@@ -33,6 +33,7 @@
   const xSingleWidthInput = document.querySelector("#x-single-column-width");
   const xSingleWidthValue = document.querySelector("#x-single-column-width-value");
   const zhihuLayoutInput = document.querySelector("#zhihu-article-layout");
+  const zhihuAutoReadInput = document.querySelector("#zhihu-auto-read");
   const zhihuWidthInput = document.querySelector("#zhihu-article-width");
   const zhihuWidthValue = document.querySelector("#zhihu-article-width-value");
   const bilibiliLayoutInput = document.querySelector("#bilibili-layout");
@@ -516,6 +517,7 @@
     hideBannersInput.checked = normalized.hideTopBanners;
     xSingleWidthInput.disabled = !normalized.xCompactLayout;
     renderXSingleColumnWidth(normalized.xSingleColumnWidth);
+    zhihuAutoReadInput.checked = normalized.zhihuAutoRead;
     zhihuLayoutInput.checked = normalized.zhihuArticleLayout;
     zhihuWidthInput.disabled = !normalized.zhihuArticleLayout;
     renderZhihuArticleWidth(normalized.zhihuArticleWidth);
@@ -566,6 +568,7 @@
       xHideAds: xHideAdsInput.checked,
       hideTopBanners: hideBannersInput.checked,
       xSingleColumnWidth: selectedXSingleColumnWidth(),
+      zhihuAutoRead: zhihuAutoReadInput.checked,
       zhihuArticleLayout: zhihuLayoutInput.checked,
       zhihuArticleWidth: selectedZhihuArticleWidth(),
       bilibiliLayout: bilibiliLayoutInput.checked,
@@ -632,7 +635,7 @@
   for (const input of [xSingleWidthInput, zhihuWidthInput, bilibiliWidthInput, arxivWidthInput, brightnessInput]) {
     input.addEventListener("change", saveSettings);
   }
-  for (const input of [enabledInput, defaultInput, colorsInput, customFontsInput, xCompactInput, xAutoExpandInput, xHideAdsInput, hideBannersInput, zhihuLayoutInput, bilibiliLayoutInput, youtubeLayoutInput, arxivLayoutInput, dimInput, ...fontFields.map(field => field.input)]) {
+  for (const input of [enabledInput, defaultInput, colorsInput, customFontsInput, xCompactInput, xAutoExpandInput, xHideAdsInput, hideBannersInput, zhihuLayoutInput, zhihuAutoReadInput, bilibiliLayoutInput, youtubeLayoutInput, arxivLayoutInput, dimInput, ...fontFields.map(field => field.input)]) {
     input.addEventListener("change", saveSettings);
   }
   function flushSave() {

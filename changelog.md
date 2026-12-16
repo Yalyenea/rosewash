@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an optional Zhihu setting to automatically mark notifications and
+  private messages as read while browsing. Message history stays intact.
 - Keep inset chart backgrounds and grid lines distinct from data curves on
   TANCHJIM AutoEQ. Give outlined panels in SVG diagrams a theme surface.
 - Match layered headers on Huozhi and the Google blog to the page theme and
