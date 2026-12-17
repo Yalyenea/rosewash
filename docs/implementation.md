@@ -429,8 +429,8 @@ For each non-skipped element:
    pseudo-elements behind the header or a positioned navigation panel inside it
    can also take the base color, preserving opacity on blurred panels. Fixed,
    masked header fades on the body retain their opacity and mask. Header
-   navigation uses the overlay color on hover and expansion, and the text
-   color for keyboard focus outlines.
+   navigation uses the overlay color when expanded (`aria-expanded="true"`),
+   and the text color for keyboard focus outlines.
 2. **Chromatic fills** (`mapChromaticSurface`): ordinary strong fills retain
    their source hue and move halfway toward the theme's primary accent in
    OKLCH lightness and chroma. Chroma is reduced as needed to fit sRGB.
@@ -447,7 +447,12 @@ For each non-skipped element:
    one of the active palette's three surface tokens keep that role, so
    repeated scans cannot turn a page shell
    or elevated region into a different layer. Empty dark neutral circles in
-   figures and elements with `role="img"` use the palette foreground.
+   figures and elements with `role="img"`, as well as empty CSS-masked badges
+   with neutral or gradient fills, use the palette foreground. Positioned
+   containers with a full-bleed visible `img` child are treated as media
+   backdrops so text over the image keeps its authored foreground. Covered
+   sections clear full-bleed negative-z-index generated-gradient
+   pseudo-elements behind their text.
 4. **Text**: primary neutral text uses a readable pairing of `palette.text`
    and `palette.base`; mid-tone neutral text uses `palette.muted` on ordinary
    surfaces. Neutral labels on strong fills use their paired foreground.
@@ -462,8 +467,12 @@ For each non-skipped element:
    Generated gradients clipped to text become palette text rather than a
    painted surface. Their background image is cleared and
    `-webkit-text-fill-color` is set to `currentColor`; the original fill is
-   restored when tinting is cleared. Ordinary `code`, `kbd`, and `samp`
-   elements and their children follow the palette.
+   restored when tinting is cleared. Text whose `mix-blend-mode` fights the
+   resolved paper tone (such as `plus-lighter` on light paper or `multiply` on
+   dark paper) resets to `normal`. Thin neutral `::before`/`::after` icon bars
+   on interactive controls take a readable muted fill when low contrast.
+   Ordinary `code`, `kbd`, and `samp` elements and their children follow the
+   palette.
 5. **Borders**: neutral borders use `palette.muted`; chromatic borders use
    a readable theme role color. Existing `palette.muted` strokes retain their
    token identity. Only painted sides (`isPaintedBorder`: width above 0 and a
@@ -482,10 +491,12 @@ state markers preserve their relative opacity differences in the new palette.
 Raster wordmarks that replace linked heading text can keep their original
 backing when the surrounding surface changes tone.
 
-For SVG images in links, buttons, and headings, and icons up to 64 × 64 CSS
-pixels in list items with buttons, the engine samples the decoded image
-at 32 × 32 pixels. Transparent, nearly monochrome marks with
-low contrast can receive a brightness or inversion filter. Unreadable images
+For SVG images in links, buttons, and headings, standalone icons up to
+48 × 48 CSS pixels, and icons up to 64 × 64 CSS pixels in list items with
+buttons, the engine samples the decoded image at 32 × 32 pixels. Transparent,
+nearly monochrome marks with low contrast receive a brightness or inversion
+filter, and monochrome marks already readable against the paper clear a
+conflicting CSS `invert(...)` filter. Unreadable images
 and multicolor artwork keep their original rendering. Empty, absolutely
 positioned radial gradients with transparent backgrounds and disabled pointer
 events retain their lighting effects.
@@ -494,8 +505,9 @@ Controls matching both `--primary` and `--primary-foreground` use the palette
 link color with a contrasting label. A neutral `--secondary` paired with
 `--secondary-foreground` uses the overlay and text colors for hover and focus.
 
-Inline SVGs with text, small control and footer icons, and compact footer
-wordmarks use a separate paint pass. Animated lettering can inherit a corrected
+Inline SVGs with text, compact icons up to 48 × 48 CSS pixels, and compact
+footer wordmarks use a separate paint pass. Animated lettering can inherit a
+corrected
 fill token scoped to the wordmark. An opaque rectangle covering the viewport
 within half a CSS pixel sets the plot background to `palette.base`. The first
 opaque neutral panel can also qualify when it sits inside the viewport and
@@ -584,7 +596,8 @@ release their DOM references as the queue advances.
 ### Backdrop canvases
 
 Canvas pixels cannot take CSS surface colors. A `canvas` covering at least
-half the viewport is treated as a painted backdrop: the engine draws the
+half the viewport (or spanning at least 80% of its width and a tall band) is
+treated as a painted backdrop: the engine draws the
 canvas scaled into a 64px scratch context (`willReadFrequently`), averages
 the luminance of opaque pixels, and sets `filter: invert(1) hue-rotate(180deg)`
 when the tone fights the resolved palette (dark canvas under a light
@@ -595,9 +608,11 @@ frames it does not expose), small canvases, and picker-ignored subtrees
 stay untouched. Sampling never calls `getContext` on the page canvas, so it
 cannot lock a fresh canvas into 2D mode or trip readback warnings. The
 filter uses the same inline-style records as tints, so palette changes and
-`clear()` restore it. Sampling runs on apply and after scan flushes, at most
-once every 500 ms, so mutation-heavy pages do not read canvas pixels every
-frame. This also catches canvases that paint after `document_start`.
+`clear()` restore it. Sampling runs on apply, passive scroll, and after scan
+flushes, at most once every 500 ms (with a 250 ms follow-up when a covering
+canvas has not sized yet), so mutation-heavy pages do not read canvas pixels
+every frame. This also catches lazy canvases that paint after scrolling into
+view.
 
 ### Shadow DOM
 

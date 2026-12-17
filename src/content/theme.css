@@ -60,7 +60,7 @@ html[data-rosewash-theme] [style*="--rosewash-after-sprite-filter:"]::after {
 /* Navigation states can change without a new DOM scan. Leave the
    resting background and the site's focus ring geometry intact. */
 html[data-rosewash-theme] :is(header, [role="banner"]) :is(nav, [role="navigation"])
-  :is(a, button)[data-rosewash-tinted]:is(:hover, [aria-expanded="true"]) {
+  :is(a, button)[data-rosewash-tinted][aria-expanded="true"] {
   background-color: var(--rosewash-overlay) !important;
 }
 

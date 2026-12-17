@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Stop forcing an opaque hover box onto header navigation links, and improve
+  contrast on sites such as Elyx across translucent headers, full-bleed
+  image cards, gradient sections, masked badges, disclosure icons, compact
+  SVGs, blend-mode captions, and lazy backdrop canvases.
 - Match translucent blurred navigation bars inside page headers to the page
   theme while preserving their blur.
 - Add an optional Zhihu setting to automatically mark notifications and

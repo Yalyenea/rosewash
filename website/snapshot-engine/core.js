@@ -2158,7 +2158,7 @@
         const color = readColor(layer.backgroundColor);
         if (!color || accentRoleFor(oklchParts(color)) >= 0) continue;
         if (color.alpha !== 1) {
-          if (color.alpha >= 0.5 && layer.backgroundImage === "none" && layer.backdropFilter?.includes("blur(")) {
+          if (color.alpha >= 0.2 && layer.backgroundImage === "none" && layer.backdropFilter?.includes("blur(")) {
             layers.push([pseudo, color.alpha]);
           }
           continue;
@@ -2211,6 +2211,7 @@
       return image.tagName === "IMG" && image.naturalWidth > 0
         && /^(?:data:image\/svg\+xml[,;]|https?:\/\/[^?#]+\.svg(?:[?#]|$))/i.test(image.currentSrc)
         && (image.closest("a, button, h1, h2, [role='heading']")
+          || (image.width <= 48 && image.height <= 48)
           || (image.width <= 64 && image.height <= 64 && image.closest("li")?.querySelector("button")))
         && !image.parentElement?.closest(SKIP_SELECTOR);
     }
@@ -2341,6 +2342,38 @@
       return null;
     }
 
+    function hasFullBleedImageBackdrop(element, style) {
+      if (style.position === "static" || isPageElement(element, document) || element.children.length < 2) return false;
+      let box;
+      for (const child of element.children) {
+        if (child.tagName !== "IMG") continue;
+        const imageStyle = window.getComputedStyle(child);
+        if (imageStyle.position !== "absolute" || imageStyle.visibility !== "visible") continue;
+        (imageOverlayContainers ??= new WeakSet()).add(element);
+        if (!child.naturalWidth) continue;
+        box ??= element.getBoundingClientRect();
+        if (!box.width || !box.height) return false;
+        const frame = child.getBoundingClientRect();
+        if (frame.width >= box.width * 0.8 && frame.height >= box.height * 0.8) return true;
+      }
+      return false;
+    }
+
+    function sectionGradientBackdrops(element, style) {
+      if (style.position === "static" || !element.clientWidth || !element.clientHeight) return null;
+      const layers = [];
+      for (const pseudo of ["before", "after"]) {
+        const layer = window.getComputedStyle(element, `::${pseudo}`);
+        if (layer.content !== '""' || layer.position !== "absolute" || !(Number(layer.zIndex) < 0)) continue;
+        if (parseFloat(layer.width) >= element.clientWidth * 0.9
+          && parseFloat(layer.height) >= element.clientHeight * 0.5
+          && isGeneratedBackgroundImage(layer.backgroundImage)) {
+          layers.push(pseudo);
+        }
+      }
+      return layers.length ? layers : null;
+    }
+
     function containsImage(node) {
       return isElementNode(node) && (node.tagName === "IMG" || node.querySelector("img"));
     }
@@ -2370,7 +2403,7 @@
       if (videoBackdrop) return { element, videoBackdrop, filter: computedStyle.filter };
       if (vectorMark) {
         const filter = computedStyle.filter;
-        if (filter !== "none" && !filter.startsWith("brightness(")) return { element };
+        if (filter !== "none" && !filter.startsWith("brightness(") && !filter.startsWith("invert(")) return { element };
         if (!vectorInks.has(element)) vectorInks.set(element, vectorMarkInk(element));
         return { element, vectorMark, ink: vectorInks.get(element), filter };
       }
@@ -2438,6 +2471,25 @@
           }
         }
       }
+      let pseudoMarks;
+      if (element.matches("summary, button, a, [role='button']")) {
+        for (const pseudo of ["before", "after"]) {
+          const style = window.getComputedStyle(element, `::${pseudo}`);
+          if (style.content !== '""' || style.backgroundImage !== "none") continue;
+          const width = parseFloat(style.width);
+          const height = parseFloat(style.height);
+          if (!(width > 0 && height > 0 && width <= 24 && height <= 24 && Math.min(width, height) <= 4)) continue;
+          const markColor = readColor(style.backgroundColor);
+          if (markColor && markColor.alpha >= 0.25 && accentRoleFor(oklchParts(markColor)) < 0) {
+            (pseudoMarks ??= []).push([pseudo, markColor]);
+          }
+        }
+      }
+      const imageBackdrop = !hasBackgroundImage || generatedBackground
+        ? hasFullBleedImageBackdrop(element, computedStyle) : false;
+      const gradientBackdrops = !pageChrome && !headerPanel && element !== document.body && !imageBackdrop
+        && (isOpaqueColor(background) || generatedBackground)
+        ? sectionGradientBackdrops(element, computedStyle) : null;
       let borders;
       for (const side of BORDER_SIDES) {
         const style = computedStyle[side.style];
@@ -2451,6 +2503,7 @@
         element, tint, skipElement, fontFamily, background, hasBackgroundImage, generatedBackground,
         tiledPageBackground, panelSprite, color, borders, knownChromeClass, pageChrome,
         backdrops: (pageChrome || headerPanel || element === document.body) && chromeBackdrops(element),
+        gradientBackdrops, imageBackdrop, pseudoMarks,
         highlight: !hasBackgroundImage && background?.alpha === 0 && highlightColors(element, computedStyle),
         spriteControl, filter: spriteControl ? computedStyle.filter : null, pseudoSprites,
         imageWordmark: hasBackgroundImage && isImageWordmark(element, computedStyle),
@@ -2458,8 +2511,12 @@
         translucentControlPaint: !hasBackgroundImage && isTranslucentControlPaint(element, computedStyle, background),
         gradientText, imageOverlay,
         maskImage: !hasBackgroundImage && backgroundColor === color ? computedStyle.maskImage : null,
+        maskedMark: !element.firstChild && !element.textContent?.trim()
+          && Boolean(computedStyle.maskImage?.startsWith("url(")),
         textFill: computedStyle.webkitTextFillColor,
         textShadow: computedStyle.textShadow,
+        mixBlendMode: computedStyle.mixBlendMode && computedStyle.mixBlendMode !== "normal"
+          ? computedStyle.mixBlendMode : null,
         primaryAction: !hasBackgroundImage && background?.alpha === 1
           && element.matches("a, button, [role='button']")
           && colorsSharePaper(background, readColor(computedStyle.getPropertyValue("--primary")))
@@ -2620,7 +2677,18 @@
       }
       if (snapshot.vectorMark) {
         if (snapshot.ink) {
-          tintControlSprite(element, element, "filter", snapshot.ink, snapshot.filter, textSurfaceFor(element, activePalette));
+          const surface = textSurfaceFor(element, activePalette);
+          if (!surface.media) {
+            const ink = readColor(snapshot.ink);
+            const paper = readColor(surface.fill);
+            if (ink && paper && accentRoleFor(oklchParts(ink)) < 0) {
+              if (contrastRatio(ink, paper) < 3) {
+                setStyle(element, "filter", luminance(ink) >= 128 ? "brightness(0.3)" : "invert(1)");
+              } else if (snapshot.filter?.startsWith("invert(")) {
+                setStyle(element, "filter", "none");
+              }
+            }
+          }
         }
         return;
       }
@@ -2666,8 +2734,8 @@
         background = previousSurface.original;
       }
       const { hasBackgroundImage, generatedBackground, tiledPageBackground, panelSprite, gradientText } = snapshot;
-      const mediaBackground = hasBackgroundImage && !generatedBackground && !tiledPageBackground
-        && panelSprite !== "paper" && panelSprite !== "decoration";
+      const mediaBackground = snapshot.imageBackdrop || (hasBackgroundImage && !generatedBackground && !tiledPageBackground
+        && panelSprite !== "paper" && panelSprite !== "decoration");
       if (snapshot.spriteControl) {
         const surface = textSurfaceFor(composedParent(element), palette);
         tintControlSprite(element, snapshot.spriteControl, "filter", snapshot.color, snapshot.filter, surface);
@@ -2742,16 +2810,22 @@
           : !pageElement && !snapshot.readingSurface && !generatedBackground
             ? mapChromaticSurface(background, palette, useAccent)
             : null;
-        // Small neutral dots in figures are marks. Give them the same
-        // foreground contrast as the surrounding labels in either appearance.
-        const neutralMark = !chromatic && !hasBackgroundImage && background?.alpha >= 0.9
-          && snapshot.borderRadius === "50%" && !element.firstChild && luminance(background) < 90
-          && Boolean(element.closest("figure, [role='img']"));
+        // Small neutral dots in figures and empty CSS-masked badges are marks.
+        // Give them the same foreground contrast as surrounding labels.
+        const neutralMark = !chromatic && (
+          (snapshot.maskedMark && (generatedBackground || (!hasBackgroundImage && background?.alpha >= 0.9)))
+          || (!hasBackgroundImage && background?.alpha >= 0.9
+            && snapshot.borderRadius === "50%" && !element.firstChild && luminance(background) < 90
+            && Boolean(element.closest("figure, [role='img']")))
+        );
         const fill = snapshot.readingSurface ? palette[snapshot.readingSurface]
           : chromatic?.fill ?? (neutralMark ? palette.text : resolveSurfaceFill(element, background, palette, {
             pageElement, theme: activeTheme, tagName: element.tagName
           }));
         setStyle(element, "background-color", fill);
+        if (snapshot.gradientBackdrops) {
+          for (const pseudo of snapshot.gradientBackdrops) setStyle(element, `--rosewash-${pseudo}-paper`, "transparent");
+        }
         rememberSurface(element, background, fill, chromatic?.strong, snapshot.readingSurface ? readColor(snapshot.color) : null);
       }
 
@@ -2759,6 +2833,14 @@
       // chrome. Resolve text against that paper, even when its color inherits.
       let surface = textSurfaceFor(element, palette);
       if (!surface.media) {
+        if (snapshot.pseudoMarks) {
+          const paper = readColor(surface.fill);
+          for (const [pseudo, markColor] of snapshot.pseudoMarks) {
+            if (contrastRatio(blendColor(markColor, paper, markColor.alpha), paper) < 2) {
+              setStyle(element, `--rosewash-${pseudo}-paper`, readableTextFor(readColor(palette.muted), paper, 3));
+            }
+          }
+        }
         if (snapshot.highlight?.length) {
           for (const [name, value] of snapshot.highlight) setStyle(element, name, value);
           // Choose ink that stays readable through the transition, without
@@ -2773,6 +2855,14 @@
         if (snapshot.pseudoSprites) {
           for (const sprite of snapshot.pseudoSprites) {
             tintControlSprite(element, element, sprite.property, sprite.color, sprite.filter, surface);
+          }
+        }
+        if (snapshot.mixBlendMode) {
+          const lightPaper = luminance(readColor(surface.fill)) >= 128;
+          if (lightPaper
+            ? /^(?:plus-lighter|screen|lighten|color-dodge)$/.test(snapshot.mixBlendMode)
+            : /^(?:multiply|darken|color-burn)$/.test(snapshot.mixBlendMode)) {
+            setStyle(element, "mix-blend-mode", "normal");
           }
         }
         tintText(element, gradientText ? { color: palette.text, textFill: palette.text } : snapshot, palette, surface);
@@ -2917,7 +3007,8 @@
       if (!width || !height) return false;
       const x = Math.max(0, Math.min(rect.right, width) - Math.max(rect.left, 0));
       const y = Math.max(0, Math.min(rect.bottom, height) - Math.max(rect.top, 0));
-      return x * y >= width * height * BACKDROP_COVER_RATIO;
+      return x * y >= width * height * BACKDROP_COVER_RATIO
+        || (x >= width * 0.8 && y >= Math.min(height * 0.3, 240));
     }
 
     // Sample through a scratch canvas we own instead of the site's context:
@@ -2966,8 +3057,13 @@
         ...document.querySelectorAll("canvas"),
         ...[...connectedShadowRoots()].flatMap((root) => [...root.querySelectorAll("canvas")])
       ];
+      let pendingCanvas = false;
       for (const canvas of canvases) {
         if (isProtectedElement(canvas) || canvas.closest("[data-rosewash-ignore]") || !coversViewport(canvas)) continue;
+        if (!canvas.width || !canvas.height) {
+          pendingCanvas = true;
+          continue;
+        }
         const record = originalStyles.get(canvas)?.filter;
         const inverted = Boolean(record) && matchesOverride(canvas, "filter", record);
         const tone = canvasBackdropTone(canvas);
@@ -2983,6 +3079,7 @@
         }
       }
       flushStyleRecords();
+      if (pendingCanvas && !backdropTimer) backdropTimer = window.setTimeout(checkBackdrops, 250);
     }
 
     function checkBackdrops() {
@@ -3038,11 +3135,11 @@
         if (!charts.has(svg)) {
           const hasLabels = svg.querySelector("text");
           const hasRects = hasLabels && Boolean(svg.querySelector("rect"));
-          // Compact controls and footer wordmarks can use fixed white or black paint.
+          // Compact icons and footer wordmarks can use fixed white or black paint.
           const container = !hasLabels && svg.closest(INTERACTIVE_SELECTOR + ", footer");
-          const box = container && svg.getBoundingClientRect();
+          const box = !hasLabels && svg.getBoundingClientRect();
           const compact = box && box.width > 0 && box.height > 0 && box.height <= 48;
-          const wordmark = compact && container.tagName === "FOOTER" && box.width >= box.height * 3;
+          const wordmark = compact && container?.tagName === "FOOTER" && box.width >= box.height * 3;
           const icon = compact && box.width <= 48;
           charts.set(svg, hasLabels || icon || wordmark ? {
             wordmark, hasRects, viewport: null, plates: [], opacities: new WeakMap()
@@ -3269,6 +3366,7 @@
       });
       observer.observe(document.documentElement, OBSERVER_OPTIONS);
       document.addEventListener("load", handleResourceLoad, true);
+      window.addEventListener?.("scroll", handleScroll, { passive: true });
       for (const shadow of connectedShadowRoots()) observeShadowRoot(shadow);
     }
 
@@ -3282,6 +3380,10 @@
       if (activePalette || activeFonts.length) {
         scheduleScan(document.documentElement);
       }
+    }
+
+    function handleScroll() {
+      if (activePalette) requestBackdropCheck();
     }
 
     function handleResourceLoad(event) {
@@ -3301,6 +3403,7 @@
         observer.disconnect();
         observer = null;
         document.removeEventListener("load", handleResourceLoad, true);
+        window.removeEventListener?.("scroll", handleScroll);
         for (const shadow of shadowRoots) shadow.removeEventListener("load", handleResourceLoad, true);
       }
       if (pendingFrame !== null) {

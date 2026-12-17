@@ -163,6 +163,52 @@
       }
     },
     {
+      id: "section-gradient-backdrop", name: "Section with a full-bleed gradient pseudo-element",
+      markup: () => '<section class="sky-band" data-target><p>Almanac summary</p></section>',
+      verify: (sample) => {
+        const band = find(sample);
+        check(getComputedStyle(band, "::before").backgroundImage === "none", "Section gradient pseudo-element stayed painted");
+        readable(find(sample, "p"));
+      }
+    },
+    {
+      id: "masked-badge", name: "Empty masked badge with a generated gradient fill",
+      markup: () => {
+        const mask = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 16"><rect width="40" height="16" rx="4" fill="black"/></svg>');
+        return `<span data-target role="img" aria-label="Beta" style="display:inline-block;width:40px;height:16px;background-image:linear-gradient(#fff,#eee);mask-image:url('${mask}')"></span>`;
+      },
+      verify: (sample) => {
+        const badge = find(sample);
+        check(css(badge, "background-image") === "none", "Masked badge kept its gradient");
+        readable(badge, "background-color", background(badge.parentElement), 3);
+      }
+    },
+    {
+      id: "standalone-icon", name: "Standalone compact SVG icon using currentColor",
+      markup: ({ ink }) => `<div class="feature-item"><svg width="36" height="36" viewBox="0 0 36 36" style="color:${ink}"><circle data-target cx="18" cy="18" r="12" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>`,
+      verify: (sample) => {
+        readable(find(sample), "stroke", background(find(sample)), 3);
+      }
+    },
+    {
+      id: "disclosure-marks", name: "Summary disclosure bars drawn with pseudo-elements",
+      markup: () => '<details><summary class="disclosure-row" data-target>Release notes</summary><p>Details</p></details>',
+      verify: (sample) => {
+        const row = find(sample);
+        const bar = parse(getComputedStyle(row, "::before").backgroundColor);
+        check(contrast(bar, background(row)) >= 3, "Disclosure icon bar disappeared");
+      }
+    },
+    {
+      id: "blend-caption", name: "Text with a clashing blend mode",
+      markup: ({ ink }) => `<p data-target style="color:${ink};mix-blend-mode:${ink === "#e8e6e3" ? "plus-lighter" : "multiply"}">Footnote text</p>`,
+      verify: (sample) => {
+        const note = find(sample);
+        check(css(note, "mix-blend-mode") === "normal", "Clashing blend mode was not reset");
+        readable(note);
+      }
+    },
+    {
       id: "page-canvas", name: "Page canvas",
       markup: () => "<p>The author’s page starts in the opposite appearance.</p>",
       verify: (_sample, mode) => {

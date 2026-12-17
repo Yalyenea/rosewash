@@ -32,6 +32,10 @@
       .directory { position: relative; height: 32px; }
       .directory::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: white; }
       .directory a { position: relative; }
+      .sky-band { position: relative; isolation: isolate; background: var(--source-paper); padding: 12px; }
+      .sky-band::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(#0b1d3a, #102a52); }
+      .disclosure-row { position: relative; list-style: none; padding-right: 24px; }
+      .disclosure-row::before, .disclosure-row::after { content: ""; position: absolute; right: 0; top: 10px; width: 14px; height: 1px; background: var(--source-ink); }
       .fixture-css-fill { fill: var(--source-ink); }
       .fixture-legend { display: flex; align-items: center; gap: 6px; }
     </style>
