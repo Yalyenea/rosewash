@@ -426,7 +426,8 @@ For each non-skipped element:
    `.AppHeader` / `.LeanAppHeaderBar` / `.MobileAppHeader` outside
    `main`/`article`): force `palette.base` + clear generated backgrounds with
    `!important`. Text uses the final painted background. Full-size neutral
-   pseudo-elements behind the header can also take the base color. Fixed,
+   pseudo-elements behind the header or a positioned navigation panel inside it
+   can also take the base color, preserving opacity on blurred panels. Fixed,
    masked header fades on the body retain their opacity and mask. Header
    navigation uses the overlay color on hover and expansion, and the text
    color for keyboard focus outlines.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Match translucent blurred navigation bars inside page headers to the page
+  theme while preserving their blur.
 - Add an optional Zhihu setting to automatically mark notifications and
   private messages as read while browsing. Message history stays intact.
 - Keep inset chart backgrounds and grid lines distinct from data curves on

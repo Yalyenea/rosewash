@@ -142,6 +142,16 @@
       }
     },
     {
+      id: "glass-navigation", name: "Translucent navigation panel inside the main region",
+      markup: () => '<main><div role="banner"><section class="catalog-bar" data-target><nav><a href="#suite">Catalog</a></nav></section></div></main>',
+      verify: (sample, mode) => {
+        const panel = getComputedStyle(find(sample), "::after");
+        const { red, green, blue } = parse(mode.paper);
+        sameColor(panel.backgroundColor, `rgba(${red}, ${green}, ${blue}, .75)`, "Navigation glass");
+        check(panel.backdropFilter === "blur(8px)", "Navigation lost its blur");
+      }
+    },
+    {
       id: "banner-paper", name: "Banner with a painted backdrop and a narrow decoration",
       markup: () => '<header class="masthead" data-target>Observatory</header>',
       verify: (sample, mode) => {

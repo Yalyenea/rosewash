@@ -2156,7 +2156,13 @@
           || !(parseFloat(layer.height) >= element.clientHeight)
           || layer.maskImage !== "none") continue;
         const color = readColor(layer.backgroundColor);
-        if (color?.alpha !== 1 || accentRoleFor(oklchParts(color)) >= 0) continue;
+        if (!color || accentRoleFor(oklchParts(color)) >= 0) continue;
+        if (color.alpha !== 1) {
+          if (color.alpha >= 0.5 && layer.backgroundImage === "none" && layer.backdropFilter?.includes("blur(")) {
+            layers.push([pseudo, color.alpha]);
+          }
+          continue;
+        }
         // Fixed repeating textures can share the layer with a paper-colored fade.
         const image = layer.backgroundImage;
         if (image === "none" || isGeneratedBackgroundImage(image)
@@ -2419,6 +2425,10 @@
         && spriteControlFor(element, computedStyle, window);
       const knownChromeClass = hasPageChromeClass(elementClassName(element));
       const pageChrome = isPageChromeElement(element, knownChromeClass);
+      // A floating navigation bar can paint its own glass panel inside a transparent header.
+      const headerPanel = computedStyle.position !== "static"
+        && element.parentElement?.matches("header, [role='banner']")
+        && element.querySelector("nav, [role='navigation']");
       let pseudoSprites;
       if (!hasBackgroundImage && isIconSized(computedStyle, 80) && element.closest(INTERACTIVE_SELECTOR) === element) {
         for (const pseudo of ["before", "after"]) {
@@ -2440,7 +2450,7 @@
       return {
         element, tint, skipElement, fontFamily, background, hasBackgroundImage, generatedBackground,
         tiledPageBackground, panelSprite, color, borders, knownChromeClass, pageChrome,
-        backdrops: (pageChrome || element === document.body) && chromeBackdrops(element),
+        backdrops: (pageChrome || headerPanel || element === document.body) && chromeBackdrops(element),
         highlight: !hasBackgroundImage && background?.alpha === 0 && highlightColors(element, computedStyle),
         spriteControl, filter: spriteControl ? computedStyle.filter : null, pseudoSprites,
         imageWordmark: hasBackgroundImage && isImageWordmark(element, computedStyle),

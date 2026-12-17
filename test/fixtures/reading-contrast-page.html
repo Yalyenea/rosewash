@@ -18,6 +18,11 @@
         content: ""; position: fixed; inset: 0 0 auto; height: 28px; pointer-events: none;
         background: rgb(16 16 16 / .85); mask-image: linear-gradient(black, transparent);
       }
+      .catalog-bar { position: relative; isolation: isolate; }
+      .catalog-bar::after {
+        content: ""; position: absolute; inset: 0; z-index: -1;
+        background: rgb(32 32 32 / .75); backdrop-filter: blur(8px);
+      }
       .masthead { position: relative; isolation: isolate; }
       .masthead::after, .masthead::before { content: ""; position: absolute; inset: 0; z-index: -1; background: white; }
       .masthead::after { background-image: linear-gradient(white, transparent); }
