@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Apply the page theme and fonts to articles embedded in sandboxed
+  `srcdoc` frames, including posts on LMMs-Lab.
 - Stop forcing an opaque hover box onto header navigation links, and improve
   contrast on sites such as Elyx across translucent headers, full-bleed
   image cards, gradient sections, masked badges, disclosure icons, compact

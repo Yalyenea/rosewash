@@ -234,7 +234,7 @@ The global `enabled` flag takes priority over every site choice.
 
 Embedded frames use the tab's top-level host. `policyHostForLocation` reads the
 last entry of `location.ancestorOrigins`, which Chromium exposes even to
-cross-origin and `about:blank` frames, so embedded content follows the top-level
+cross-origin, `about:blank`, and `about:srcdoc` frames, so embedded content follows the top-level
 site's separate theme and font rules.
 
 `hostPolicyForHost` returns the current hostname's explicit `on` / `off`
@@ -259,8 +259,9 @@ popup switch. Turning it back on restores the saved site choice.
   Both use `"host_permissions": ["<all_urls>"]`.
 - Content scripts at `document_start`: `theme.css`, then `core.js`, then
   `content.js` (order matters: engine must exist before bootstrap). They run
-  in every frame (`all_frames`, `match_about_blank`); site layouts only apply
-  to the top-level page.
+  in matching frames (`all_frames`). With `match_origin_as_fallback`, the browser
+  can match the initiating origin for frames such as sandboxed `about:srcdoc`
+  articles. Site layouts only apply to the top-level page.
 - `icons` and `action.default_icon` list the PNGs under `icons/`; `just dist`
   copies them, and `scripts/validate.mjs` checks that they exist.
 - Background service worker: `src/background/background.js`.
