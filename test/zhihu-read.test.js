@@ -40,20 +40,32 @@ test("marks only unread notification groups and unread conversations across page
       data: [{ id: "seen", unread_count: 0 }],
       paging: { next: "https://www.zhihu.com/api/v4/inbox?after_id=1" }
     };
-    return { data: [{ id: path, unread_count: 1 }], paging: { is_end: true } };
+    return { data: [{ participant: { id: path }, unread_count: 1 }], paging: { is_end: true } };
   });
   run.setEnabled(true);
   await flush();
   assert.equal(run.marked.size, 2);
-  const posts = run.calls.filter(call => call.method === "POST");
-  assert.deepEqual(posts.map(call => call.path), [
-    "notifications/v2/default/actions/readall", "notifications/v2/vote_thank/actions/readall",
-    "messages/actions/mark-as-read", "messages/actions/mark-as-read"
+  const writes = run.calls.filter(call => call.method !== "GET");
+  assert.deepEqual(writes.map(call => [call.method, call.path]), [
+    ["POST", "notifications/v2/default/actions/readall"],
+    ["POST", "notifications/v2/vote_thank/actions/readall"],
+    ["PUT", "messages/read/inbox%3Fafter_id%3D1"],
+    ["PUT", "messages/read/stranger_inbox"]
   ]);
-  assert.deepEqual(posts.slice(2).map(call => JSON.parse(call.body)), [
-    { type: "common", tokens: ["inbox?after_id=1"] },
-    { type: "stranger", tokens: ["stranger_inbox"] }
-  ]);
+});
+
+test("clears multiple unread messages from one sender without fetching another page", async () => {
+  const run = runtime(path => path.startsWith("me?")
+    ? { messages_count: 2, available_message_types: ["common"] }
+    : {
+      data: [{ id: "thread", participant: { id: "-42" }, unread_count: 2 }],
+      paging: { is_end: false, next: "https://www.zhihu.com/api/v4/inbox?offset=20" }
+    });
+  run.setEnabled(true);
+  await flush();
+  assert.equal(run.calls.length, 3);
+  assert.equal(run.calls[2].path, "messages/read/-42");
+  assert.equal(run.marked.size, 1);
 });
 
 test("checks again when visible and cancels pending work on disable", async () => {

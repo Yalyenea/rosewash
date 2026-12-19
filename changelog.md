@@ -11,7 +11,8 @@
 - Match translucent blurred navigation bars inside page headers to the page
   theme while preserving their blur.
 - Add an optional Zhihu setting to automatically mark notifications and
-  private messages as read while browsing. Message history stays intact.
+  private messages as read while browsing. This includes system messages
+  and multiple unread messages from the same sender. Message history stays intact.
 - Keep inset chart backgrounds and grid lines distinct from data curves on
   TANCHJIM AutoEQ. Give outlined panels in SVG diagrams a theme surface.
 - Match layered headers on Huozhi and the Google blog to the page theme and

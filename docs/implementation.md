@@ -971,7 +971,10 @@ after the previous check finishes. Hiding the page or disabling the feature
 cancels pending requests.
 
 The script marks unread notification groups as read and pages through the
-available common and stranger inboxes to submit unread conversation IDs.
+available common and stranger inboxes. For each unread conversation it sends
+a PUT request to `messages/read/{participant.id}` and subtracts the conversation’s
+`unread_count` from the remaining message count after the request succeeds.
+Zhihu’s batch endpoint can return HTTP 204 while leaving system messages unread.
 It uses the signed-in account and leaves message history intact.
 `test/zhihu-read.test.js` covers request selection, pagination, visibility,
 cancellation, and unmatched unread counts.

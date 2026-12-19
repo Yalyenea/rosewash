@@ -7,18 +7,16 @@
   let timer;
   let controller;
 
-  async function request(path, signal, body) {
-    const options = { signal, credentials: "include", redirect: "error", cache: "no-store" };
-    if (body !== undefined) {
-      options.method = "POST";
+  async function request(path, signal, method = "GET") {
+    const options = { method, signal, credentials: "include", redirect: "error", cache: "no-store" };
+    if (method !== "GET") {
       options.headers = { "Content-Type": "application/json" };
       const token = document.cookie.match(/(?:^|;\s*)_xsrf=([^;]+)/);
       if (token) options.headers["x-xsrftoken"] = decodeURIComponent(token[1]);
-      if (body !== null) options.body = JSON.stringify(body);
     }
     const response = await fetch(api + path, options);
     if (!response.ok) throw new Error(`Zhihu returned ${response.status}`);
-    if (body === undefined) return response.json();
+    if (method === "GET") return response.json();
   }
 
   async function readMessages(account, signal) {
@@ -29,10 +27,11 @@
       let path = inbox;
       while (remaining > 0) {
         const { data, paging } = await request(path, signal);
-        const tokens = data.filter(item => item.unread_count > 0).map(item => item.id);
-        if (tokens.length) {
-          await request("messages/actions/mark-as-read", signal, { type, tokens });
-          remaining -= tokens.length;
+        for (const { participant, unread_count } of data) {
+          if (!(unread_count > 0)) continue;
+          // Zhihu's batch endpoint can return 204 without clearing system messages.
+          await request("messages/read/" + encodeURIComponent(participant.id), signal, "PUT");
+          remaining -= unread_count;
         }
         if (paging.is_end || !data.length || remaining <= 0) break;
         const next = inbox + new URL(paging.next).search;
@@ -45,7 +44,7 @@
 
   async function readNotifications(groups, signal) {
     for (const group of groups) {
-      await request("notifications/v2/" + group + "/actions/readall", signal, null);
+      await request("notifications/v2/" + group + "/actions/readall", signal, "POST");
     }
     return true;
   }
