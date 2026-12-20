@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep content visible on sites such as Kelvin by preserving the transparency
+  of fixed radial gradient overlays.
 - Apply the page theme and fonts to articles embedded in sandboxed
   `srcdoc` frames, including posts on LMMs-Lab.
 - Stop forcing an opaque hover box onto header navigation links, and improve

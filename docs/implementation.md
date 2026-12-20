@@ -498,9 +498,9 @@ buttons, the engine samples the decoded image at 32 × 32 pixels. Transparent,
 nearly monochrome marks with low contrast receive a brightness or inversion
 filter, and monochrome marks already readable against the paper clear a
 conflicting CSS `invert(...)` filter. Unreadable images
-and multicolor artwork keep their original rendering. Empty, absolutely
-positioned radial gradients with transparent backgrounds and disabled pointer
-events retain their lighting effects.
+and multicolor artwork keep their original rendering. Empty elements with
+absolute or fixed positioning retain their radial gradients when the
+background color is fully transparent and pointer events are disabled.
 
 Controls matching both `--primary` and `--primary-foreground` use the palette
 link color with a contrasting label. A neutral `--secondary` paired with

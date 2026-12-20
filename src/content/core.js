@@ -2441,7 +2441,8 @@
       const generatedBackground = hasBackgroundImage && isGeneratedBackgroundImage(backgroundImage);
       // Empty, non-interactive light effects should not become opaque panels.
       if (generatedBackground && background?.alpha === 0 && !element.firstChild
-        && computedStyle.pointerEvents === "none" && computedStyle.position === "absolute"
+        && computedStyle.pointerEvents === "none"
+        && (computedStyle.position === "absolute" || computedStyle.position === "fixed")
         && backgroundImage.startsWith("radial-gradient(")) return { element, fontFamily, skipElement };
       const gradientText = generatedBackground
         && (computedStyle.backgroundClip === "text" || computedStyle.webkitBackgroundClip === "text");

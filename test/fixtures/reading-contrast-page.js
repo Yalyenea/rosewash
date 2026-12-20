@@ -428,13 +428,15 @@
     {
       id: "light-effect", name: "Transparent decorative gradient behind an action",
       markup: ({ ink, paper }) => `<div style="position:relative">
+        <aside data-light style="position:fixed;inset:0;pointer-events:none;background:radial-gradient(transparent 50%,#0001)"></aside>
         <div data-light style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(#4488ff22,transparent)"></div>
         <a data-target href="#example" style="--primary:${ink};--primary-foreground:${paper};background:var(--primary);color:var(--primary-foreground)">Explore</a>
         <button data-other style="background:${paper};color:${ink}">Cancel</button></div>`,
       verify: (sample) => {
-        const light = find(sample, "[data-light]");
-        check(css(light, "background-image").startsWith("radial-gradient("), "Gradient was flattened");
-        check(parse(css(light, "background-color")).alpha === 0, "Gradient gained an opaque background");
+        for (const light of sample.querySelectorAll("[data-light]")) {
+          check(css(light, "background-image").startsWith("radial-gradient("), "Gradient was flattened");
+          check(parse(css(light, "background-color")).alpha === 0, "Gradient gained an opaque background");
+        }
         const action = find(sample);
         readable(action);
         check(contrast(background(action), background(sample)) >= 3, "Primary action lost its emphasis");
