@@ -261,7 +261,9 @@ popup switch. Turning it back on restores the saved site choice.
   `content.js` (order matters: engine must exist before bootstrap). They run
   in matching frames (`all_frames`). With `match_origin_as_fallback`, the browser
   can match the initiating origin for frames such as sandboxed `about:srcdoc`
-  articles. Site layouts only apply to the top-level page.
+  articles. Only the top-level page sets or clears site layout attributes
+  and column widths. Embedded documents retain their own layout markers,
+  including those used by the website's X and arXiv previews.
 - `icons` and `action.default_icon` list the PNGs under `icons/`; `just dist`
   copies them, and `scripts/validate.mjs` checks that they exist.
 - Background service worker: `src/background/background.js`.

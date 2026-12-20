@@ -201,6 +201,19 @@ test("startup waits for site policy and storage changes update site layouts", as
   await new Promise(setImmediate);
   assert.equal(attributes.has("data-rosewash-x-compact"), false);
   assert.equal(sent.length, 0);
+
+  // A preview frame owns its layout even when the extension reapplies its theme.
+  context.window.top = {};
+  context.window.location.hostname = "";
+  attributes.add("data-rosewash-x-compact");
+  attributes.add("data-rosewash-arxiv-layout");
+  properties.set("--rosewash-x-single", "680px");
+  const count = applied.length;
+  events.visibilitychange();
+  assert.equal(applied.length, count + 1);
+  assert.ok(attributes.has("data-rosewash-x-compact"));
+  assert.ok(attributes.has("data-rosewash-arxiv-layout"));
+  assert.equal(properties.get("--rosewash-x-single"), "680px");
 });
 
 test("Firefox top frames wake the background when the system scheme changes", async () => {

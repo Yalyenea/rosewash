@@ -63,6 +63,9 @@
     window.removeEventListener("load", handlePageLoaded);
     window.removeEventListener("pageshow", applyCachedSettings);
     document.removeEventListener("visibilitychange", handleVisibilityChange);
+    engine.disconnect();
+    banners.disconnect();
+    if (window.top !== window) return;
     if (document.documentElement?.hasAttribute(X_COMPACT_ATTRIBUTE)
       || document.documentElement?.hasAttribute(X_EXPAND_REPLIES_ATTRIBUTE)) {
       document.documentElement.removeAttribute(X_COMPACT_ATTRIBUTE);
@@ -97,21 +100,17 @@
     }
     zhihuRoot?.removeAttribute(YOUTUBE_LAYOUT_ATTRIBUTE);
     zhihuRoot?.removeAttribute(X_HIDE_ADS_ATTRIBUTE);
-    engine.disconnect();
-    banners.disconnect();
   }
 
   function syncSiteLayout() {
-    if (!document.documentElement) {
+    // Embedded documents can own their own layout markers, as in the website demo.
+    if (window.top !== window || !document.documentElement) {
       return;
     }
 
     const settings = settingsCache;
     const host = window.location.hostname.toLowerCase();
-    // Site layouts belong to the top-level page, never to embedded frames.
-    const allowed = window.top === window
-      && settings.enabled
-      && core.isHostEnabled(host, settings);
+    const allowed = settings.enabled && core.isHostEnabled(host, settings);
     const xActive = allowed && host === "x.com" && settings.xCompactLayout;
     if (xActive) {
       document.documentElement.style.setProperty(
@@ -125,7 +124,7 @@
     const expandReplies = allowed && host === "x.com" && settings.xAutoExpandReplies;
     document.documentElement.toggleAttribute(X_EXPAND_REPLIES_ATTRIBUTE, expandReplies);
     // Ad hiding is a cleanup preference, independent of the theme host rule.
-    const xHideAds = window.top === window && host === "x.com" && settings.enabled && settings.xHideAds;
+    const xHideAds = host === "x.com" && settings.enabled && settings.xHideAds;
     if (document.documentElement.hasAttribute(X_HIDE_ADS_ATTRIBUTE) !== xHideAds) {
       document.documentElement.toggleAttribute(X_HIDE_ADS_ATTRIBUTE, xHideAds);
     }
@@ -160,8 +159,7 @@
     }
 
     // YouTube's grid and content cleanup do not require palette tinting.
-    const youtubeActive = window.top === window && settings.enabled
-      && core.isYouTubeHost(host) && settings.youtubeLayout;
+    const youtubeActive = settings.enabled && core.isYouTubeHost(host) && settings.youtubeLayout;
     if (document.documentElement.hasAttribute(YOUTUBE_LAYOUT_ATTRIBUTE) !== youtubeActive) {
       document.documentElement.toggleAttribute(YOUTUBE_LAYOUT_ATTRIBUTE, youtubeActive);
     }
