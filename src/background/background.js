@@ -13,6 +13,8 @@ const iconPaths = (state) => Object.fromEntries(
   ICON_SIZES.map((size) => [size, `/icons/icon${state}-${size}.png`])
 );
 const ICONS = { on: iconPaths(""), off: iconPaths("-off") };
+const ICON_KEYS = ["enabled", "defaultEnabled", "enabledHosts", "disabledHosts"];
+let iconSettings;
 let settingsQueue = Promise.resolve();
 
 function enqueueSettings(operation) {
@@ -98,13 +100,22 @@ async function saveUiRequest(message, sender, optionsPage) {
 // Mirror the popup's Site control; independent font rules do not keep it lit.
 function iconStateForTab(tab, settings) {
   const host = core.hostFromUrl(tab.url);
-  const active = settings.enabled && Boolean(host) && !core.pageRestrictionForUrl(tab.url)
+  const active = settings.enabled !== false && Boolean(host) && !core.pageRestrictionForUrl(tab.url)
     && core.isHostEnabled(host, settings);
   return active ? "on" : "off";
 }
 
 async function updateIcons(tabs) {
-  const settings = core.plainSettings(await chrome.storage.sync.get(null));
+  // Share the read across navigation events until a site rule changes.
+  const read = iconSettings ??= chrome.storage.sync.get(ICON_KEYS);
+  let settings;
+  try {
+    settings = await read;
+  } catch (error) {
+    if (read === iconSettings) iconSettings = undefined;
+    throw error;
+  }
+  if (read !== iconSettings) return;
   await Promise.all(tabs.filter((tab) => tab.id).map((tab) => new Promise((resolve, reject) => {
     chrome.action.setIcon({ tabId: tab.id, path: ICONS[iconStateForTab(tab, settings)] }, () => {
       // setIcon loads paths asynchronously. Chromium can report a closed tab
@@ -200,9 +211,12 @@ chrome.commands?.onCommand.addListener((command, tab) => {
 chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
   if (changeInfo.url || changeInfo.status === "loading") refreshIcons([tab]);
 });
-chrome.storage.onChanged.addListener((_changes, areaName) => {
+chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== "sync") return;
-  refreshIcons();
+  if (ICON_KEYS.some((key) => key in changes)) {
+    iconSettings = undefined;
+    refreshIcons();
+  }
   refreshBrowserTheme();
 });
 chrome.runtime.onStartup.addListener(() => {

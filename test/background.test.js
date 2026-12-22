@@ -23,6 +23,7 @@ function background({ url = "https://x.com/home", incognito = false, messageErro
   let messageListener;
   let writeAttempts = 0;
   const icons = [];
+  const reads = [];
   let tabUpdated;
   let storageChanged;
   const extensionUrl = `${firefox ? "moz-extension" : "chrome-extension"}://test/`;
@@ -80,7 +81,7 @@ function background({ url = "https://x.com/home", incognito = false, messageErro
       }
     },
     storage: { onChanged: { addListener: (fn) => { storageChanged = fn; } }, sync: {
-      get: async () => structuredClone(stored),
+      get: async (keys) => { reads.push(keys); return structuredClone(stored); },
       set: async (next) => {
         await flush();
         if (beforeSet) await beforeSet(++writeAttempts);
@@ -99,11 +100,11 @@ function background({ url = "https://x.com/home", incognito = false, messageErro
   vm.runInNewContext(backgroundSource, context);
   const sender = { id: "test", url: extensionUrl + "popup.html" };
   return {
-    writes, messages, errors, icons, themeCalls,
+    writes, messages, errors, icons, reads, themeCalls,
     setPrefersDark: (value) => { dark = value; },
     command: (tab, name = "toggle-current-site") => commandListener(name, tab),
     tabUpdated: (tab, changeInfo) => tabUpdated(tab.id, changeInfo, tab),
-    storageChanged: () => storageChanged({}, "sync"),
+    storageChanged: (changes = { disabledHosts: {} }) => storageChanged(changes, "sync"),
     store: (next) => { stored = structuredClone(next); },
     receiveFrom: (message, from) => new Promise((resolve) => {
       if (!messageListener(message, from, resolve)) resolve(null);
@@ -384,6 +385,27 @@ test("Firefox updates the frame when a selected custom palette changes in place"
   assert.equal(runtime.themeCalls.length, 2);
 });
 
+test("navigation starts gray and reuses site rules across pages until a policy changes", async () => {
+  const manifest = JSON.parse(await readFile(new URL("../manifest.json", import.meta.url), "utf8"));
+  for (const [size, path] of Object.entries(manifest.action.default_icon)) {
+    assert.equal(path, `icons/icon-off-${size}.png`);
+  }
+  const runtime = background({ url: "https://example.org/news/" });
+  runtime.store({ disabledHosts: ["example.org"] });
+  for (const path of ["blog", "news"]) {
+    runtime.tabUpdated({ id: 1, url: `https://example.org/${path}/` }, { status: "loading" });
+    await flush();
+  }
+  runtime.storageChanged({ fontDisabledHosts: {} });
+  await flush();
+  assert.equal(runtime.reads.length, 1);
+  assert.deepEqual(runtime.icons.map(icon => icon.path[16]), ["/icons/icon-off-16.png", "/icons/icon-off-16.png"]);
+  runtime.store({});
+  runtime.storageChanged({ disabledHosts: {} });
+  await flush();
+  assert.equal(runtime.icons.at(-1).path[16], "/icons/icon-16.png");
+});
+
 test("toolbar icon is gray when the tab's site is off, paused, or protected", async () => {
   const runtime = background();
   // Independent font permissions must not mask the site's theme-off indicator.
@@ -398,6 +420,7 @@ test("toolbar icon is gray when the tab's site is off, paused, or protected", as
   assert.equal(await icon("https://docs.blocked.com/"), "/icons/icon-off-16.png");
   assert.equal(await icon("chrome://extensions/"), "/icons/icon-off-16.png");
   runtime.store({ enabled: false });
+  runtime.storageChanged({ enabled: {} });
   assert.equal(await icon("https://example.com/"), "/icons/icon-off-16.png");
 });
 
