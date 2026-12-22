@@ -790,6 +790,7 @@ test("plainSettings freezes a storage-safe settings blob", async () => {
     zhihuAutoRead: true,
     zhihuArticleWidth: 1080,
     bilibiliLayout: true,
+    bilibiliAutoExpandDesc: true,
     bilibiliColumnWidth: 840,
     youtubeLayout: true,
     arxivLayout: true,
@@ -823,6 +824,7 @@ test("plainSettings freezes a storage-safe settings blob", async () => {
     zhihuAutoRead: true,
     zhihuArticleWidth: 1080,
     bilibiliLayout: true,
+    bilibiliAutoExpandDesc: true,
     bilibiliColumnWidth: 840,
     youtubeLayout: true,
     arxivLayout: true,
@@ -835,6 +837,7 @@ test("plainSettings freezes a storage-safe settings blob", async () => {
   assert.equal(core.plainSettings({ zhihuArticleLayout: "true" }).zhihuArticleLayout, false);
   assert.equal(core.plainSettings({ zhihuArticleWidth: 900 }).zhihuArticleWidth, 960);
   assert.equal(core.plainSettings({ bilibiliLayout: "true" }).bilibiliLayout, false);
+  assert.equal(core.plainSettings({ bilibiliAutoExpandDesc: "true" }).bilibiliAutoExpandDesc, false);
   assert.equal(core.plainSettings({ bilibiliColumnWidth: 900 }).bilibiliColumnWidth, 960);
   assert.equal(core.plainSettings({ youtubeLayout: "true" }).youtubeLayout, false);
   assert.equal(core.isSettingsStorageKey("youtubeLayout"), true);
@@ -3297,6 +3300,7 @@ test("normalizes settings and blocked hosts", async () => {
     zhihuAutoRead: false,
     zhihuArticleWidth: 960,
     bilibiliLayout: false,
+    bilibiliAutoExpandDesc: false,
     bilibiliColumnWidth: 960,
     youtubeLayout: false,
     arxivLayout: false,
@@ -3339,6 +3343,7 @@ test("normalizes settings and blocked hosts", async () => {
     zhihuAutoRead: false,
     zhihuArticleWidth: 960,
     bilibiliLayout: false,
+    bilibiliAutoExpandDesc: false,
     bilibiliColumnWidth: 960,
     youtubeLayout: false,
     arxivLayout: false,
@@ -3379,6 +3384,7 @@ test("normalizes settings and blocked hosts", async () => {
     zhihuAutoRead: false,
     zhihuArticleWidth: 960,
     bilibiliLayout: false,
+    bilibiliAutoExpandDesc: false,
     bilibiliColumnWidth: 960,
     youtubeLayout: false,
     arxivLayout: false,

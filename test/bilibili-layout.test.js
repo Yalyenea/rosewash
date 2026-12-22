@@ -5,6 +5,7 @@ import vm from "node:vm";
 
 const runtimeSource = await readFile(new URL("../src/sites/bilibili.js", import.meta.url), "utf8");
 const layoutAttribute = "data-rosewash-bilibili-layout";
+const expandDescAttribute = "data-rosewash-bilibili-expand-desc";
 const commentPanelAttribute = "data-rosewash-bilibili-comment-panel";
 const pageAttributes = [
   "data-rosewash-bilibili-dynamic",
@@ -13,8 +14,11 @@ const pageAttributes = [
   "data-rosewash-bilibili-video"
 ];
 
-function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, ready = true } = {}) {
-  const attributes = new Set(enabled ? [layoutAttribute] : []);
+function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, expandDesc = false, ready = true } = {}) {
+  const attributes = new Set([
+    ...(enabled ? [layoutAttribute] : []),
+    ...(expandDesc ? [expandDescAttribute] : [])
+  ]);
   const properties = new Map();
   const document = new EventTarget();
   const root = {
@@ -54,15 +58,30 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
   let timerId = 0;
   let resized;
   const contentBounds = { left: 804, bottom: 400, width: 390 };
+  const leftBounds = { left: 24, top: 80 };
   let collection = null;
   let rightContentPresent = true;
+  let playerScreen = "normal";
+  let playerPresent = true;
+  const bodyClasses = new Set();
+  document.body = {
+    classList: {
+      contains: (name) => bodyClasses.has(name),
+      add: (name) => bodyClasses.add(name),
+      remove: (name) => bodyClasses.delete(name)
+    }
+  };
+  document.fullscreenElement = null;
+  const playerContainer = {
+    getAttribute: (name) => (name === "data-screen" ? playerScreen : null)
+  };
   const rightContent = {
     getBoundingClientRect: () => contentBounds,
     querySelector: (selector) => selector === ".video-pod" ? collection : null
   };
   const leftColumn = {
     children: [],
-    getBoundingClientRect: () => ({ left: 24, top: 80 }),
+    getBoundingClientRect: () => leftBounds,
     appendChild(node) {
       node.parentNode?.children?.splice(node.parentNode.children.indexOf(node), 1);
       node.parentNode = leftColumn;
@@ -71,8 +90,10 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
     }
   };
   function mutation(target, attributeChange = false) {
-    for (const [observer, observed] of mutationObservers) {
-      if (observed.target === target && observed.attributeChange === attributeChange) observer.callback();
+    for (const [observer, records] of mutationObservers) {
+      if (records.some((observed) => observed.target === target && observed.attributeChange === attributeChange)) {
+        observer.callback();
+      }
     }
   }
   function resize(target) {
@@ -89,11 +110,16 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
   leftColumn.appendChild(commentNode);
   leftColumn.appendChild(tagNode);
   commentNode.nextSibling = tagNode;
+  let descNode = null;
   document.querySelector = (selector) => {
     if (!ready) return null;
     if (selector === "#commentapp") return commentNode;
     if (selector === ".left-container") return leftColumn;
     if (selector === ".right-container-inner" && rightContentPresent) return rightContent;
+    if (selector === "#v_desc") return descNode;
+    if ((selector === "#bilibili-player .bpx-player-container" || selector === ".bpx-player-container") && playerPresent) {
+      return playerContainer;
+    }
     return null;
   };
   document.createElement = (tagName) => {
@@ -117,16 +143,20 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
   });
   let scrollEvents = 0;
   window.addEventListener("scroll", () => scrollEvents++);
+  class FakeCSSStyleSheet {
+    replaceSync(text) { this.text = text; }
+  }
   vm.runInNewContext(runtimeSource, {
-    document, window, Event,
+    document, window, Event, CSSStyleSheet: FakeCSSStyleSheet,
     MutationObserver: class {
       constructor(callback) { this.callback = callback; }
       observe(target, options) {
-        if (options.attributeFilter) {
-          assert.equal(target, root);
-          assert.deepEqual(Array.from(options.attributeFilter), [layoutAttribute]);
+        if (options.attributeFilter && target === root) {
+          assert.deepEqual(Array.from(options.attributeFilter), [layoutAttribute, expandDescAttribute]);
         }
-        mutationObservers.set(this, { target, attributeChange: Boolean(options.attributeFilter) });
+        const records = mutationObservers.get(this) || [];
+        records.push({ target, attributeChange: Boolean(options.attributeFilter) });
+        mutationObservers.set(this, records);
       }
       disconnect() { mutationObservers.delete(this); }
     },
@@ -147,6 +177,26 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
     resizeRightContent(bounds) {
       Object.assign(contentBounds, bounds);
       resize(rightContent);
+    },
+    setLeftBounds(bounds) {
+      Object.assign(leftBounds, bounds);
+      resize(leftColumn);
+    },
+    setPlayerScreen(mode) {
+      playerScreen = mode;
+      mutation(playerContainer, true);
+    },
+    setWebFullscreen(active) {
+      if (active) bodyClasses.add("webscreen-fix");
+      else bodyClasses.delete("webscreen-fix");
+      mutation(document.body, true);
+    },
+    setNativeFullscreen(active) {
+      document.fullscreenElement = active ? playerContainer : null;
+      document.dispatchEvent(new Event("fullscreenchange"));
+    },
+    scrollWindow() {
+      window.dispatchEvent(new Event("scroll"));
     },
     setRightContentPresent(value) {
       rightContentPresent = value;
@@ -170,11 +220,25 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
     },
     defineComments(comments) {
       let header;
+      let threads = [];
+      let threadQueries = 0;
       comments.shadowRoot = {
-        querySelector: (selector) => selector === "bili-comments-header-renderer" ? header : null
+        querySelector: (selector) => selector === "bili-comments-header-renderer" ? header : null,
+        querySelectorAll(selector) {
+          if (selector === "bili-comment-thread-renderer") {
+            threadQueries++;
+            return threads;
+          }
+          return [];
+        }
       };
       resize(comments);
       return {
+        get threadQueries() { return threadQueries; },
+        setThreads(nextThreads) {
+          threads = nextThreads;
+          mutation(comments.shadowRoot);
+        },
         replaceHeader() {
           header = { shadowRoot: null };
           const host = header;
@@ -228,6 +292,42 @@ function layoutRuntime({ host = "www.bilibili.com", path = "/", enabled = true, 
         timers.delete(id);
         callback();
       }
+    },
+    setExpandDesc(active, viaObserver = false) {
+      root.toggleAttribute(expandDescAttribute, active);
+      if (viaObserver) mutation(root, true);
+      else document.dispatchEvent(new Event("rosewash:bilibili-layout-change"));
+    },
+    setDesc({ collapsed = true, hydrated = true } = {}) {
+      let clicks = 0;
+      const basic = { style: { height: collapsed ? "84px" : "auto" } };
+      const button = {
+        textContent: collapsed ? "展开更多" : "收起",
+        click() {
+          clicks++;
+          if (!hydrated) return;
+          const nextExpanded = this.textContent.includes("展开");
+          this.textContent = nextExpanded ? "收起" : "展开更多";
+          basic.style.height = nextExpanded ? "auto" : "84px";
+        }
+      };
+      descNode = {
+        querySelector: (selector) => {
+          if (selector === ".toggle-btn") return button;
+          if (selector === ".basic-desc-info") return basic;
+          return null;
+        }
+      };
+      mutation(root);
+      return {
+        button,
+        basic,
+        get clicks() { return clicks; },
+        hydrate() {
+          hydrated = true;
+          mutation(root);
+        }
+      };
     },
     setEnabled(active, viaObserver = false) {
       root.toggleAttribute(layoutAttribute, active);
@@ -450,8 +550,145 @@ test("exposes Bilibili layout controls in popup and settings", async () => {
 
   assert.match(popupHtml, /id="bilibili-layout-row"/);
   assert.match(optionsHtml, /id="bilibili-layout"/);
+  assert.match(optionsHtml, /id="bilibili-auto-expand-desc"/);
   assert.match(optionsHtml, /id="bilibili-column-width"/);
   assert.match(options, /core\.BILIBILI_COLUMN_WIDTHS\[Number\(bilibiliWidthInput\.value\)\]/);
   assert.match(content, /core\.isBilibiliHost\(host\)/);
   assert.match(content, /`\$\{settings\.bilibiliColumnWidth\}px`/);
+});
+
+test("auto-expands Bilibili video descriptions independently of layout and respects manual collapse", () => {
+  const runtime = layoutRuntime({ path: "/video/BV1xx411c7mD", enabled: false, expandDesc: true });
+  runtime.assertKind("");
+
+  // Before hydration, clicking does not mark the route expanded; after hydration it succeeds once.
+  const desc = runtime.setDesc({ collapsed: true, hydrated: false });
+  runtime.flush();
+  assert.equal(desc.clicks, 1);
+  assert.equal(desc.button.textContent, "展开更多");
+
+  desc.hydrate();
+  runtime.flush();
+  assert.equal(desc.clicks, 2);
+  assert.equal(desc.button.textContent, "收起");
+  assert.equal(desc.basic.style.height, "auto");
+
+  // Manual collapse on the same video is not overridden.
+  desc.button.click();
+  assert.equal(desc.button.textContent, "展开更多");
+  runtime.flush();
+  assert.equal(desc.button.textContent, "展开更多");
+  assert.equal(desc.clicks, 3);
+
+  // Navigating to another video auto-expands the new video's description.
+  runtime.pageHistory.pushState(null, "", "/video/BV1yy411c7mD");
+  const nextDesc = runtime.setDesc({ collapsed: true, hydrated: true });
+  runtime.flush();
+  assert.equal(nextDesc.clicks, 1);
+  assert.equal(nextDesc.button.textContent, "收起");
+
+  // Disabling then re-enabling expands a collapsed description on the current video.
+  runtime.setExpandDesc(false);
+  nextDesc.button.click();
+  assert.equal(nextDesc.button.textContent, "展开更多");
+  runtime.setExpandDesc(true, true);
+  assert.equal(nextDesc.button.textContent, "收起");
+});
+
+test("exits the fixed comment panel for widescreen, fullscreen, mini-player, stacked columns, and tiny gaps", () => {
+  const runtime = layoutRuntime({ path: "/video/BV1xx411c7mD" });
+  assert.equal(runtime.commentPanelActive, true);
+
+  // Widescreen / web fullscreen / native fullscreen / mini player disable the sidebar panel.
+  for (const mode of ["wide", "web", "full", "mini"]) {
+    runtime.setPlayerScreen(mode);
+    runtime.flush();
+    assert.equal(runtime.commentPanelActive, false, `mode ${mode} should clear comment panel`);
+    runtime.setPlayerScreen("normal");
+    runtime.flush();
+    assert.equal(runtime.commentPanelActive, true, `returning from ${mode} should restore comment panel`);
+  }
+
+  runtime.setWebFullscreen(true);
+  runtime.flush();
+  assert.equal(runtime.commentPanelActive, false);
+  runtime.setWebFullscreen(false);
+  runtime.flush();
+  assert.equal(runtime.commentPanelActive, true);
+
+  runtime.setNativeFullscreen(true);
+  runtime.flush();
+  assert.equal(runtime.commentPanelActive, false);
+  runtime.setNativeFullscreen(false);
+  runtime.flush();
+  assert.equal(runtime.commentPanelActive, true);
+
+  // Reject tiny unusable panel heights/widths and stacked single-column layouts.
+  runtime.resizeRightContent({ bottom: 720 }); // height = 900 - 738 - 16 = 146 < 200
+  runtime.flush();
+  assert.equal(runtime.commentPanelActive, false);
+  runtime.resizeRightContent({ bottom: 400, width: 240 }); // width < 260
+  runtime.flush();
+  assert.equal(runtime.commentPanelActive, false);
+  runtime.resizeRightContent({ width: 390 });
+  runtime.flush();
+  assert.equal(runtime.commentPanelActive, true);
+
+  runtime.setLeftBounds({ width: 0, right: 0 });
+  runtime.flush();
+  assert.equal(runtime.commentPanelActive, false);
+  runtime.setLeftBounds({ width: 760, right: 784 });
+  runtime.flush();
+  assert.equal(runtime.commentPanelActive, true);
+  runtime.setLeftBounds({ width: 800, right: 824 }); // overlaps right column left: 804
+  runtime.flush();
+  assert.equal(runtime.commentPanelActive, false);
+});
+
+test("reconciles compact comment shadow stylesheets and skips shadow traversal on pure window scroll", () => {
+  const runtime = layoutRuntime({ path: "/video/BV1xx411c7mD" });
+  const commentsHost = runtime.mountComments();
+  runtime.flush();
+  const comments = runtime.defineComments(commentsHost);
+  runtime.flush();
+
+  const makeThread = () => {
+    const baseSheet = { native: true };
+    const actionsShadow = { adoptedStyleSheets: [baseSheet] };
+    const commentShadow = {
+      adoptedStyleSheets: [baseSheet],
+      querySelector: (s) => (s === "bili-comment-action-buttons-renderer" ? { shadowRoot: actionsShadow } : null)
+    };
+    const threadShadow = {
+      adoptedStyleSheets: [baseSheet],
+      querySelector: (s) => (s === "bili-comment-renderer" ? { shadowRoot: commentShadow } : null)
+    };
+    return { shadowRoot: threadShadow, commentShadow, actionsShadow, baseSheet };
+  };
+
+  const first = makeThread();
+  comments.setThreads([first]);
+  runtime.flush();
+  assert.equal(first.shadowRoot.adoptedStyleSheets.length, 2);
+  assert.equal(first.commentShadow.adoptedStyleSheets.length, 2);
+  assert.equal(first.actionsShadow.adoptedStyleSheets.length, 2);
+
+  // Pure window scroll updates geometry without re-querying all comment threads.
+  const queriesBeforeScroll = comments.threadQueries;
+  runtime.scrollWindow();
+  runtime.flush();
+  assert.equal(comments.threadQueries, queriesBeforeScroll);
+
+  // Replacing threads cleans up styles on detached shadow roots and styles new ones.
+  const second = makeThread();
+  comments.setThreads([second]);
+  runtime.flush();
+  assert.deepEqual(Array.from(first.shadowRoot.adoptedStyleSheets), [first.baseSheet]);
+  assert.deepEqual(Array.from(first.commentShadow.adoptedStyleSheets), [first.baseSheet]);
+  assert.equal(second.shadowRoot.adoptedStyleSheets.length, 2);
+
+  // Disabling restores all remaining shadow roots.
+  runtime.setEnabled(false);
+  assert.deepEqual(Array.from(second.shadowRoot.adoptedStyleSheets), [second.baseSheet]);
+  assert.deepEqual(Array.from(second.actionsShadow.adoptedStyleSheets), [second.baseSheet]);
 });

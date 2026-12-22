@@ -37,6 +37,7 @@
   const zhihuWidthInput = document.querySelector("#zhihu-article-width");
   const zhihuWidthValue = document.querySelector("#zhihu-article-width-value");
   const bilibiliLayoutInput = document.querySelector("#bilibili-layout");
+  const bilibiliAutoExpandDescInput = document.querySelector("#bilibili-auto-expand-desc");
   const youtubeLayoutInput = document.querySelector("#youtube-layout");
   const bilibiliWidthInput = document.querySelector("#bilibili-column-width");
   const bilibiliWidthValue = document.querySelector("#bilibili-column-width-value");
@@ -522,6 +523,7 @@
     zhihuWidthInput.disabled = !normalized.zhihuArticleLayout;
     renderZhihuArticleWidth(normalized.zhihuArticleWidth);
     bilibiliLayoutInput.checked = normalized.bilibiliLayout;
+    bilibiliAutoExpandDescInput.checked = normalized.bilibiliAutoExpandDesc;
     youtubeLayoutInput.checked = normalized.youtubeLayout;
     bilibiliWidthInput.disabled = !normalized.bilibiliLayout;
     renderBilibiliColumnWidth(normalized.bilibiliColumnWidth);
@@ -572,6 +574,7 @@
       zhihuArticleLayout: zhihuLayoutInput.checked,
       zhihuArticleWidth: selectedZhihuArticleWidth(),
       bilibiliLayout: bilibiliLayoutInput.checked,
+      bilibiliAutoExpandDesc: bilibiliAutoExpandDescInput.checked,
       youtubeLayout: youtubeLayoutInput.checked,
       bilibiliColumnWidth: selectedBilibiliColumnWidth(),
       arxivLayout: arxivLayoutInput.checked,
@@ -635,7 +638,7 @@
   for (const input of [xSingleWidthInput, zhihuWidthInput, bilibiliWidthInput, arxivWidthInput, brightnessInput]) {
     input.addEventListener("change", saveSettings);
   }
-  for (const input of [enabledInput, defaultInput, colorsInput, customFontsInput, xCompactInput, xAutoExpandInput, xHideAdsInput, hideBannersInput, zhihuLayoutInput, zhihuAutoReadInput, bilibiliLayoutInput, youtubeLayoutInput, arxivLayoutInput, dimInput, ...fontFields.map(field => field.input)]) {
+  for (const input of [enabledInput, defaultInput, colorsInput, customFontsInput, xCompactInput, xAutoExpandInput, xHideAdsInput, hideBannersInput, zhihuLayoutInput, zhihuAutoReadInput, bilibiliLayoutInput, bilibiliAutoExpandDescInput, youtubeLayoutInput, arxivLayoutInput, dimInput, ...fontFields.map(field => field.input)]) {
     input.addEventListener("change", saveSettings);
   }
   function flushSave() {

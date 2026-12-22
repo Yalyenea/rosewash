@@ -242,10 +242,19 @@
           <span class="toggle-track"></span>
         </label>
       </div>
-      <div id="bilibili-options" class="site-feature-row site-feature-width" role="group" aria-labelledby="bilibili-options-toggle" hidden>
-        <label for="bilibili-column-width">Column width</label>
-        <input id="bilibili-column-width" aria-label="Bilibili column width" type="range" min="0" max="3" step="1" value="2">
-        <output id="bilibili-column-width-value" for="bilibili-column-width">960 px</output>
+      <div id="bilibili-options" role="group" aria-labelledby="bilibili-options-toggle" hidden>
+        <div class="site-feature-row site-feature-width">
+          <label for="bilibili-column-width">Column width</label>
+          <input id="bilibili-column-width" aria-label="Bilibili column width" type="range" min="0" max="3" step="1" value="2">
+          <output id="bilibili-column-width-value" for="bilibili-column-width">960 px</output>
+        </div>
+        <label class="site-feature-row">
+          <span>Auto-expand video description</span>
+          <span class="toggle">
+            <input id="bilibili-auto-expand-desc" type="checkbox" aria-label="Auto-expand Bilibili video description">
+            <span class="toggle-track"></span>
+          </span>
+        </label>
       </div>
     </li>
     <li class="layout-row">

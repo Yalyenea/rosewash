@@ -136,6 +136,7 @@ The normalized settings below are backed by **`chrome.storage.sync`**.
   "zhihuAutoRead": false,
   "zhihuArticleWidth": 960,
   "bilibiliLayout": false,
+  "bilibiliAutoExpandDesc": false,
   "bilibiliColumnWidth": 960,
   "youtubeLayout": false,
   "arxivLayout": false,
@@ -169,6 +170,7 @@ The normalized settings below are backed by **`chrome.storage.sync`**.
 | `zhihuAutoRead` | boolean | Marks Zhihu notifications and private messages as read independently of the layout |
 | `zhihuArticleWidth` | 720 / 840 / 960 / 1080 | Centered Zhihu column width |
 | `bilibiliLayout` | boolean | Enables Bilibili's clean home, dynamic, video, and article layouts |
+| `bilibiliAutoExpandDesc` | boolean | Automatically expands collapsed video descriptions (`#v_desc`) on Bilibili video pages, independently of `bilibiliLayout` |
 | `bilibiliColumnWidth` | 720 / 840 / 960 / 1080 | Centered Bilibili dynamic feed and article width |
 | `youtubeLayout` | boolean | Enables the YouTube home grid and hides Shorts; independent of theme host rules |
 | `arxivLayout` | boolean | Enables the arXiv home, abstract, and HTML reading layouts |
@@ -993,42 +995,57 @@ cancellation, and unmatched unread counts.
 `manifest.json` injects `src/sites/bilibili.css` and `bilibili.js` on Bilibili
 hosts at `document_start`. The content runtime sets
 `data-rosewash-bilibili-layout` when Rosewash and `bilibiliLayout` are enabled
-and the site theme rule allows it. The site script adds route markers for
+and the site theme rule allows it, and sets
+`data-rosewash-bilibili-expand-desc` independently when `bilibiliAutoExpandDesc`
+is enabled. The site script adds route markers for
 home, dynamic/popular feeds, videos, and read/opus articles. Native navigation
 events update the markers; disabling the layout removes them.
 
-- Home keeps category navigation in normal document flow above the video grid.
-  Its fixed duplicate and spacer are hidden to prevent overlap while scrolling.
-  The hero banner, carousel, live promotions, and ad cards are also hidden.
-- The top bar hides Game Center, Member Shop, Manga, Esports, client download,
-  and Premium entries. Other navigation and account controls remain available.
-  Link-based rules match each entry's own anchor, excluding links inside its
-  popovers; activity entries keep their native visibility.
-- Video pages hide recommendations and promotions and preserve UP information.
-  Video collections start folded once the comment component mounts and the
-  native playlist has hydrated. Expanding the episode list brings the current
-  episode into view. Both the list and the native detail view scroll within a
-  bounded height.
+- Shared rules clear Bilibili's fixed `1044px`/`1100px` desktop minimum widths
+  on `#app` and `.bili-header` so narrower viewports do not overflow
+  horizontally, while keeping native header height and controls.
+- Home keeps category navigation in normal document flow above a responsive
+  video card grid (`auto-fill`). Its fixed duplicate, spacer, right-side
+  promotional links, hero banner, carousel, live promotions, and ad cards are
+  hidden.
+- The top bar hides Anime, Live, Game Center, Member Shop, Manga, Esports,
+  client download, promotional activity links, trending search lists, Creator
+  Center, Upload, and Premium entries while keeping home, search, and account
+  shortcuts. Link-based rules match each entry's own anchor, excluding links
+  inside popovers.
+- Video pages use a responsive two-column layout that scales the player cleanly
+  to its column in normal and widescreen modes (leaving web fullscreen, native
+  fullscreen, and mini-player native). In widescreen mode and below `860px`,
+  pages stack into a single column with `display: contents` + `order` so UP
+  info and episodes stay above comments without reparenting `#commentapp`.
+- Video pages hide recommendations, promotions, the danmaku list box, tags, BGM
+  cards, copyright notices, danmaku-bar clutter, and secondary UP actions while
+  preserving title, stats, player, toolbar, description, compact single-row UP
+  info, folded episode collections, and comments.
 - Comments stay in their native parent and use a fixed, independently scrolling
-  panel below the right column's modules. This avoids the comment component's
-  unload/init callbacks and preserves loaded threads when toggling the layout.
-  ResizeObserver updates the panel's viewport position, width, and available
-  height as the page changes.
-- Comment scrolling notifies Bilibili's window scroll listeners so subsequent
-  pages keep loading. The runtime removes the listener when comments are
-  replaced or the layout is disabled. The player stays visible while comments
-  scroll and web fullscreen covers page navigation. The sort bar has a smaller
-  bottom margin. The floating comment input aligns with the panel, and while
-  it is present the duplicate inline editor hides once focus leaves it.
+  panel below the right column's modules whenever enough space is available
+  (`>= 260px` wide and `>= 200px` tall) outside widescreen/fullscreen/mini modes.
+  Shared `adoptedStyleSheets` keep comment avatars, nested replies, and action
+  bars compact and clean without level/VIP badges, reconciling detached roots
+  and skipping shadow traversal on pure window scroll.
+- Comment scrolling notifies Bilibili's window scroll listeners (guarded against
+  re-entering the layout's own scroll handler) so subsequent pages keep loading.
+  The floating comment input aligns with the panel, reserves bottom scroll space,
+  and hides the duplicate inline editor once focus leaves it.
+- When `bilibiliAutoExpandDesc` is enabled on video pages, `bilibili.js` waits
+  for hydration and expands `#v_desc`'s toggle button once per route while
+  respecting manual collapse.
 - Dynamic feeds and articles use `--rosewash-bilibili-column`, shrinking to
-  the viewport with 24px gutters. Video columns retain their separate sizing.
+  the viewport with 24px gutters, hiding feed ornaments, and truncating UP list
+  names cleanly.
 - Shared theme rules cover Bilibili header and comment tokens, including
   inherited tokens in open shadow roots. Player and thumbnail overlays keep
   their native contrast.
 
-`test/bilibili-layout.test.js` checks route changes, panel geometry, delayed and
-replaced components, episode folding, scroll listener cleanup, selectors, and
-settings wiring.
+`test/bilibili-layout.test.js` checks route changes, panel geometry, player
+modes and single-column thresholds, shadow stylesheet reconciliation, auto
+description expansion, delayed and replaced components, episode folding, scroll
+listener cleanup, selectors, and settings wiring.
 
 ## YouTube home grid
 

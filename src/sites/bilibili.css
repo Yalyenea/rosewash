@@ -11,10 +11,74 @@ html:is(
     var(--rosewash-bilibili-column, 960px),
     calc(100vw - 48px)
   );
+  --rosewash-bilibili-hairline: color-mix(
+    in srgb,
+    var(--rosewash-muted, var(--line_regular, #d8dce3)) 32%,
+    transparent
+  );
+  --rosewash-bilibili-surface: var(--rosewash-surface, var(--bg2, #f6f7f8));
 }
 
-/* Hide selected top-bar service entries and promotional prompts. Match each
-   entry's own link so nested popover links cannot hide unrelated controls. */
+/* Remove Bilibili's fixed 1044px/1100px desktop min-widths across all clean
+   routes so viewports narrower than 1100px never overflow horizontally. */
+html:is(
+  [data-rosewash-bilibili-dynamic],
+  [data-rosewash-bilibili-home],
+  [data-rosewash-bilibili-read],
+  [data-rosewash-bilibili-video]
+) :is(
+  #app,
+  .bili-header,
+  .bili-header--large,
+  .bili-header--mini,
+  .bili-header__bar,
+  .mini-header
+) {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Keep the native header height and control sizing while making it responsive
+   and flat without extra drop shadows or divider lines. */
+html:is(
+  [data-rosewash-bilibili-dynamic],
+  [data-rosewash-bilibili-home],
+  [data-rosewash-bilibili-read],
+  [data-rosewash-bilibili-video]
+) .bili-header :is(.bili-header__bar, .mini-header) {
+  width: 100% !important;
+  padding-inline: clamp(14px, 2vw, 24px) !important;
+  gap: 12px !important;
+  box-shadow: none !important;
+  border-bottom: 0 !important;
+}
+
+html:is(
+  [data-rosewash-bilibili-dynamic],
+  [data-rosewash-bilibili-home],
+  [data-rosewash-bilibili-read],
+  [data-rosewash-bilibili-video]
+) .bili-header .center-search-container {
+  flex: 1 1 200px !important;
+  min-width: 120px !important;
+  max-width: 500px !important;
+  margin-inline: 0 !important;
+}
+
+html:is(
+  [data-rosewash-bilibili-dynamic],
+  [data-rosewash-bilibili-home],
+  [data-rosewash-bilibili-read],
+  [data-rosewash-bilibili-video]
+) .bili-header :is(.left-entry, .right-entry) {
+  flex: 0 0 auto !important;
+  margin-left: 0 !important;
+}
+
+/* Hide selected top-bar service entries, promotional prompts, trending search
+   lists, and floating side widgets. Match each entry's own link so nested
+   popover links cannot hide unrelated controls. */
 html:is(
   [data-rosewash-bilibili-dynamic],
   [data-rosewash-bilibili-home],
@@ -32,15 +96,30 @@ html:is(
   .bili-header .vip-login-tip,
   .bili-header .vip-entry,
   .bili-header .game-download-notify-entry-wrap,
+  .bili-header .upload-entry,
+  .bili-header .right-upload-entry,
+  .bili-header .search-panel .trending,
+  .bili-header .search-panel .hot-search,
+  .bili-header .right-entry__item:has(> a[href*="member.bilibili.com"]),
+  .bili-header .left-entry__item:has(a.loc-entry),
   .bili-header .left-entry__item:has(> a:is(
+    [href*="/anime/"],
+    [href*="game.bilibili.com"],
+    [href*="live.bilibili.com"],
     [href*="show.bilibili.com"],
     [href*="manga.bilibili.com"],
     [href*="/match/"],
-    [href*="app.bilibili.com"]
+    [href*="app.bilibili.com"],
+    [href*="/blackboard/"],
+    [href*="b23.tv"]
   ))
 ) {
   display: none !important;
 }
+
+/* ==========================================================================
+   Home (www.bilibili.com/)
+   ========================================================================== */
 
 /* Keep the original header categories in flow. The feed's fixed duplicate
    and its spacer must disappear so scrolling cards stay unobstructed. */
@@ -61,6 +140,12 @@ html[data-rosewash-bilibili-home] :is(
   display: none !important;
 }
 
+/* Hide the right-hand promo links inside the category bar so real categories
+   fit cleanly without overflowing on narrower viewports. */
+html[data-rosewash-bilibili-home] .channel-items__right {
+  display: none !important;
+}
+
 /* With the hero banner hidden, keep the top bar above category navigation. */
 html[data-rosewash-bilibili-home] .bili-header {
   min-height: 64px !important;
@@ -69,7 +154,6 @@ html[data-rosewash-bilibili-home] .bili-header {
 html[data-rosewash-bilibili-home] .bili-header .bili-header__bar:not(.slide-down) {
   position: relative !important;
   background-color: var(--rosewash-base, var(--bg1, #ffffff)) !important;
-  box-shadow: 0 1px 0 var(--rosewash-muted, var(--line_regular, #e3e5e7)) !important;
 }
 
 html[data-rosewash-bilibili-home] .bili-header .bili-header__bar:not(.slide-down) :is(
@@ -86,29 +170,134 @@ html[data-rosewash-bilibili-home] .bili-header .bili-header__bar:not(.slide-down
   fill: currentColor !important;
 }
 
-html[data-rosewash-bilibili-home] .bili-feed4-layout {
-  padding-top: 24px !important;
+html[data-rosewash-bilibili-home] .bili-header__channel {
+  width: 100% !important;
+  max-width: 1600px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 10px auto 0 !important;
+  padding: 0 clamp(14px, 2vw, 24px) !important;
+  box-sizing: border-box !important;
+  align-items: center !important;
 }
 
-/* Reset native top offsets that Bilibili applies to cards wrapping around the 2x2 carousel. */
+html[data-rosewash-bilibili-home] .bili-header__channel .channel-icons {
+  margin-right: 12px !important;
+  gap: 10px !important;
+}
+
+html[data-rosewash-bilibili-home] .bili-header__channel .icon-bg {
+  width: 34px !important;
+  height: 34px !important;
+  margin-bottom: 3px !important;
+}
+
+html[data-rosewash-bilibili-home] .bili-header__channel .icon-title {
+  font-size: 11.5px !important;
+}
+
+html[data-rosewash-bilibili-home] .bili-header__channel .right-channel-container {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+
+html[data-rosewash-bilibili-home] .bili-header__channel .channel-items__left {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding-right: 0 !important;
+  border-right: 0 !important;
+  gap: 6px !important;
+  grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)) !important;
+}
+
+html[data-rosewash-bilibili-home] .bili-header__channel .channel-link {
+  height: 26px !important;
+  line-height: 24px !important;
+  font-size: 12px !important;
+  border-radius: 5px !important;
+  border-color: var(--rosewash-bilibili-hairline) !important;
+}
+
+html[data-rosewash-bilibili-home] :is(
+  .bili-feed4,
+  .bili-feed4-layout,
+  .feed2,
+  .recommended-container_floor-aside
+) {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+html[data-rosewash-bilibili-home] .bili-feed4-layout {
+  max-width: 1600px !important;
+  margin-inline: auto !important;
+  padding: 14px clamp(14px, 2vw, 24px) 40px !important;
+}
+
+/* Responsive card grid and reset of native offsets around the hidden 2x2 carousel. */
+html[data-rosewash-bilibili-home] .recommended-container_floor-aside {
+  position: relative !important;
+}
+
 html[data-rosewash-bilibili-home] .recommended-container_floor-aside .container {
-  row-gap: 24px !important;
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)) !important;
+  gap: 18px 16px !important;
+  width: 100% !important;
+  max-width: 100% !important;
 }
 
 html[data-rosewash-bilibili-home] .recommended-container_floor-aside .container > * {
   margin-top: 0 !important;
+  min-width: 0 !important;
 }
 
-/* Video pages: keep UP info, episode/collection selectors, and relocated comments
-   in the right column while hiding related-video feeds, live popups, game cards, and ads. */
+html[data-rosewash-bilibili-home] .bili-video-card .bili-video-card__image {
+  border-radius: 7px !important;
+}
+
+html[data-rosewash-bilibili-home] .bili-video-card .bili-video-card__info--tit {
+  font-size: 13.5px !important;
+  line-height: 1.4 !important;
+  height: auto !important;
+  max-height: 2.8em !important;
+}
+
+/* Keep the refresh button inside the layout bounds so it never causes overflow. */
+html[data-rosewash-bilibili-home] .feed-roll-btn {
+  position: fixed !important;
+  right: 14px !important;
+  bottom: 20px !important;
+  top: auto !important;
+  left: auto !important;
+  transform: none !important;
+  z-index: 20 !important;
+}
+
+html[data-rosewash-bilibili-home] .feed-roll-btn .roll-btn {
+  border-radius: 7px !important;
+  border-color: var(--rosewash-bilibili-hairline) !important;
+  box-shadow: none !important;
+}
+
+/* ==========================================================================
+   Video pages (/video/, /bangumi/play/, /cheese/play/, /list/)
+   ========================================================================== */
+
+/* Keep UP info, episode/collection selectors, and comments while hiding
+   related-video feeds, danmaku list box, live popups, tags, BGM cards, and ads. */
 html[data-rosewash-bilibili-video] {
-  --bili-comments-font-size-title: 18px !important;
-  --bili-comments-font-size-count: 13px !important;
-  --bili-comments-font-size-sort: 13px !important;
-  --bili-comments-font-size-name: 13px !important;
-  --bili-comments-font-size-content: 14px !important;
-  --bili-comments-line-height-content: 22px !important;
-  --bili-comments-avatar-size: scale(0.8) !important;
+  --bili-comments-font-size-title: 14px !important;
+  --bili-comments-font-size-count: 12px !important;
+  --bili-comments-font-size-sort: 12px !important;
+  --bili-comments-font-size-name: 12.5px !important;
+  --bili-comments-font-size-content: 13px !important;
+  --bili-comments-line-height-content: 19.5px !important;
+  --bili-comments-avatar-size: scale(0.625) !important;
 }
 
 html[data-rosewash-bilibili-video] :is(
@@ -127,8 +316,47 @@ html[data-rosewash-bilibili-video] :is(
   .video-page-special-card-small,
   .video-page-operator-card-small,
   .ad-report,
-  .ad-floor-exp
+  .ad-floor-exp,
+  #danmukuBox,
+  .danmaku-box,
+  #bgm-entry,
+  #v_tag,
+  .video-tag-container,
+  .video-resource-list,
+  .video-ai-assistant,
+  .toolbar-right-note,
+  .video-note,
+  .video-complaint,
+  .bpx-player-video-info,
+  .bpx-player-dm-hint
 ) {
+  display: none !important;
+}
+
+/* Strip non-essential badges and upsell actions inside the video header and UP card. */
+html[data-rosewash-bilibili-video] #viewbox_report :is(
+  .copyright,
+  .honor-item,
+  .honor,
+  .activity-tag
+) {
+  display: none !important;
+}
+
+html[data-rosewash-bilibili-video] .up-info-container :is(
+  .send-msg,
+  .new-charge-btn,
+  .charge-btn,
+  .charge-btn-new,
+  .live-cycle,
+  .live-mask,
+  .bili-avatar-pendent-dom,
+  .bili-avatar-icon
+) {
+  display: none !important;
+}
+
+html[data-rosewash-bilibili-video] .video-pod-above-modules:not(:has(.video-pod, #multi_page)) {
   display: none !important;
 }
 
@@ -136,35 +364,209 @@ html[data-rosewash-bilibili-video] .bili-header :is(.bili-header__bar, .mini-hea
   position: relative !important;
 }
 
-html[data-rosewash-bilibili-video] :is(
-  #app,
-  .video-container-v1,
-  .left-container,
-  .bili-header--mini,
-  .bili-header__bar
-) {
+html[data-rosewash-bilibili-video] .video-container-v1 {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 1680px !important;
   min-width: 0 !important;
+  margin-inline: auto !important;
+  padding: 12px clamp(14px, 2vw, 24px) 24px !important;
+  gap: clamp(16px, 2vw, 24px) !important;
 }
 
+/* Reset top: 0 to cancel Bilibili's .scroll-sticky top: 64px offset so left
+   and right columns align cleanly from the very top. */
 html[data-rosewash-bilibili-video] .left-container {
+  flex: 1 1 0% !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
   align-self: flex-start !important;
   height: fit-content !important;
   position: relative !important;
+  top: 0 !important;
+  margin-top: 0 !important;
+}
+
+html[data-rosewash-bilibili-video] #viewbox_report {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 0 10px !important;
+}
+
+html[data-rosewash-bilibili-video] #viewbox_report .video-info-title {
+  height: auto !important;
+}
+
+html[data-rosewash-bilibili-video] #viewbox_report .video-title {
+  font-size: 18px !important;
+  line-height: 1.35 !important;
+  font-weight: 600 !important;
+}
+
+html[data-rosewash-bilibili-video] #viewbox_report .video-info-meta {
+  margin-top: 4px !important;
+  height: 18px !important;
+  font-size: 12px !important;
+  opacity: 0.72;
 }
 
 html[data-rosewash-bilibili-video] #playerWrap {
   position: sticky !important;
-  top: 16px !important;
+  top: 12px !important;
   z-index: 2 !important;
+  width: 100% !important;
+  background-color: var(--rosewash-base, var(--bg1, #ffffff)) !important;
+}
+
+/* Override Bilibili's fixed 668px+ player dimensions in normal and widescreen
+   modes so the player always fits its column cleanly while leaving web
+   fullscreen, native fullscreen, and mini-player untouched. */
+html[data-rosewash-bilibili-video] body:not(.webscreen-fix) #playerWrap:has(.bpx-player-container:is(
+  [data-screen="normal"],
+  [data-screen="wide"]
+)) {
+  height: auto !important;
+}
+
+html[data-rosewash-bilibili-video] body:not(.webscreen-fix) #bilibili-player:not(:has(.bpx-player-container)),
+html[data-rosewash-bilibili-video] body:not(.webscreen-fix) #bilibili-player:has(.bpx-player-container:is(
+  [data-screen="normal"],
+  [data-screen="wide"]
+)) {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  position: static !important;
+  left: auto !important;
+  margin: 0 !important;
+}
+
+html[data-rosewash-bilibili-video] body:not(.webscreen-fix) #bilibili-player:has(.bpx-player-container:is(
+  [data-screen="normal"],
+  [data-screen="wide"]
+)) {
+  height: auto !important;
+}
+
+html[data-rosewash-bilibili-video] body:not(.webscreen-fix) .bpx-player-container:is([data-screen="normal"], [data-screen="wide"]) {
+  width: 100% !important;
+  height: auto !important;
+  min-width: 0 !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  box-sizing: border-box !important;
+}
+
+html[data-rosewash-bilibili-video] body:not(.webscreen-fix) .bpx-player-container:is([data-screen="normal"], [data-screen="wide"]) .bpx-player-primary-area {
+  width: 100% !important;
+  height: auto !important;
+}
+
+html[data-rosewash-bilibili-video] body:not(.webscreen-fix) .bpx-player-container:is([data-screen="normal"], [data-screen="wide"]) .bpx-player-video-area {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9 !important;
+  max-height: max(220px, calc(100vh - 132px)) !important;
+}
+
+html[data-rosewash-bilibili-video] body:not(.webscreen-fix) .bpx-player-container:is([data-screen="normal"], [data-screen="wide"]) :is(
+  .bpx-player-sending-area,
+  .bpx-player-sending-bar
+) {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+html[data-rosewash-bilibili-video] body:not(.webscreen-fix) .bpx-player-container:is([data-screen="normal"], [data-screen="wide"]) .bpx-player-sending-bar {
+  height: 38px !important;
+  padding: 0 10px !important;
+  box-shadow: none !important;
+  border-top: 0 !important;
+}
+
+html[data-rosewash-bilibili-video] body:not(.webscreen-fix) .bpx-player-container:is([data-screen="normal"], [data-screen="wide"]) .bpx-player-dm-root {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 28px !important;
+}
+
+html[data-rosewash-bilibili-video] body:not(.webscreen-fix) .bpx-player-container:is([data-screen="normal"], [data-screen="wide"]) .bpx-player-video-inputbar {
+  height: 28px !important;
+  border-radius: 5px !important;
+}
+
+html[data-rosewash-bilibili-video] body:not(.webscreen-fix) .bpx-player-container:is([data-screen="normal"], [data-screen="wide"]) .bpx-player-dm-btn-send {
+  height: 28px !important;
+  min-width: 52px !important;
 }
 
 html[data-rosewash-bilibili-video] body.webscreen-fix #playerWrap {
   z-index: 100000 !important;
 }
 
+/* Compact flat action bar under the player. */
+html[data-rosewash-bilibili-video] #arc_toolbar_report {
+  padding: 8px 0 4px !important;
+  height: auto !important;
+  border-bottom: 0 !important;
+}
+
+html[data-rosewash-bilibili-video] #arc_toolbar_report .video-toolbar-left-main {
+  gap: 18px !important;
+}
+
+html[data-rosewash-bilibili-video] #arc_toolbar_report .toolbar-left-item-wrap {
+  width: auto !important;
+  margin-right: 0 !important;
+}
+
+html[data-rosewash-bilibili-video] #arc_toolbar_report .video-toolbar-left-item {
+  font-size: 13px !important;
+  gap: 5px !important;
+}
+
+html[data-rosewash-bilibili-video] #arc_toolbar_report .video-toolbar-left-item svg {
+  width: 20px !important;
+  height: 20px !important;
+  margin-right: 0 !important;
+}
+
+html[data-rosewash-bilibili-video] #v_desc {
+  margin: 10px 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+}
+
+html[data-rosewash-bilibili-video] #v_desc .desc-info-text {
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+}
+
+html[data-rosewash-bilibili-video] #v_desc .toggle-btn {
+  margin-top: 4px !important;
+  font-size: 12px !important;
+  opacity: 0.72;
+}
+
+/* Right rail: sleek flat sidebar separated by whitespace alone. */
 html[data-rosewash-bilibili-video] .right-container {
-  width: min(420px, 32vw) !important;
-  margin-left: 20px !important;
+  flex: 0 0 clamp(320px, 30vw, 400px) !important;
+  width: clamp(320px, 30vw, 400px) !important;
+  min-width: 0 !important;
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+  border-left: 0 !important;
+  box-sizing: border-box !important;
 }
 
 html[data-rosewash-bilibili-video] .right-container-inner {
@@ -172,9 +574,108 @@ html[data-rosewash-bilibili-video] .right-container-inner {
   padding-bottom: 0 !important;
 }
 
+html[data-rosewash-bilibili-video] .up-panel-container {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 0 6px !important;
+  border-bottom: 0 !important;
+}
+
+html[data-rosewash-bilibili-video] .up-info-container {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+html[data-rosewash-bilibili-video] .up-info--left {
+  width: 36px !important;
+  height: 36px !important;
+  flex-shrink: 0 !important;
+}
+
+html[data-rosewash-bilibili-video] .up-info--left :is(.up-avatar-wrap, .up-avatar, .bili-avatar) {
+  width: 36px !important;
+  height: 36px !important;
+}
+
+html[data-rosewash-bilibili-video] .up-info--right {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  margin-left: 0 !important;
+}
+
+html[data-rosewash-bilibili-video] .up-info__detail {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+html[data-rosewash-bilibili-video] .up-detail-top {
+  display: flex !important;
+  align-items: center !important;
+  min-width: 0 !important;
+}
+
+html[data-rosewash-bilibili-video] .up-info-container .up-name {
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+html[data-rosewash-bilibili-video] .up-info-container .up-description {
+  margin-top: 2px !important;
+  font-size: 11.5px !important;
+  line-height: 1.3 !important;
+  opacity: 0.68;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+html[data-rosewash-bilibili-video] .up-info__btn-panel,
+html[data-rosewash-bilibili-video] .upinfo-btn-panel {
+  margin-top: 0 !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+}
+
+html[data-rosewash-bilibili-video] .up-panel-container .follow-btn {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 28px !important;
+  line-height: 28px !important;
+  padding: 0 11px !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+}
+
+/* Compact flat episode/collection panel. */
+html[data-rosewash-bilibili-video] .video-pod {
+  margin: 8px 0 0 !important;
+  padding: 8px 10px !important;
+  border-radius: 6px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-rosewash-bilibili-video] .video-pod .video-pod__header {
+  padding: 0 !important;
+}
+
 html[data-rosewash-bilibili-video] .rosewash-bilibili-episode-toggle {
   flex-shrink: 0;
-  padding: 4px 8px;
+  padding: 3px 8px;
   border: 0;
   border-radius: 4px;
   background: transparent;
@@ -197,7 +698,7 @@ html[data-rosewash-bilibili-video] .video-pod:has(.rosewash-bilibili-episode-tog
 }
 
 html[data-rosewash-bilibili-video] .video-pod:has(.rosewash-bilibili-episode-toggle) .video-pod__list {
-  max-height: min(250px, 24vh) !important;
+  max-height: min(240px, 24vh) !important;
   overflow-y: auto !important;
   overscroll-behavior-y: contain;
 }
@@ -208,10 +709,106 @@ html[data-rosewash-bilibili-video] .video-pod.expanded:has(.rosewash-bilibili-ep
   min-height: 0 !important;
 }
 
-html[data-rosewash-bilibili-video] #bgm-entry {
-  left: calc(100% + 20px) !important;
-  right: auto !important;
-  width: min(420px, 32vw) !important;
+/* Widescreen mode and narrow viewports: stack cleanly into a single column so
+   the player fills full width, UP info and episodes stay above comments without
+   reparenting #commentapp, and comments remain readable in normal flow. */
+html[data-rosewash-bilibili-video] .video-container-v1:has(.bpx-player-container[data-screen="wide"]) {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  max-width: 1400px !important;
+}
+
+html[data-rosewash-bilibili-video] .video-container-v1:has(.bpx-player-container[data-screen="wide"]) .left-container {
+  display: contents !important;
+}
+
+html[data-rosewash-bilibili-video] .video-container-v1:has(.bpx-player-container[data-screen="wide"]) .left-container > * {
+  order: 4 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+html[data-rosewash-bilibili-video] .video-container-v1:has(.bpx-player-container[data-screen="wide"]) #viewbox_report {
+  order: 1 !important;
+}
+
+html[data-rosewash-bilibili-video] .video-container-v1:has(.bpx-player-container[data-screen="wide"]) #playerWrap {
+  order: 2 !important;
+  position: relative !important;
+  top: 0 !important;
+}
+
+html[data-rosewash-bilibili-video] .video-container-v1:has(.bpx-player-container[data-screen="wide"]) #arc_toolbar_report {
+  order: 3 !important;
+}
+
+html[data-rosewash-bilibili-video] .video-container-v1:has(.bpx-player-container[data-screen="wide"]) .right-container {
+  order: 5 !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-top: 12px !important;
+  padding-left: 0 !important;
+  border-left: 0 !important;
+}
+
+html[data-rosewash-bilibili-video] .video-container-v1:has(.bpx-player-container[data-screen="wide"]) .right-container-inner {
+  margin-top: 0 !important;
+}
+
+html[data-rosewash-bilibili-video] .video-container-v1:has(.bpx-player-container[data-screen="wide"]) #commentapp {
+  order: 6 !important;
+  margin-top: 14px !important;
+}
+
+@media (max-width: 860px) {
+  html[data-rosewash-bilibili-video] .video-container-v1 {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+  }
+
+  html[data-rosewash-bilibili-video] .left-container {
+    display: contents !important;
+  }
+
+  html[data-rosewash-bilibili-video] .left-container > * {
+    order: 4 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  html[data-rosewash-bilibili-video] #viewbox_report {
+    order: 1 !important;
+  }
+
+  html[data-rosewash-bilibili-video] #playerWrap {
+    order: 2 !important;
+    position: relative !important;
+    top: 0 !important;
+  }
+
+  html[data-rosewash-bilibili-video] #arc_toolbar_report {
+    order: 3 !important;
+  }
+
+  html[data-rosewash-bilibili-video] .right-container {
+    order: 5 !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-top: 12px !important;
+    padding-left: 0 !important;
+    border-left: 0 !important;
+  }
+
+  html[data-rosewash-bilibili-video] #commentapp {
+    order: 6 !important;
+    margin-top: 14px !important;
+  }
 }
 
 /* Keep the comment's native parent to preserve component state. Its own scroll
@@ -224,29 +821,38 @@ html[data-rosewash-bilibili-video][data-rosewash-bilibili-comment-panel] .left-c
   height: var(--rosewash-bilibili-comment-height) !important;
   margin: 0 !important;
   overflow-y: auto !important;
+  overflow-x: hidden !important;
   overscroll-behavior-y: contain !important;
   box-sizing: border-box !important;
   scrollbar-width: thin;
-  padding-right: 6px !important;
+  padding-right: 4px !important;
 }
 
-/* Bilibili mounts its floating composer beside the comment container. */
+/* Bilibili mounts its floating composer beside the comment container. Reserve
+   bottom space inside the scroll area so the last visible comment stays clear. */
 html[data-rosewash-bilibili-video][data-rosewash-bilibili-comment-panel] .left-container > .bili-comments-bottom-fixed-wrapper {
   position: fixed !important;
   left: var(--rosewash-bilibili-comment-x) !important;
-  bottom: 16px !important;
-  width: calc(var(--rosewash-bilibili-comment-width) - 6px) !important;
+  bottom: 12px !important;
+  width: calc(var(--rosewash-bilibili-comment-width) - 4px) !important;
 }
 
 html[data-rosewash-bilibili-video][data-rosewash-bilibili-comment-panel] .left-container:has(> .bili-comments-bottom-fixed-wrapper bili-comment-box) #commentapp {
   --rosewash-bilibili-inline-composer-display: none;
+  padding-bottom: 72px !important;
 }
 
-/* Dynamic feed (t.bilibili.com / popular): single centered column without shopping ad posts. */
+/* ==========================================================================
+   Dynamic feed (t.bilibili.com / popular)
+   ========================================================================== */
+
+/* Single centered column without sidebars, decorations, or shopping ad posts. */
 html[data-rosewash-bilibili-dynamic] :is(
   .bili-dyn-home--member > .left,
   .bili-dyn-home--member > .right,
   .bili-dyn-home--member > aside,
+  .bili-dyn-item__ornament,
+  .dyn-decoration-card,
   .bili-dyn-item:has(.bili-dyn-card-goods, .goods-taobao, .goods-shop)
 ) {
   display: none !important;
@@ -254,10 +860,12 @@ html[data-rosewash-bilibili-dynamic] :is(
 
 html[data-rosewash-bilibili-dynamic] .bili-dyn-home--member {
   display: block !important;
-  margin-block: 24px 48px !important;
+  box-sizing: border-box !important;
+  margin-block: 16px 40px !important;
   margin-inline: auto !important;
   max-width: var(--rosewash-bilibili-col) !important;
   width: var(--rosewash-bilibili-col) !important;
+  min-width: 0 !important;
   padding-inline: 0 !important;
 }
 
@@ -265,6 +873,17 @@ html[data-rosewash-bilibili-dynamic] .bili-dyn-home--member > main {
   margin-inline: 0 !important;
   max-width: none !important;
   width: 100% !important;
+  min-width: 0 !important;
+}
+
+html[data-rosewash-bilibili-dynamic] .bili-dyn-up-list__item__name {
+  display: block !important;
+  width: 56px !important;
+  max-width: 56px !important;
+  margin-inline: auto !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
 }
 
 html[data-rosewash-bilibili-dynamic] :is(
@@ -273,13 +892,20 @@ html[data-rosewash-bilibili-dynamic] :is(
   .bili-dyn-list-tabs,
   .bili-dyn-item
 ) {
-  border: 1px solid var(--rosewash-muted, var(--line_regular, #e3e5e7)) !important;
+  border: 1px solid var(--rosewash-bilibili-hairline) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
 }
 
-/* Articles & Opus (/read/cv*, /opus/*): distraction-free centered reading column. */
+/* ==========================================================================
+   Articles & Opus (/read/cv*, /opus/*)
+   ========================================================================== */
+
+/* Distraction-free centered reading column. */
 html[data-rosewash-bilibili-read] :is(
   .right-side-bar,
   .right-sidebar-wrap,
+  .side-toolbar,
   .opus-toc,
   .read-recommend-info,
   .opus-module-side
@@ -293,10 +919,12 @@ html[data-rosewash-bilibili-read] :is(
   .opus-detail
 ) {
   display: block !important;
-  margin-block: 24px 48px !important;
+  box-sizing: border-box !important;
+  margin-block: 16px 40px !important;
   margin-inline: auto !important;
   max-width: var(--rosewash-bilibili-col) !important;
   width: var(--rosewash-bilibili-col) !important;
+  min-width: 0 !important;
 }
 
 html[data-rosewash-bilibili-read] :is(
@@ -306,6 +934,6 @@ html[data-rosewash-bilibili-read] :is(
   .opus-module-top__album__cover
 ) {
   box-sizing: border-box !important;
-  max-width: none !important;
+  max-width: 100% !important;
   width: 100% !important;
 }

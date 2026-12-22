@@ -328,6 +328,21 @@ test("options saves the independent reply expansion switch", async () => {
   assert.equal(ui.raw().xAutoExpandReplies, false);
 });
 
+test("options saves the independent Bilibili video description expansion switch", async () => {
+  const ui = await settingsUI("options", { bilibiliLayout: false });
+  const toggle = ui.element("#bilibili-auto-expand-desc");
+  assert.equal(toggle.checked, false);
+  toggle.checked = true;
+  await ui.change("#bilibili-auto-expand-desc");
+  await ui.done();
+  assert.equal(ui.raw().bilibiliAutoExpandDesc, true);
+  assert.equal(ui.raw().bilibiliLayout, false);
+  toggle.checked = false;
+  await ui.change("#bilibili-auto-expand-desc");
+  await ui.done();
+  assert.equal(ui.raw().bilibiliAutoExpandDesc, false);
+});
+
 test("X ad hiding is saved through either interface and the popup only offers it on X", async () => {
   const options = await settingsUI("options");
   const toggle = options.element("#x-hide-ads");
