@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.3.2 - 2026-12-22
 
+- Redesign Bilibili's clean layout with responsive player sizing, cleaner
+  single-column stacking for widescreen and narrow viewports, borderless
+  compact comments, zero horizontal overflow across home/dynamic/article pages,
+  and an optional setting to auto-expand video descriptions.
+- Default the toolbar icon to off before site rules load and cache icon
+  site-rule reads across navigation events.
 - Preserve shading, faint lines, and legend colors in SVG charts and diagrams
   when the original and themed backgrounds are both light or both dark.
 - Restore the X and arXiv Clean Layout previews on the Rosewash website
