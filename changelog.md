@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve shading, faint lines, and legend colors in SVG charts and diagrams
+  when the original and themed backgrounds are both light or both dark.
 - Restore the X and arXiv Clean Layout previews on the Rosewash website
   when the extension is installed.
 - Keep content visible on sites such as Kelvin by preserving the transparency

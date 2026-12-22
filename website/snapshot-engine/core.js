@@ -2409,6 +2409,18 @@
       }
       if (chart && element.ownerSVGElement) {
         const label = element.matches(SVG_LABEL_SELECTOR);
+        if (chart.firstLabel && chart.labelInk === undefined) {
+          chart.labelInk = window.getComputedStyle(chart.firstLabel).fill;
+        }
+        // Small standalone SVGs can be layered legend symbols. A white
+        // detail may sit on a dark shape rather than on the page.
+        if (chart.icon && !chart.artwork) {
+          for (const value of [computedStyle.fill, computedStyle.stroke]) {
+            if (!isOpaqueColor(readColor(value))) continue;
+            chart.firstPaint ??= value;
+            if (value !== chart.firstPaint) chart.artwork = true;
+          }
+        }
         const rect = element.localName === "rect";
         if (chart.hasRects && !chart.viewport) chart.viewport = element.ownerSVGElement.getBoundingClientRect();
         let opacity = Number(computedStyle.opacity);
@@ -2599,6 +2611,18 @@
             chart.plates.push({ bounds: box, fill, strength });
             return;
           }
+        }
+        // The first-frame cover already replaced the document canvas.
+        // Marks sharing the label ink can still need foreground contrast.
+        const canvasInk = !plate && !chart.originalPaper && value === chart.labelInk
+          && (surface === surfaceRecords.get(document.body) || surface === surfaceRecords.get(document.documentElement));
+        // Preserve visual hierarchy when the chart stays on the same side
+        // of the light/dark boundary, including intentionally faint marks.
+        const paper = chart.originalPaper || surface.original;
+        if (chart.artwork && !label && !canvasInk && paper?.alpha === 1
+          && (luminance(paper) < 128) === (luminance(background) < 128)) {
+          if (plate) chart.plates.push({ bounds: box, fill: paint, strength });
+          continue;
         }
         // Preserve data fills and opacity over explicit plot paper.
         if (chart.originalPaper && property === "fill" && !label) {
@@ -3134,16 +3158,18 @@
         if (!activePalette || skipElement || element.closest(SVG_DEFINITION_SELECTOR)) return { prune: true };
         const svg = element.ownerSVGElement || element;
         if (!charts.has(svg)) {
-          const hasLabels = svg.querySelector("text");
-          const hasRects = hasLabels && Boolean(svg.querySelector("rect"));
+          const firstLabel = svg.querySelector("text");
+          const hasRects = firstLabel && Boolean(svg.querySelector("rect"));
           // Compact icons and footer wordmarks can use fixed white or black paint.
-          const container = !hasLabels && svg.closest(INTERACTIVE_SELECTOR + ", footer");
-          const box = !hasLabels && svg.getBoundingClientRect();
+          const container = !firstLabel && svg.closest(INTERACTIVE_SELECTOR + ", footer");
+          const box = !firstLabel && svg.getBoundingClientRect();
           const compact = box && box.width > 0 && box.height > 0 && box.height <= 48;
           const wordmark = compact && container?.tagName === "FOOTER" && box.width >= box.height * 3;
           const icon = compact && box.width <= 48;
-          charts.set(svg, hasLabels || icon || wordmark ? {
-            wordmark, hasRects, viewport: null, plates: [], opacities: new WeakMap()
+          charts.set(svg, firstLabel || icon || wordmark ? {
+            wordmark, icon, firstLabel, hasRects,
+            artwork: Boolean(firstLabel || (icon && !container && svg.closest("figure, [role='img']"))),
+            viewport: null, plates: [], opacities: new WeakMap()
           } : null);
         }
         const chart = charts.get(svg);

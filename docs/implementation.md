@@ -510,14 +510,21 @@ link color with a contrasting label. A neutral `--secondary` paired with
 
 Inline SVGs with text, compact icons up to 48 × 48 CSS pixels, and compact
 footer wordmarks use a separate paint pass. Animated lettering can inherit a
-corrected
-fill token scoped to the wordmark. An opaque rectangle covering the viewport
+corrected fill token scoped to the wordmark. An opaque rectangle covering the viewport
 within half a CSS pixel sets the plot background to `palette.base`. The first
 opaque neutral panel can also qualify when it sits inside the viewport and
-covers more than half its area, leaving margins for axes. Neutral outlined
-panels close to the original background and panels with subtle neutral borders
-on transparent diagrams use `palette.surface`. Data fills retain their
-colors and opacity, and faint guides retain their contrast across theme changes.
+covers more than half its area, leaving margins for axes. Panels with subtle
+neutral borders on transparent diagrams use `palette.surface`.
+
+When the original opaque background and the themed background are both light
+or both dark, diagrams with text retain authored shape fills and strokes.
+This keeps shaded regions and muted marks distinct. The same rule covers
+compact multicolor SVGs and standalone legend symbols inside figures or
+elements with `role="img"`. On the document canvas, marks sharing the first
+label's ink still receive contrast checks because the initial CSS cover can
+hide the original page color. When switching between light and dark plot
+backgrounds, neutral outlined panels close to the original paper use
+`palette.surface`, and faint guides retain their relative contrast.
 
 Label contrast accounts for the rectangles behind the text, compositing
 translucent layers over the nearest opaque rectangle or plot background.

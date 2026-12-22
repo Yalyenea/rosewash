@@ -357,6 +357,56 @@
       }
     },
     {
+      id: "svg-local-cells", name: "Shaded cells on a transparent timetable",
+      markup: () => svg(`<g><rect x="4" y="4" width="90" height="44" fill="#fff"/>
+        <rect x="100" y="4" width="90" height="44" fill="#ccc"/>
+        <rect x="144" y="4" width="46" height="44" fill="#aaa"/></g>
+        <text data-target x="148" y="30" fill="#fff">Fri</text>`),
+      verify: (sample, mode) => {
+        if (mode.appearance === "light") {
+          sample.querySelectorAll("rect").forEach((cell) =>
+            sameColor(css(cell, "fill"), cell.getAttribute("fill"), "Cell shade"));
+        }
+        svgLabel(find(sample), parse(css(find(sample, "rect:last-child"), "fill")));
+      }
+    },
+    {
+      id: "svg-diagram-paint", name: "Route map with muted stops and outlined markers",
+      markup: (_, mode) => `<div style="background:${mode.paper}">${svg(`
+        <g opacity=".8"><path fill="#fff" stroke="#ccc" d="M8 6h26v18H8z"/>
+          <circle cx="20" cy="14" r="3" fill="#ddd"/>
+          <line x1="35" x2="80" y1="14" y2="14" stroke="#aaa"/>
+          <ellipse cx="90" cy="14" rx="8" ry="5" fill="#f3d7cc"/>
+          <polygon points="110,5 120,20 100,20" fill="#222"/>
+          <polyline points="130,8 140,14 150,8" stroke="#444" fill="none"/></g>
+        <text data-target x="10" y="48" fill="#999">Transfer</text>`)}</div>`,
+      verify: (sample) => {
+        for (const mark of sample.querySelectorAll("g > *")) {
+          for (const property of ["fill", "stroke"]) {
+            const value = mark.getAttribute(property);
+            if (value && value !== "none") sameColor(css(mark, property), value, mark.localName);
+          }
+        }
+        svgLabel(find(sample));
+      }
+    },
+    {
+      id: "svg-legend", name: "Compact two-tone symbols in a map key",
+      markup: (_, mode) => `<div style="background:${mode.paper}">
+        <figure><svg width="14" height="14"><circle r="6" cx="7" cy="7" fill="#ddd"/></svg>Low</figure>
+        <svg width="24" height="24"><circle cx="12" cy="12" r="10" fill="#222"/>
+          <path d="M6 12h12" stroke="#fff" stroke-width="3"/></svg>
+        <svg width="24" height="24"><rect x="2" y="2" width="20" height="20" fill="#fff" stroke="#444"/></svg>
+      </div>`,
+      verify: (sample) => {
+        sameColor(css(find(sample, "figure circle"), "fill"), "#ddd", "Legend swatch");
+        sameColor(css(find(sample, "div > svg > circle"), "fill"), "#222", "Symbol base");
+        sameColor(css(find(sample, "path"), "stroke"), "#fff", "Inset stripe");
+        sameColor(css(find(sample, "rect"), "fill"), "#fff", "Marker fill");
+        sameColor(css(find(sample, "rect"), "stroke"), "#444", "Marker outline");
+      }
+    },
+    {
       id: "svg-css-surface", name: "Chart with an opaque CSS backdrop",
       markup: ({ ink, paper }) => svg(label(`data-target fill="${ink}"`, "Policy drift"), `style="background-color:${paper}"`),
       verify: (sample) => svgLabel(find(sample))
@@ -500,7 +550,7 @@
         : { paper: "#fdfdfd", ink: "#252228", panel: "#e6e5e8" };
       document.documentElement.style.setProperty("--source-paper", source.paper);
       document.documentElement.style.setProperty("--source-ink", source.ink);
-      stage.innerHTML = cases.map((test) => `<section class="sample" id="${test.id}"><h2>${test.name}</h2>${test.markup(source)}</section>`).join("");
+      stage.innerHTML = cases.map((test) => `<section class="sample" id="${test.id}"><h2>${test.name}</h2>${test.markup(source, mode)}</section>`).join("");
       const samples = Array.from(stage.children);
       cases.forEach((test, index) => test.setup?.(samples[index]));
       // Let the new author document lay out before reading SVG label bounds.
