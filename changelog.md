@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep text visible through animated overlays such as Range's moving star
+  field and apply the theme background to pages that use `--paper`.
 - Improve text contrast on the UV-BLOOD homepage and similar pages by
   matching canvas overlays to the theme and accounting for solid backgrounds
   behind inline labels.

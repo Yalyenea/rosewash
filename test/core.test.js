@@ -342,6 +342,7 @@ test("classifies design-system surface and text tokens for root CSS var override
   assert.equal(core.classifySurfaceCssVar("--sidebar-surface-primary", white), "base");
   assert.equal(core.classifySurfaceCssVar("--component-sidebar-bg", white), "base");
   assert.equal(core.classifySurfaceCssVar("--ground", dark), "base");
+  assert.equal(core.classifySurfaceCssVar("--paper", core.parseColor("oklch(1 0 0)")), "base");
   assert.equal(core.classifySurfaceCssVar("--web_bg_color", dark), "base");
   // Substack light publication tokens (elevated contrasts, cover paper).
   assert.equal(core.classifySurfaceCssVar("--background_contrast_1", white), "surface");
@@ -1129,6 +1130,7 @@ function createMockDom(nodes) {
       position: spec.position || "static",
       display: spec.display || "block",
       pointerEvents: spec.pointerEvents || "auto",
+      mixBlendMode: spec.mixBlendMode || "normal",
       zIndex: spec.zIndex || "auto",
       isolation: spec.isolation || "auto",
       visibility: spec.visibility || "visible",
@@ -3513,6 +3515,25 @@ test("default-off sites clear tints and fonts unless explicitly enabled", async 
   assert.equal(document.body.style.getPropertyValue("font-family"), "");
   assert.equal(engine.apply({ ...settings, defaultEnabled: false, enabledHosts: ["example.com"] }).enabled, true);
   assert.equal(engine.apply({ ...settings, enabled: false, enabledHosts: ["example.com"] }).enabled, false);
+});
+
+test("blend correction keeps artwork transparent while restoring readable captions", async () => {
+  const core = await loadCore();
+  for (const [appearance, mixBlendMode] of [["light", "screen"], ["dark", "multiply"]]) {
+    const { document, window, byId } = createMockDom({ tree: [
+      { tag: "figure", id: "art", mixBlendMode, children: [{ tag: "canvas" }] },
+      { tag: "aside", id: "wash", mixBlendMode, text: "  " },
+      { tag: "p", id: "caption", mixBlendMode, children: [{ tag: "em", text: "A hillside" }] }
+    ] });
+    const engine = core.createEngine({ document, window });
+    const override = (id) => byId.get(id).style.getPropertyValue("mix-blend-mode");
+    engine.apply({ appearance });
+    assert.equal(override("art"), "");
+    assert.equal(override("wash"), "");
+    assert.equal(override("caption"), "normal");
+    engine.clear();
+    assert.equal(override("caption"), "");
+  }
 });
 
 test("decorative canvas shades follow the paper without replacing artwork", async () => {

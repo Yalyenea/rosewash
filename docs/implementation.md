@@ -477,7 +477,9 @@ For each non-skipped element:
    `-webkit-text-fill-color` is set to `currentColor`; the original fill is
    restored when tinting is cleared. Text whose `mix-blend-mode` fights the
    resolved paper tone (such as `plus-lighter` on light paper or `multiply` on
-   dark paper) resets to `normal`. Thin neutral `::before`/`::after` icon bars
+   dark paper) resets to `normal`. Elements without non-whitespace text in
+   their subtree keep their blend mode so decorative overlays can reveal
+   underlying content. Thin neutral `::before`/`::after` icon bars
    on interactive controls take a readable muted fill when low contrast.
    Ordinary `code`, `kbd`, and `samp` elements and their children follow the
    palette.
@@ -571,7 +573,9 @@ Pseudo-elements cannot take per-element inline tints.
   transparency stops outside the engine's background flattening pass.
 - **Engine** (`SURFACE_VAR_*` / `TEXT_VAR_*` / `FORCED_SURFACE_VARS` in
   `core.js`): rewrite matching root custom properties to palette colors with
-  `!important`. The exact names `--ink` and `--title-ink` match the text rule.
+  `!important`. The root property `--paper` maps to the palette base when
+  its color has at least 90% opacity. The exact names `--ink` and
+  `--title-ink` match the text rule.
   Suffixed names such as `--ink-purple` can supply colors to figures and
   retain their original values. The page keeps control of `--foreground` and
   `--muted-foreground` so native input text and placeholders keep colors that

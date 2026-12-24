@@ -1554,7 +1554,7 @@
   // cannot reach pseudo-elements, so root custom properties must move too.
   // Exclude utility-contrast (on-accent labels), not Substack background_contrast_*.
   const SURFACE_VAR_EXCLUDE = /foreground|text|icon|label|inverted|border|outline|ring|divider|btn-text|msg-text|on-primary|utility-contrast|shadow-color|submit-btn-text|ink|print_on/;
-  const SURFACE_VAR_INCLUDE = /main-surface|composer-surface|sidebar-surface|component-sidebar-bg|bg-primary|bg-secondary|bg-elevated|bg-secondary-surface|surface-primary|surface-secondary|surface-tertiary|page-bg|canvas|background-primary|background-secondary|background_contrast|cover_bg|fp-recirc-block-bg|ground|web_bg|theme_bg|color_theme_bg|color-bg|^--bg[123]?(?:_float)?$|^--graph_bg_(?:thin|regular|thick)$|^--background$|^--background-color$/;
+  const SURFACE_VAR_INCLUDE = /main-surface|composer-surface|sidebar-surface|component-sidebar-bg|bg-primary|bg-secondary|bg-elevated|bg-secondary-surface|surface-primary|surface-secondary|surface-tertiary|page-bg|^--paper$|canvas|background-primary|background-secondary|background_contrast|cover_bg|fp-recirc-block-bg|ground|web_bg|theme_bg|color_theme_bg|color-bg|^--bg[123]?(?:_float)?$|^--graph_bg_(?:thin|regular|thick)$|^--background$|^--background-color$/;
   const TEXT_VAR_EXCLUDE = /inverted|on-primary|btn|button|link|brand|accent|success|warning|error|danger|shadow|utility-contrast/;
   // Foreground tokens can also color placeholders on native input fills.
   // Keep those pairs intact. Suffixed ink tokens can supply graphics colors.
@@ -2566,7 +2566,8 @@
           && Boolean(computedStyle.maskImage?.startsWith("url(")),
         textFill: computedStyle.webkitTextFillColor,
         textShadow: computedStyle.textShadow,
-        mixBlendMode: computedStyle.mixBlendMode && computedStyle.mixBlendMode !== "normal"
+        // A textless overlay may rely on blending to reveal the content beneath it.
+        mixBlendMode: computedStyle.mixBlendMode && computedStyle.mixBlendMode !== "normal" && element.textContent?.trim()
           ? computedStyle.mixBlendMode : null,
         primaryAction: !hasBackgroundImage && background?.alpha === 1
           && element.matches("a, button, [role='button']")
