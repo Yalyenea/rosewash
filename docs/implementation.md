@@ -464,6 +464,9 @@ For each non-skipped element:
    Anchors use `palette.link`; other colored text uses its theme role through
    `chromaticTextFor`. Text is adjusted against its final nearest painted
    background to reach at least 4.5:1 contrast, checking rounded sRGB output.
+   For transparent, text-only inline blocks with their own positioned stacking
+   context, a solid negative-z-index pseudo-element covering the label supplies
+   the background for this calculation. The label keeps its original fill.
    Inheritance records retain original color identity across scan batches.
    Existing palette text and link tokens retain their roles.
    For an empty masked element whose solid fill matches its text color, keep
@@ -606,6 +609,11 @@ A document refresh, theme change, or clear resets the queue. Completed jobs
 release their DOM references as the queue advances.
 
 ### Backdrop canvases
+
+An absolute or fixed wrapper with `pointer-events: none` and a single canvas
+child can shade the artwork with a full-size `::after` linear gradient.
+The engine maps neutral RGB stops to the palette base, preserving each
+stop's opacity and position. This works independently of canvas sampling.
 
 Canvas pixels cannot take CSS surface colors. A `canvas` covering at least
 half the viewport (or spanning at least 80% of its width and a tall band) is

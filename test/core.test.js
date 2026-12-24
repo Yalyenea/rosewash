@@ -1127,6 +1127,9 @@ function createMockDom(nodes) {
       width: spec.width || "auto",
       height: spec.height || "auto",
       position: spec.position || "static",
+      display: spec.display || "block",
+      pointerEvents: spec.pointerEvents || "auto",
+      zIndex: spec.zIndex || "auto",
       isolation: spec.isolation || "auto",
       visibility: spec.visibility || "visible",
       textIndent: spec.textIndent || "0px",
@@ -3510,6 +3513,57 @@ test("default-off sites clear tints and fonts unless explicitly enabled", async 
   assert.equal(document.body.style.getPropertyValue("font-family"), "");
   assert.equal(engine.apply({ ...settings, defaultEnabled: false, enabledHosts: ["example.com"] }).enabled, true);
   assert.equal(engine.apply({ ...settings, enabled: false, enabledHosts: ["example.com"] }).enabled, false);
+});
+
+test("decorative canvas shades follow the paper without replacing artwork", async () => {
+  const core = await loadCore();
+  const shade = { content: '""', position: "absolute", inset: "0px",
+    backgroundImage: "linear-gradient(45deg, rgba(20, 20, 20, 0.8), rgba(0, 0, 0, 0))" };
+  const scene = { tag: "aside", position: "fixed", pointerEvents: "none", children: [{ tag: "canvas" }],
+    pseudoStyles: { "::after": shade } };
+  const { document, window, byId } = createMockDom({ tree: [
+    { ...scene, id: "sky" },
+    { ...scene, id: "editor", pointerEvents: "auto" },
+    { ...scene, id: "photo", children: [{ tag: "img" }] },
+    { ...scene, id: "texture", pseudoStyles: { "::after": { ...shade,
+      backgroundImage: shade.backgroundImage + ", url(paper.png)" } } }
+  ] });
+  const engine = core.createEngine({ document, window });
+  const paint = (id) => byId.get(id).style.getPropertyValue("--rosewash-after-paper");
+  for (const appearance of ["light", "dark"]) {
+    engine.apply({ appearance });
+    const { red, green, blue } = core.parseColor(core.PALETTES[`rose-pine-${appearance}`].base);
+    const rgb = `${red} ${green} ${blue}`;
+    assert.equal(paint("sky"), `linear-gradient(45deg, rgb(${rgb} / 0.8), rgb(${rgb} / 0))`);
+    for (const id of ["editor", "photo", "texture"]) assert.equal(paint(id), "");
+  }
+  engine.clear();
+  assert.equal(paint("sky"), "");
+});
+
+test("inline label contrast accounts for a solid backing but ignores underlines", async () => {
+  const core = await loadCore();
+  const layer = { content: '""', position: "absolute", zIndex: "-1", inset: "0px",
+    width: "72px", height: "24px", backgroundColor: "#bd1234", backgroundImage: "none",
+    maskImage: "none", opacity: "1" };
+  const label = { position: "relative", display: "inline-block", zIndex: "0", text: "Sale",
+    rect: { width: 72, height: 24 } };
+  const { document, window, byId } = createMockDom({ tree: [
+    { ...label, tag: "mark", id: "price", pseudoStyles: { "::after": layer } },
+    { ...label, tag: "a", id: "offer", pseudoStyles: { "::before": layer } },
+    { ...label, tag: "a", id: "more", pseudoStyles: { "::before": { ...layer, height: "2px" } } }
+  ] });
+  const engine = core.createEngine({ document, window });
+  const ink = (id) => core.parseColor(byId.get(id).style.getPropertyValue("color"));
+  for (const appearance of ["light", "dark"]) {
+    engine.apply({ appearance });
+    for (const id of ["price", "offer"]) {
+      assert.ok(core.contrastRatio(ink(id), core.parseColor(layer.backgroundColor)) >= 4.5);
+    }
+    const base = core.PALETTES[`rose-pine-${appearance}`].base;
+    assert.ok(core.contrastRatio(ink("more"), core.parseColor(base)) >= 4.5);
+  }
+  engine.clear();
 });
 
 test("viewport-covering canvas backdrops invert against the palette tone", async () => {

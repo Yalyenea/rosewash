@@ -2362,6 +2362,39 @@
       return false;
     }
 
+    // A decorative canvas can have a separate shade above its pixels, below
+    // the page's text. Keep the fade and its opacity over the artwork.
+    function canvasShade(element, style) {
+      if (element.children.length !== 1 || element.children[0].tagName !== "CANVAS"
+        || style.pointerEvents !== "none" || (style.position !== "absolute" && style.position !== "fixed")) return;
+      const layer = window.getComputedStyle(element, "::after");
+      const image = layer.backgroundImage;
+      if (layer.content !== '""' || layer.position !== "absolute" || layer.inset !== "0px"
+        || !isGeneratedBackgroundImage(image) || !image.startsWith("linear-gradient(")) return;
+      const { red, green, blue } = readColor(activePalette.base);
+      const shade = image.replace(/rgba?\([^)]+\)/g, (stop) => {
+        const color = readColor(stop);
+        return color && accentRoleFor(oklchParts(color)) < 0
+          ? `rgb(${red} ${green} ${blue} / ${color.alpha})` : stop;
+      });
+      if (shade !== image) return shade;
+    }
+
+    // Inline labels can paint their entire fill on a layer behind the text.
+    function labelPaper(element, style) {
+      if (style.display !== "inline-block" || style.position === "static" || style.zIndex === "auto"
+        || element.children.length || !element.textContent.trim()) return;
+      for (const pseudo of ["::before", "::after"]) {
+        const layer = window.getComputedStyle(element, pseudo);
+        if (layer.content !== '""' || layer.position !== "absolute" || !(Number(layer.zIndex) < 0)
+          || layer.backgroundImage !== "none" || layer.opacity !== "1" || layer.maskImage !== "none"
+          || !layer.inset.split(" ").every((offset) => parseFloat(offset) <= 0)
+          || !(parseFloat(layer.width) >= element.clientWidth && parseFloat(layer.height) >= element.clientHeight)) continue;
+        const paper = readColor(layer.backgroundColor);
+        if (paper?.alpha === 1) return hexColor(paper);
+      }
+    }
+
     function sectionGradientBackdrops(element, style) {
       if (style.position === "static" || !element.clientWidth || !element.clientHeight) return null;
       const layers = [];
@@ -2520,6 +2553,8 @@
         tiledPageBackground, panelSprite, color, borders, knownChromeClass, pageChrome,
         backdrops: (pageChrome || headerPanel || element === document.body) && chromeBackdrops(element),
         gradientBackdrops, imageBackdrop, pseudoMarks,
+        canvasShade: canvasShade(element, computedStyle),
+        labelPaper: !hasBackgroundImage && background?.alpha === 0 && labelPaper(element, computedStyle),
         highlight: !hasBackgroundImage && background?.alpha === 0 && highlightColors(element, computedStyle),
         spriteControl, filter: spriteControl ? computedStyle.filter : null, pseudoSprites,
         imageWordmark: hasBackgroundImage && isImageWordmark(element, computedStyle),
@@ -2804,6 +2839,7 @@
       }
 
       const { knownChromeClass, pageChrome } = snapshot;
+      if (snapshot.canvasShade) setStyle(element, "--rosewash-after-paper", snapshot.canvasShade);
       if (snapshot.backdrops) {
         for (const [pseudo, alpha] of snapshot.backdrops) {
           const { red, green, blue } = readColor(palette.base);
@@ -2861,6 +2897,7 @@
       // chrome. Resolve text against that paper, even when its color inherits.
       let surface = textSurfaceFor(element, palette);
       if (!surface.media) {
+        if (snapshot.labelPaper) surface = { fill: snapshot.labelPaper, strong: true };
         if (snapshot.pseudoMarks) {
           const paper = readColor(surface.fill);
           for (const [pseudo, markColor] of snapshot.pseudoMarks) {

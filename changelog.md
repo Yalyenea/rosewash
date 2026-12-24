@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Improve text contrast on the UV-BLOOD homepage and similar pages by
+  matching canvas overlays to the theme and accounting for solid backgrounds
+  behind inline labels.
+
 ## 0.3.2 - 2026-12-22
 
 - Redesign Bilibili's clean layout with responsive player sizing, cleaner
