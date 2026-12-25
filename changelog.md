@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.3 - 2026-12-26
 
 - Hide promoted link cards in the redesigned X timeline across interface
   languages while keeping ordinary posts with link previews visible.
@@ -16,6 +16,15 @@
 - Improve text contrast on the UV-BLOOD homepage and similar pages by
   matching canvas overlays to the theme and accounting for solid backgrounds
   behind inline labels.
+
+Also included since the last public release (0.3.1)
+
+- Bilibili's clean layout now adapts to narrow and widescreen windows and
+  offers an option to expand video descriptions automatically.
+- Zhihu users can opt in to marking notifications and private messages as read.
+- Theme colors and fonts now apply to embedded articles. Charts, navigation
+  bars and video backgrounds retain more of their original contrast.
+- The toolbar icon starts in the off state while site rules load.
 
 ## 0.3.2 - 2026-12-22
 

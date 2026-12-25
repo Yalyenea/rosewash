@@ -1,6 +1,6 @@
 {
   "name": "rosewash",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Your colors, fonts, and reading layouts across the web.",
   "type": "module",
   "scripts": {
