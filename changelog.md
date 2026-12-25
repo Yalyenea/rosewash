@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Blend monochrome LaTeX images into light and dark reading surfaces
+  without changing the original formula size or image source.
 - Match heading backgrounds and faded reading surfaces to the theme.
   Keep captions readable over images and improve contrast for typed text
   and placeholders in transparent fields.

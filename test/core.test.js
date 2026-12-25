@@ -1132,6 +1132,7 @@ function createMockDom(nodes) {
       pointerEvents: spec.pointerEvents || "auto",
       opacity: spec.opacity ?? "1",
       mixBlendMode: spec.mixBlendMode || "normal",
+      filter: spec.filter || "none",
       zIndex: spec.zIndex || "auto",
       isolation: spec.isolation || "auto",
       visibility: spec.visibility || "visible",
@@ -1156,6 +1157,7 @@ function createMockDom(nodes) {
     const node = {
       nodeType: 1,
       tagName: String(spec.tag || "div").toUpperCase(),
+      currentSrc: spec.currentSrc || "",
       type: spec.type,
       id: spec.id || "",
       className: spec.className || "",
@@ -2075,6 +2077,40 @@ test("late X avatar and preview backgrounds survive refresh, theme changes, and 
   assertImages();
   engine.clear();
   assertImages();
+});
+
+test("monochrome formula images blend into the reading surface and restore on source changes", async () => {
+  const core = await loadCore();
+  const src = "https://example.org/render?latex=a%2Bb&fg=222222&bg=ffffff";
+  const formula = { tag: "img", className: "latex", currentSrc: src };
+  const { document, window, byId } = createMockDom({ tree: [
+    { ...formula, id: "sum" },
+    { ...formula, id: "negative", currentSrc: src.replace("222222&bg=ffffff", "ffffff&bg=000000") },
+    { ...formula, id: "color", currentSrc: src.replace("222222", "0000ff") },
+    { ...formula, id: "filtered", filter: "sepia(1)" },
+    { ...formula, id: "photo", className: "" },
+    { backgroundImage: 'url("sky.jpg")', children: [{ ...formula, id: "overlay" }] }
+  ] });
+  const engine = core.createEngine({ document, window });
+  const style = (id, prop) => byId.get(id).style.getPropertyValue(prop);
+  for (const appearance of ["light", "dark"]) {
+    engine.apply({ appearance });
+    assert.equal(style("sum", "mix-blend-mode"), appearance === "light" ? "multiply" : "screen");
+    assert.equal(style("sum", "filter"), appearance === "light" ? "" : "invert(1)");
+    assert.equal(style("negative", "filter"), appearance === "dark" ? "" : "invert(1)");
+    for (const id of ["color", "filtered", "photo", "overlay"]) {
+      assert.equal(style(id, "mix-blend-mode"), "");
+      assert.equal(style(id, "filter"), "");
+    }
+  }
+  const sum = byId.get("sum");
+  sum.currentSrc = "https://example.org/plot.png";
+  document.dispatchEvent({ type: "load", target: sum });
+  window.flushFrames();
+  assert.equal(style("sum", "filter"), "");
+  assert.equal(style("sum", "mix-blend-mode"), "");
+  engine.clear();
+  assert.equal(style("negative", "mix-blend-mode"), "");
 });
 
 test("mixed image and gradient backgrounds survive tinting and refresh", async () => {

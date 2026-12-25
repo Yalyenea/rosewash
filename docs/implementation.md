@@ -557,6 +557,13 @@ surrounding surface for contrast checks. Low-contrast text and placeholder
 colors are corrected independently. Fields with their own fill or a media
 backdrop keep their native colors.
 
+For `img.latex`, the engine checks the selected image URL for a `latex`
+expression, neutral `fg` and pure black or white `bg` with at least 4.5:1
+contrast. It inverts the image when the paper tones differ and uses
+`multiply` on light surfaces or `screen` on dark surfaces. Images over
+media and those with existing filters or blend modes keep their rendering.
+Image loads trigger a fresh check when the selected source changes.
+
 ### Video players
 
 Muted loops without controls can share a full-size, noninteractive,

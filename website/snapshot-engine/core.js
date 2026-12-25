@@ -2227,6 +2227,23 @@
       return width > 0 && parseFloat(window.getComputedStyle(link).textIndent) <= -width;
     }
 
+    // Some renderers encode the ink and paper in the formula image URL.
+    // Only pure white and black disappear completely under multiply/screen.
+    function formulaPaper(image) {
+      if (image.tagName !== "IMG" || !image.classList.contains("latex")
+        || image.closest("[data-rosewash-ignore]") || image.parentElement?.closest(SKIP_SELECTOR)) return;
+      const source = image.currentSrc;
+      if (!/^https?:\/\//i.test(source)) return;
+      const params = new URL(source).searchParams;
+      const paper = params.get("bg")?.toLowerCase();
+      const ink = params.get("fg");
+      if (!params.get("latex") || (paper !== "ffffff" && paper !== "000000") || !/^[\da-f]{6}$/i.test(ink)) return;
+      const color = readColor("#" + ink);
+      if (channelSpread(color) === 0 && contrastRatio(color, readColor("#" + paper)) >= MIN_TEXT_CONTRAST) {
+        return paper;
+      }
+    }
+
     function isVectorMark(image) {
       return image.tagName === "IMG" && image.naturalWidth > 0
         && /^(?:data:image\/svg\+xml[,;]|https?:\/\/[^?#]+\.svg(?:[?#]|$))/i.test(image.currentSrc)
@@ -2466,8 +2483,12 @@
       return overrides;
     }
 
-    function readTintSnapshot({ element, font, tint, chart, skipElement, vectorMark, videoBackdrop, textField }) {
+    function readTintSnapshot({ element, font, tint, chart, skipElement, vectorMark, videoBackdrop, textField, formula }) {
       const computedStyle = window.getComputedStyle(element);
+      if (formula) {
+        return computedStyle.filter === "none" && computedStyle.mixBlendMode === "normal"
+          ? { element, formula } : { element };
+      }
       if (textField) {
         if (computedStyle.backgroundImage !== "none" || readColor(computedStyle.backgroundColor)?.alpha !== 0) return { element };
         return { element, textField, color: computedStyle.color, textFill: computedStyle.webkitTextFillColor,
@@ -2775,6 +2796,14 @@
 
     function processSnapshot(snapshot) {
       const element = snapshot.element;
+      if (snapshot.formula) {
+        const surface = textSurfaceFor(element, activePalette);
+        if (surface.media) return;
+        const dark = luminance(readColor(surface.fill)) < 128;
+        if (dark !== (snapshot.formula === "000000")) setStyle(element, "filter", "invert(1)");
+        setStyle(element, "mix-blend-mode", dark ? "screen" : "multiply");
+        return;
+      }
       if (snapshot.textField) {
         const surface = textSurfaceFor(element, activePalette);
         if (surface.media) return;
@@ -3281,6 +3310,8 @@
         && !element.closest("[data-rosewash-ignore]") && !element.parentElement?.closest(SKIP_SELECTOR)) {
         return { element, tint: true, textField: true };
       }
+      const formula = activePalette && formulaPaper(element);
+      if (formula) return { element, tint: true, formula };
       if (activePalette && isVectorMark(element)) return { element, tint: true, vectorMark: true };
       const skipElement = shouldSkipElement(element);
       if (element.namespaceURI === SVG_NAMESPACE) {
@@ -3550,7 +3581,9 @@
         // A lazy image can acquire its layout after the caption was themed.
         const container = imageOverlayContainerFor(event.target);
         if (container) scheduleScan(container);
-        else if (activePalette && (isVectorMark(event.target) || originalStyles.has(event.target))) scheduleScan(event.target);
+        else if (activePalette && (formulaPaper(event.target) || isVectorMark(event.target) || originalStyles.has(event.target))) {
+          scheduleScan(event.target);
+        }
       }
     }
 
