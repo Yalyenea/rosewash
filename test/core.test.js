@@ -1130,6 +1130,7 @@ function createMockDom(nodes) {
       position: spec.position || "static",
       display: spec.display || "block",
       pointerEvents: spec.pointerEvents || "auto",
+      opacity: spec.opacity ?? "1",
       mixBlendMode: spec.mixBlendMode || "normal",
       zIndex: spec.zIndex || "auto",
       isolation: spec.isolation || "auto",
@@ -1272,6 +1273,7 @@ function createMockDom(nodes) {
       node.width = spec.canvas.width || 300;
       node.height = spec.canvas.height || 150;
       node._fill = spec.canvas.fill || [0, 0, 0, 0];
+      node._topEdgeAlpha = spec.canvas.topEdgeAlpha;
     }
 
     if (spec.id) {
@@ -3585,6 +3587,34 @@ test("inline label contrast accounts for a solid backing but ignores underlines"
     assert.ok(core.contrastRatio(ink("more"), core.parseColor(base)) >= 4.5);
   }
   engine.clear();
+});
+
+test("sparse canvas editor ink contrasts with the paper without inverting transparent artwork", async () => {
+  const core = await loadCore();
+  const input = { tag: "textarea", opacity: "0" };
+  const drawing = { tag: "canvas", attrs: { "aria-hidden": "true" },
+    rect: { left: 0, top: 0, right: 480, bottom: 320, width: 480, height: 320 },
+    canvas: { fill: [230, 230, 230, 0], topEdgeAlpha: 255 } };
+  const { document, window, byId } = createMockDom({ tree: [
+    { tag: "section", children: [{ ...drawing, id: "score" }, input] },
+    { children: [{ ...drawing, id: "ink", canvas: { fill: [24, 24, 24, 0], topEdgeAlpha: 255 } }, input] },
+    { children: [{ ...drawing, id: "photo", backgroundColor: "#111111" }, input] },
+    { children: [{ ...drawing, id: "art", rect: { left: 0, top: 0, right: 1440, bottom: 900,
+      width: 1440, height: 900 } }, { tag: "textarea" }] }
+  ] });
+  const engine = core.createEngine({ document, window });
+  const filter = (id) => byId.get(id).style.getPropertyValue("filter");
+  const invert = "invert(1) hue-rotate(180deg)";
+  engine.apply({ appearance: "light" });
+  assert.equal(filter("score"), invert);
+  assert.equal(filter("ink"), "");
+  assert.equal(filter("photo"), "");
+  assert.equal(filter("art"), "");
+  engine.apply({ appearance: "dark" });
+  assert.equal(filter("score"), "");
+  assert.equal(filter("ink"), invert);
+  engine.clear();
+  assert.equal(filter("ink"), "");
 });
 
 test("viewport-covering canvas backdrops invert against the palette tone", async () => {

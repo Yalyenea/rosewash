@@ -3082,7 +3082,7 @@
     // willReadFrequently warning, and getContext("2d") on a fresh canvas
     // would lock it out of WebGL. Tainted sources taint the scratch too,
     // so getImageData throws and those canvases keep their look.
-    function canvasBackdropTone(canvas) {
+    function sampleCanvas(canvas) {
       const width = canvas.width;
       const height = canvas.height;
       if (!width || !height) return null;
@@ -3099,6 +3099,7 @@
       let painted = 0;
       let sum = 0;
       try {
+        backdropSampler.clearRect(0, 0, targetWidth, targetHeight);
         backdropSampler.drawImage(canvas, 0, 0, targetWidth, targetHeight);
         const { data } = backdropSampler.getImageData(0, 0, targetWidth, targetHeight);
         for (let index = 0; index + 3 < data.length; index += 4) {
@@ -3109,8 +3110,18 @@
       } catch {
         return null;
       }
-      if (!painted || painted / (targetWidth * targetHeight) < BACKDROP_OPAQUE_RATIO) return null;
-      return sum / painted;
+      if (!painted) return null;
+      return { tone: sum / painted, coverage: painted / (targetWidth * targetHeight) };
+    }
+
+    // Canvas editors can draw just the glyphs and use an invisible textarea
+    // for keyboard input. Their ink needs the opposite tone from the paper.
+    function isEditorCanvas(canvas) {
+      if (!canvas.parentElement || canvas.getAttribute("aria-hidden") !== "true") return false;
+      for (const sibling of canvas.parentElement.children) {
+        if (sibling.tagName === "TEXTAREA" && window.getComputedStyle(sibling).opacity === "0") return true;
+      }
+      return false;
     }
 
     // Samples landing between the thresholds keep the current state, so an
@@ -3125,22 +3136,34 @@
       ];
       let pendingCanvas = false;
       for (const canvas of canvases) {
-        if (isProtectedElement(canvas) || canvas.closest("[data-rosewash-ignore]") || !coversViewport(canvas)) continue;
+        if (isProtectedElement(canvas) || canvas.closest("[data-rosewash-ignore]")) continue;
+        const backdrop = coversViewport(canvas);
+        const editor = isEditorCanvas(canvas);
+        if (!backdrop && !editor) continue;
         if (!canvas.width || !canvas.height) {
           pendingCanvas = true;
           continue;
         }
         const record = originalStyles.get(canvas)?.filter;
         const inverted = Boolean(record) && matchesOverride(canvas, "filter", record);
-        const tone = canvasBackdropTone(canvas);
-        if (tone === null) continue;
-        if (!inverted && (darkPalette ? tone >= BACKDROP_LIGHT_LUMINANCE : tone <= BACKDROP_DARK_LUMINANCE)) {
+        const sample = sampleCanvas(canvas);
+        if (!sample) continue;
+        const { tone, coverage } = sample;
+        let wantDark = darkPalette;
+        if (coverage < BACKDROP_OPAQUE_RATIO) {
+          if (!editor) continue;
+          const style = window.getComputedStyle(canvas);
+          const paper = textSurfaceFor(canvas, palette);
+          if (paper.media || style.backgroundImage !== "none" || readColor(style.backgroundColor)?.alpha !== 0) continue;
+          wantDark = luminance(readColor(paper.fill)) >= 128;
+        } else if (!backdrop) continue;
+        if (!inverted && (wantDark ? tone >= BACKDROP_LIGHT_LUMINANCE : tone <= BACKDROP_DARK_LUMINANCE)) {
           const existing = window.getComputedStyle(canvas).filter;
           const value = existing && existing !== "none"
             ? `${existing} ${BACKDROP_INVERT_FILTER}`
             : BACKDROP_INVERT_FILTER;
           setStyle(canvas, "filter", value);
-        } else if (inverted && (darkPalette ? tone <= BACKDROP_DARK_LUMINANCE : tone >= BACKDROP_LIGHT_LUMINANCE)) {
+        } else if (inverted && (wantDark ? tone <= BACKDROP_DARK_LUMINANCE : tone >= BACKDROP_LIGHT_LUMINANCE)) {
           restoreElement(canvas);
         }
       }

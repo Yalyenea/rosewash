@@ -626,8 +626,17 @@ canvas scaled into a 64px scratch context (`willReadFrequently`), averages
 the luminance of opaque pixels, and sets `filter: invert(1) hue-rotate(180deg)`
 when the tone fights the resolved palette (dark canvas under a light
 palette, or the reverse). Samples between the two thresholds keep the
-current state so animated canvases do not flicker. Mostly transparent
-canvases, canvases the browser cannot read back (tainted sources, WebGL
+current state so animated canvases do not flicker. The sampler clears its
+scratch area before each draw so transparent pixels never inherit the
+previous image.
+
+An `aria-hidden` canvas with a zero-opacity sibling textarea can render
+editor text even in a small region. When less than 60% of the sample is
+painted, the engine treats the pixels as ink and checks their tone against
+the nearest themed surface. This requires a transparent CSS background
+without an image and a non-media surface.
+
+Other mostly transparent canvases, canvases the browser cannot read back (tainted sources, WebGL
 frames it does not expose), small canvases, and picker-ignored subtrees
 stay untouched. Sampling never calls `getContext` on the page canvas, so it
 cannot lock a fresh canvas into 2D mode or trip readback warnings. The

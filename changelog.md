@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep text and equations readable in transparent canvas editors such as
+  Galley when switching between light and dark themes.
 - Keep text visible through animated overlays such as Range's moving star
   field and apply the theme background to pages that use `--paper`.
 - Improve text contrast on the UV-BLOOD homepage and similar pages by
