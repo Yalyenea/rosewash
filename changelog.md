@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hide promoted link cards in the redesigned X timeline across interface
+  languages while keeping ordinary posts with link previews visible.
 - Blend monochrome LaTeX images into light and dark reading surfaces
   without changing the original formula size or image source.
 - Match heading backgrounds and faded reading surfaces to the theme.

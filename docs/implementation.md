@@ -982,8 +982,11 @@ when Rosewash is enabled, X is not blocked, and `xCompactLayout` is true.
   expand a different reply.
 - When `xHideAds` is enabled, the content runtime sets `data-rosewash-x-hide-ads`
   on the top-level X page. `x.css` hides promoted feed rows using the legacy
-  placement wrapper or the redesigned site's disclosure markers. The rules
-  also apply to newly mounted rows. Pausing Rosewash restores the rows.
+  placement wrapper or the redesigned site's disclosure markers. In indexed
+  rows without a disclosure marker, a promoted card has an author, adjacent
+  destination and source links in the attachment, and no timestamp. This
+  check uses the post structure independently of the interface language.
+  The rules also apply to newly mounted rows. Pausing Rosewash restores the rows.
 - `test/x-layout.test.js` covers the rail, centering, timeline width, and
   reply expansion across navigation and virtualized rows.
 

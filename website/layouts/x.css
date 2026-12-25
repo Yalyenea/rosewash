@@ -1,6 +1,11 @@
-/* Hide the feed row so promoted posts do not leave gaps. */
+/* Hide the feed row so promoted posts do not leave gaps. Newer timelines
+   can omit the disclosure marker. Their promoted cards have a destination
+   and source link in the attachment but no post timestamp. */
 html[data-rosewash-x-hide-ads]
-  [id^="urt:"] > ul > li:has(article :is([data-ad-disclosure], [class~="group-has-[[data-ad-disclosure]]/post:hidden"])) {
+  :is([id^="urt:"] > ul > li, main ul > li[data-index]):has(article :is([data-ad-disclosure], [class~="group-has-[[data-ad-disclosure]]/post:hidden"])),
+html[data-rosewash-x-hide-ads] main ul > li[data-index]:has(
+  > [role="article"][data-href*="/status/"] > article [id$="-attachments"] a[target="_blank"] + a[target="_blank"]
+):has([id$="-author"]):not(:has([id$="-time"])) {
   display: none !important;
 }
 
