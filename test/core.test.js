@@ -1156,6 +1156,7 @@ function createMockDom(nodes) {
     const node = {
       nodeType: 1,
       tagName: String(spec.tag || "div").toUpperCase(),
+      type: spec.type,
       id: spec.id || "",
       className: spec.className || "",
       classList: {
@@ -1164,6 +1165,9 @@ function createMockDom(nodes) {
         }
       },
       parentElement: parent,
+      get nextElementSibling() {
+        return parent?.children[parent.children.indexOf(node) + 1] || null;
+      },
       get offsetParent() {
         let ancestor = parent;
         while (ancestor?._computed.position === "static") ancestor = ancestor.parentElement;
@@ -1537,6 +1541,31 @@ test("themes tiled paper behind document sections while preserving artwork", asy
   for (const id of ["photo", "artwork"]) assert.equal(byId.get(id).style.getPropertyValue("background-image"), "");
   engine.clear();
   for (const id of ["catalog", "two-columns"]) assert.equal(byId.get(id).style.getPropertyValue("background-image"), "", id);
+});
+
+test("empty tiled strips become paper only behind overlapping headings", async () => {
+  const core = await loadCore();
+  const strip = { tag: "div", text: "\u00a0", backgroundImage: 'url("texture.png")',
+    rect: { left: 0, right: 660, top: 80, bottom: 140, width: 660, height: 60 } };
+  const chapter = (top) => ({ tag: "section", children: [
+    { tag: "h3", text: "Chapter four", rect: { left: 25, right: 330, top, bottom: top + 24, width: 305, height: 24 } }
+  ] });
+  const { document, window, byId } = createMockDom({ tree: [
+    { ...strip, id: "paper" }, chapter(95),
+    { ...strip, id: "divider" }, chapter(150),
+    { ...strip, id: "banner", backgroundRepeat: "no-repeat" }, chapter(95)
+  ] });
+  const engine = core.createEngine({ document, window });
+  const image = (id) => byId.get(id).style.getPropertyValue("background-image");
+  for (const appearance of ["light", "dark"]) {
+    engine.apply({ appearance });
+    assert.equal(image("paper"), "none");
+    assert.equal(byId.get("paper").style.getPropertyValue("background-color"), core.PALETTES[`rose-pine-${appearance}`].base);
+    assert.equal(image("divider"), "");
+    assert.equal(image("banner"), "");
+  }
+  engine.clear();
+  assert.equal(image("paper"), "");
 });
 
 test("retains authored paper behind a wordmark when the surrounding paper changes tone", async () => {
@@ -2073,6 +2102,50 @@ test("mixed image and gradient backgrounds survive tinting and refresh", async (
   assert.equal(byId.get("gradient").style.getPropertyValue("background-image"), "");
 });
 
+test("a reading column can fade a texture into paper without removing its image", async () => {
+  const core = await loadCore();
+  const texture = 'url("linen.png")';
+  const image = `linear-gradient(45deg, rgba(32, 32, 32, 0.9) 20%, rgb(32, 32, 32)), ${texture}`;
+  const column = { tag: "article", backgroundColor: "#202020", backgroundImage: image,
+    rect: { width: 1200, height: 1400 }, children: [{ tag: "p", text: "Map key" }] };
+  const { document, window, byId } = createMockDom({ tree: [
+    { ...column, id: "guide" },
+    { ...column, id: "art", backgroundImage: image.replace("0.9", "0.2") }
+  ] });
+  const engine = core.createEngine({ document, window });
+  const style = byId.get("guide").style;
+  engine.apply({ appearance: "light" });
+  assert.equal(style.getPropertyValue("background-color"), core.PALETTES.dawn.base);
+  assert.equal(style.getPropertyValue("background-image"),
+    `linear-gradient(45deg, rgb(250 244 237 / 0.9) 20%, rgb(250 244 237 / 1)), ${texture}`);
+  assert.equal(byId.get("art").style.getPropertyValue("background-image"), "");
+  engine.clear();
+  assert.equal(style.getPropertyValue("background-image"), "");
+});
+
+test("transparent text fields use the surrounding paper while opaque fields keep their colors", async () => {
+  const core = await loadCore();
+  const field = { tag: "input", type: "email", color: "#eee",
+    pseudoStyles: { "::placeholder": { color: "rgba(240, 240, 240, 0.5)" } } };
+  const { document, window, byId } = createMockDom({ tree: [
+    { tag: "label", backgroundColor: "#222", children: [
+      { ...field, id: "contact" }, { ...field, id: "native", backgroundColor: "#111" }
+    ] }
+  ] });
+  const engine = core.createEngine({ document, window });
+  engine.apply({ appearance: "light" });
+  const paper = core.parseColor(byId.get("contact").parentElement.style.getPropertyValue("background-color"));
+  for (const property of ["color", "--rosewash-placeholder"]) {
+    const ink = core.parseColor(byId.get("contact").style.getPropertyValue(property));
+    assert.ok(core.contrastRatio(ink, paper) >= 4.5);
+    assert.equal(byId.get("native").style.getPropertyValue(property), "");
+  }
+  engine.apply({ appearance: "dark" });
+  assert.equal(byId.get("contact").style.getPropertyValue("color"), "");
+  engine.clear();
+  assert.equal(byId.get("contact").style.getPropertyValue("--rosewash-placeholder"), "");
+});
+
 test("removes blurred shadows from tinted text but keeps sharp strokes and image lettering", async () => {
   const core = await loadCore();
   const halo = "rgba(0, 0, 0, 0.8) 0px 2px 6px";
@@ -2101,8 +2174,10 @@ test("keeps captions on images and themes adjacent gradients as pictures load or
   const gradient = "linear-gradient(transparent, rgba(0, 0, 0, 0.8))";
   const picture = { left: 40, top: 20, right: 280, bottom: 20, width: 240, height: 0 };
   const { document, window, byId } = createMockDom({ tree: [
-    { tag: "figure", position: "relative", children: [
+    { tag: "figure", position: "relative", color: "#eee", children: [
       { id: "art", tag: "picture", children: [{ id: "preview", tag: "img", rect: picture }] },
+      { id: "credit", tag: "small", position: "absolute", color: "#eee", text: "Photo credit",
+        rect: { left: 50, top: 30, right: 170, bottom: 54, width: 120, height: 24 } },
       { tag: "div", children: [
         { id: "caption", tag: "figcaption", position: "absolute", backgroundImage: gradient,
           rect: { left: 52, top: 110, right: 268, bottom: 160, width: 216, height: 50 },
@@ -2134,6 +2209,7 @@ test("keeps captions on images and themes adjacent gradients as pictures load or
     assert.equal(caption.style.getPropertyValue("background-color"), "");
     assert.equal(title.style.getPropertyValue("color"), "#fff");
     assert.equal(title.style.getPropertyValue("text-shadow"), "0 0 6px #000");
+    assert.equal(byId.get("credit").style.getPropertyValue("color"), "#eeeeee");
     assert.equal(below.style.getPropertyValue("background-image"), "none");
   }
 

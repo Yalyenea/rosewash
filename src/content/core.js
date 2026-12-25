@@ -2067,24 +2067,25 @@
       return { fill: palette.base, strong: false };
     }
 
+    function inheritedText(element, hex) {
+      for (let parent = composedParent(element); parent; parent = composedParent(parent)) {
+        const record = textRecords.get(parent);
+        if (!record) continue;
+        // A later batch sees the parent's replacement; an earlier batch saw
+        // its original. Both must resolve to the same inherited text color.
+        if (record.original === hex || record.input === hex || record.fill === hex) return record;
+        break;
+      }
+    }
+
     function tintText(element, snapshot, palette, surface) {
       const explicitFill = snapshot.textFill && snapshot.textFill !== snapshot.color;
       const color = readColor(explicitFill ? snapshot.textFill : snapshot.color);
       if (!isOpaqueColor(color)) return;
       const paper = surface.textPaper || surface.fill;
       const background = readColor(paper);
-      // Palette colors may already be inherited from a scanned parent. Keep
-      // their identity before considering colored syntax or semantic text.
       const hex = hexColor(color);
-      let inherited;
-      for (let parent = composedParent(element); parent; parent = composedParent(parent)) {
-        const record = textRecords.get(parent);
-        if (!record) continue;
-        // A later batch sees the parent's replacement; an earlier batch saw
-        // its original. Both must resolve to the same inherited text color.
-        if (record.original === hex || record.input === hex || record.fill === hex) inherited = record;
-        break;
-      }
+      const inherited = inheritedText(element, hex);
       const token = [palette.text, palette.link].find((value) => value.toLowerCase() === hex);
       const key = [hex, paper, surface.strong, element.tagName === "A", surface.ink && hexColor(surface.ink), inherited?.fill, activeTheme].join(":");
       let fill = textColorCache.get(key);
@@ -2173,6 +2174,22 @@
             && image.includes("gradient("))) layers.push([pseudo, 1]);
       }
       return layers;
+    }
+
+    // A heading pulled up over an empty tiled strip reads against that
+    // strip, even though the heading belongs to the following sibling.
+    function isHeadingPaper(element, style, image) {
+      if (style.position !== "static" || !/^repeat(?:-x)?$/.test(style.backgroundRepeat)
+        || element.children.length || element.textContent.trim() || !isSingleImageUrl(image)) return false;
+      const next = element.nextElementSibling;
+      if (!next) return false;
+      const selector = "h1, h2, h3, [role='heading']";
+      const heading = next.matches(selector) ? next : next.querySelector(selector);
+      if (!heading) return false;
+      const strip = element.getBoundingClientRect();
+      const title = heading.getBoundingClientRect();
+      return title.width > 0 && title.height > 0 && title.left >= strip.left && title.right <= strip.right
+        && title.top >= strip.top && title.bottom <= strip.bottom;
     }
 
     function readingSurfaceRole(element, tiled) {
@@ -2318,6 +2335,21 @@
       return classification;
     }
 
+    // A heavy fade into the reading surface is part of the paper. Preserve
+    // the underlying image and the stop positions when retinting the fade.
+    function readingPaperFade(image, background) {
+      if (background?.alpha !== 1 || !image.startsWith("linear-gradient(")) return;
+      const split = image.indexOf(", url(");
+      if (split < 0 || !isSingleImageUrl(image.slice(split + 2))) return;
+      const gradient = image.slice(0, split);
+      const stops = gradient.match(/rgba?\([^)]+\)/g)?.map(readColor);
+      if (!stops || stops.length < 2 || stops.at(-1)?.alpha !== 1
+        || !stops.every((stop) => stop?.alpha >= 0.7 && hexColor(stop) === hexColor(background))) return;
+      const { red, green, blue } = readColor(activePalette.base);
+      return gradient.replace(/rgba?\([^)]+\)/g, (stop) =>
+        `rgb(${red} ${green} ${blue} / ${readColor(stop).alpha})`) + image.slice(split);
+    }
+
     function isImageOverlay(element, style, background) {
       if (style.position !== "absolute" || background?.alpha >= 1) return false;
       const container = element.offsetParent;
@@ -2434,8 +2466,13 @@
       return overrides;
     }
 
-    function readTintSnapshot({ element, font, tint, chart, skipElement, vectorMark, videoBackdrop }) {
+    function readTintSnapshot({ element, font, tint, chart, skipElement, vectorMark, videoBackdrop, textField }) {
       const computedStyle = window.getComputedStyle(element);
+      if (textField) {
+        if (computedStyle.backgroundImage !== "none" || readColor(computedStyle.backgroundColor)?.alpha !== 0) return { element };
+        return { element, textField, color: computedStyle.color, textFill: computedStyle.webkitTextFillColor,
+          placeholder: readColor(window.getComputedStyle(element, "::placeholder").color) };
+      }
       if (videoBackdrop) return { element, videoBackdrop, filter: computedStyle.filter };
       if (vectorMark) {
         const filter = computedStyle.filter;
@@ -2494,13 +2531,20 @@
         && backgroundImage.startsWith("radial-gradient(")) return { element, fontFamily, skipElement };
       const gradientText = generatedBackground
         && (computedStyle.backgroundClip === "text" || computedStyle.webkitBackgroundClip === "text");
-      const imageOverlay = generatedBackground && !gradientText && isImageOverlay(element, computedStyle, background);
-      const sectionTile = hasBackgroundImage && isSectionPaperTile(computedStyle, backgroundImage);
-      const readingSurface = sectionTile || (!hasBackgroundImage && isOpaqueColor(background))
-        ? readingSurfaceRole(element, sectionTile) : null;
-      const tiledPageBackground = (sectionTile && readingSurface !== null) || (hasBackgroundImage
+      const caption = computedStyle.position === "absolute" && !hasBackgroundImage
+        && background?.alpha === 0 && element.textContent?.trim();
+      const imageOverlay = (caption || (generatedBackground && !gradientText))
+        && isImageOverlay(element, computedStyle, background);
+      const headingPaper = hasBackgroundImage && isHeadingPaper(element, computedStyle, backgroundImage);
+      const sectionTile = headingPaper || (hasBackgroundImage && isSectionPaperTile(computedStyle, backgroundImage));
+      const fade = hasBackgroundImage && !generatedBackground && readingPaperFade(backgroundImage, background);
+      const readingSurface = headingPaper ? "base"
+        : sectionTile || fade || (!hasBackgroundImage && isOpaqueColor(background))
+          ? readingSurfaceRole(element, sectionTile) : null;
+      const paperFade = readingSurface === "base" && fade;
+      const paperBackground = paperFade || (sectionTile && readingSurface !== null) || (hasBackgroundImage
         && isPageElement(element, document) && isTiledPageBackground(computedStyle, backgroundImage));
-      const panelSprite = hasBackgroundImage && !generatedBackground && !tiledPageBackground
+      const panelSprite = hasBackgroundImage && !generatedBackground && !paperBackground
         && classifyPanelSprite(element, computedStyle, background);
       const color = computedStyle.color;
       const spriteControl = hasBackgroundImage && !generatedBackground && background?.alpha === 0
@@ -2550,7 +2594,7 @@
       }
       return {
         element, tint, skipElement, fontFamily, background, hasBackgroundImage, generatedBackground,
-        tiledPageBackground, panelSprite, color, borders, knownChromeClass, pageChrome,
+        paperBackground, paperFade, panelSprite, color, borders, knownChromeClass, pageChrome,
         backdrops: (pageChrome || headerPanel || element === document.body) && chromeBackdrops(element),
         gradientBackdrops, imageBackdrop, pseudoMarks,
         canvasShade: canvasShade(element, computedStyle),
@@ -2731,6 +2775,20 @@
 
     function processSnapshot(snapshot) {
       const element = snapshot.element;
+      if (snapshot.textField) {
+        const surface = textSurfaceFor(element, activePalette);
+        if (surface.media) return;
+        const paper = readColor(surface.fill);
+        const ink = readColor(snapshot.textFill || snapshot.color);
+        if (ink?.alpha === 1 && contrastRatio(ink, paper) < MIN_TEXT_CONTRAST) {
+          tintText(element, snapshot, activePalette, surface);
+        }
+        const hint = snapshot.placeholder;
+        if (hint?.alpha && contrastRatio(blendColor(hint, paper, hint.alpha), paper) < MIN_TEXT_CONTRAST) {
+          setStyle(element, "--rosewash-placeholder", readableTextFor(readColor(activePalette.muted), paper));
+        }
+        return;
+      }
       if (snapshot.videoBackdrop) {
         const { original, fill } = textSurfaceFor(element.parentElement, activePalette);
         if (snapshot.filter === "none" && original?.alpha === 1
@@ -2787,6 +2845,9 @@
       if (snapshot.imageOverlay) {
         // Keep the gradient and the foreground it was authored to support.
         surfaceRecords.set(element, { media: true });
+        const color = readColor(snapshot.color);
+        const ink = color?.alpha === 1 && inheritedText(element, hexColor(color));
+        if (ink && ink.original !== ink.fill) setStyle(element, "color", ink.original);
         return;
       }
       let background = snapshot.background;
@@ -2797,8 +2858,8 @@
         && background?.alpha === 1 && hexColor(background) === previousSurface.fill) {
         background = previousSurface.original;
       }
-      const { hasBackgroundImage, generatedBackground, tiledPageBackground, panelSprite, gradientText } = snapshot;
-      const mediaBackground = snapshot.imageBackdrop || (hasBackgroundImage && !generatedBackground && !tiledPageBackground
+      const { hasBackgroundImage, generatedBackground, paperBackground, panelSprite, gradientText } = snapshot;
+      const mediaBackground = snapshot.imageBackdrop || (hasBackgroundImage && !generatedBackground && !paperBackground
         && panelSprite !== "paper" && panelSprite !== "decoration");
       if (snapshot.spriteControl) {
         const surface = textSurfaceFor(composedParent(element), palette);
@@ -2864,10 +2925,10 @@
       // Gradients and document paper tiles give way to the palette's surfaces.
       const coverSurface = !gradientText && !maskedInk && !pageChromeTinted && !controlPaint
         && !mediaBackground
-        && (isCoverSurfaceBackground(background, { pageElement }) || generatedBackground || tiledPageBackground || panelSprite === "paper");
+        && (isCoverSurfaceBackground(background, { pageElement }) || generatedBackground || paperBackground || panelSprite === "paper");
       if (coverSurface) {
-        if (generatedBackground || tiledPageBackground || panelSprite === "paper") {
-          setStyle(element, "background-image", "none");
+        if (generatedBackground || paperBackground || panelSprite === "paper") {
+          setStyle(element, "background-image", snapshot.paperFade || "none");
         }
         const useAccent = element.tagName === "BUTTON" || element.tagName === "A"
           || element.getAttribute("role") === "button";
@@ -3216,6 +3277,10 @@
         return { element, tint: true, videoBackdrop: true };
       }
       if (isProtectedElement(element)) return { prune: true };
+      if (activePalette && element.tagName === "INPUT" && /^(text|search|email|url|tel|password)$/.test(element.type)
+        && !element.closest("[data-rosewash-ignore]") && !element.parentElement?.closest(SKIP_SELECTOR)) {
+        return { element, tint: true, textField: true };
+      }
       if (activePalette && isVectorMark(element)) return { element, tint: true, vectorMark: true };
       const skipElement = shouldSkipElement(element);
       if (element.namespaceURI === SVG_NAMESPACE) {

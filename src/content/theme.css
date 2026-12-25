@@ -40,6 +40,11 @@ html[data-rosewash-theme] ::selection {
   color: var(--rosewash-text);
 }
 
+html[data-rosewash-theme] input[style*="--rosewash-placeholder:"]::placeholder {
+  color: var(--rosewash-placeholder) !important;
+  opacity: 1 !important;
+}
+
 html[data-rosewash-theme] [style*="--rosewash-before-paper:"]::before {
   background: var(--rosewash-before-paper) !important;
 }

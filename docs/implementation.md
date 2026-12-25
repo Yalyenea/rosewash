@@ -409,9 +409,18 @@ viewport width uses `palette.overlay` when it sits beside a wider sibling
 with headings or paragraphs and overlaps it vertically by at least half
 the viewport height. Stacked cards keep their accent colors.
 
-A translucent, absolutely positioned gradient is an image overlay when its
+On a base reading surface, a linear gradient over a single image can fade
+into the page color. When all RGB stops match the opaque paper, have at
+least 70% opacity and end at full opacity, the engine remaps them to the
+palette base while preserving their positions, opacity and underlying image.
+An empty tiled strip behind a heading in the next sibling also uses the
+base when the heading fits entirely inside the strip.
+
+A transparent caption or translucent gradient positioned absolutely
+over a picture counts as an image overlay when its
 bounds fit within a visible `img` in the same positioning container. Rosewash
-keeps that gradient and the caption's authored foreground and shadow. Image
+keeps the gradient and shadow and restores inherited caption ink when an
+ancestor has already been tinted. Image
 loads and changes to the image subtree trigger a rescan of that local container.
 
 When recoloring text, the engine removes blurred `text-shadow` layers and
@@ -542,6 +551,11 @@ The engine preserves paint servers and definitions. Text over image-backed
 content retains its authored paint. The skip list protects media, canvas,
 iframes, form controls, editors, rendered formulas, and
 `[data-rosewash-ignore]`.
+
+Transparent single-line text inputs without a background image use their
+surrounding surface for contrast checks. Low-contrast text and placeholder
+colors are corrected independently. Fields with their own fill or a media
+backdrop keep their native colors.
 
 ### Video players
 

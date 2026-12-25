@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Match heading backgrounds and faded reading surfaces to the theme.
+  Keep captions readable over images and improve contrast for typed text
+  and placeholders in transparent fields.
 - Keep text and equations readable in transparent canvas editors such as
   Galley when switching between light and dark themes.
 - Keep text visible through animated overlays such as Range's moving star
