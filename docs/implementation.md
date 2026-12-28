@@ -649,7 +649,8 @@ when the tone fights the resolved palette (dark canvas under a light
 palette, or the reverse). Samples between the two thresholds keep the
 current state so animated canvases do not flicker. The sampler clears its
 scratch area before each draw so transparent pixels never inherit the
-previous image.
+previous image. If a read fails, the engine discards the scratch context
+so a tainted canvas cannot prevent later reads.
 
 An `aria-hidden` canvas with a zero-opacity sibling textarea can render
 editor text even in a small region. When less than 60% of the sample is
@@ -662,11 +663,19 @@ frames it does not expose), small canvases, and picker-ignored subtrees
 stay untouched. Sampling never calls `getContext` on the page canvas, so it
 cannot lock a fresh canvas into 2D mode or trip readback warnings. The
 filter uses the same inline-style records as tints, so palette changes and
-`clear()` restore it. Sampling runs on apply, passive scroll, and after scan
-flushes, at most once every 500 ms (with a 250 ms follow-up when a covering
-canvas has not sized yet), so mutation-heavy pages do not read canvas pixels
-every frame. This also catches lazy canvases that paint after scrolling into
-view.
+`clear()` restore it.
+
+For an unsampled canvas large enough to qualify at its full height, an
+`IntersectionObserver` watches a 180px margin above and below the viewport.
+On approach, `requestIdleCallback` schedules a read of that canvas alone
+with an 80ms timeout. The first successful sample ends observation. A blank
+canvas remains eligible on a later approach. Changing themes or clearing
+the engine disconnects the observer and invalidates queued callbacks.
+
+The engine also checks on apply and throttles checks after scroll and scan
+flushes to once every 500 ms. A covering canvas with zero intrinsic width
+or height gets a follow-up after 250 ms. These checks catch lazy drawing
+and changes to visible animations without reading pixels every frame.
 
 ### Shadow DOM
 

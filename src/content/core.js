@@ -387,6 +387,7 @@
   const BACKDROP_LIGHT_LUMINANCE = 160;
   const BACKDROP_INVERT_FILTER = "invert(1) hue-rotate(180deg)";
   const BACKDROP_INTERVAL_MS = 500;
+  const BACKDROP_MARGIN = 180;
 
   function clamp255(value) {
     return Math.max(0, Math.min(255, Number(value)));
@@ -1837,6 +1838,8 @@
     const spriteImages = new Map();
     let backdropTimer = 0;
     let lastBackdropCheck = -Infinity;
+    let backdropObserver;
+    let sampledBackdrops = new WeakSet();
 
     function matchesOverride(element, property, item) {
       return element.style.getPropertyValue(property) === item.appliedValue
@@ -3155,16 +3158,31 @@
       return ignoredMatchers.some((matches) => matches(element));
     }
 
-    function coversViewport(element) {
-      const rect = element.getBoundingClientRect?.();
+    function coversViewport(rect, fullHeight = false) {
       if (!rect) return false;
       const width = window.innerWidth || 0;
       const height = window.innerHeight || 0;
       if (!width || !height) return false;
       const x = Math.max(0, Math.min(rect.right, width) - Math.max(rect.left, 0));
-      const y = Math.max(0, Math.min(rect.bottom, height) - Math.max(rect.top, 0));
+      const y = fullHeight ? Math.min(rect.height, height)
+        : Math.max(0, Math.min(rect.bottom, height) - Math.max(rect.top, 0));
       return x * y >= width * height * BACKDROP_COVER_RATIO
         || (x >= width * 0.8 && y >= Math.min(height * 0.3, 240));
+    }
+
+    // Give large canvases one idle read on approach. Keep later animation
+    // checks on the normal scroll throttle, even when scrolling back up.
+    function watchBackdrop(canvas) {
+      backdropObserver ??= new window.IntersectionObserver((entries, observer) => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting) continue;
+          window.requestIdleCallback(() => {
+            if (observer !== backdropObserver || !target.isConnected || sampledBackdrops.has(target)) return;
+            updateBackdropCanvases([target], true);
+          }, { timeout: 80 });
+        }
+      }, { rootMargin: `${BACKDROP_MARGIN}px 0px` });
+      backdropObserver.observe(canvas);
     }
 
     // Sample through a scratch canvas we own instead of the site's context:
@@ -3198,6 +3216,8 @@
           sum += luminance({ red: data[index], green: data[index + 1], blue: data[index + 2] });
         }
       } catch {
+        // A tainted preview must not prevent reading the next visible canvas.
+        backdropSampler = null;
         return null;
       }
       if (!painted) return null;
@@ -3216,20 +3236,20 @@
 
     // Samples landing between the thresholds keep the current state, so an
     // animated backdrop does not flicker between frames.
-    function updateBackdropCanvases() {
+    function updateBackdropCanvases(canvases, approaching = false) {
       const palette = activePalette;
-      if (!palette) return;
       const darkPalette = isDarkThemeKey(activeTheme);
-      const canvases = [
-        ...document.querySelectorAll("canvas"),
-        ...[...connectedShadowRoots()].flatMap((root) => [...root.querySelectorAll("canvas")])
-      ];
       let pendingCanvas = false;
       for (const canvas of canvases) {
         if (isProtectedElement(canvas) || canvas.closest("[data-rosewash-ignore]")) continue;
-        const backdrop = coversViewport(canvas);
+        const rect = canvas.getBoundingClientRect?.();
+        if (approaching && (rect.bottom < -BACKDROP_MARGIN || rect.top > window.innerHeight + BACKDROP_MARGIN)) continue;
+        const backdrop = coversViewport(rect, approaching);
         const editor = isEditorCanvas(canvas);
-        if (!backdrop && !editor) continue;
+        if (!backdrop && !editor) {
+          if (!sampledBackdrops.has(canvas) && coversViewport(rect, true)) watchBackdrop(canvas);
+          continue;
+        }
         if (!canvas.width || !canvas.height) {
           pendingCanvas = true;
           continue;
@@ -3237,7 +3257,12 @@
         const record = originalStyles.get(canvas)?.filter;
         const inverted = Boolean(record) && matchesOverride(canvas, "filter", record);
         const sample = sampleCanvas(canvas);
+        // A lazy canvas can still be blank when the browser restores scroll.
         if (!sample) continue;
+        if (!sampledBackdrops.has(canvas)) {
+          sampledBackdrops.add(canvas);
+          backdropObserver?.unobserve(canvas);
+        }
         const { tone, coverage } = sample;
         let wantDark = darkPalette;
         if (coverage < BACKDROP_OPAQUE_RATIO) {
@@ -3265,7 +3290,11 @@
       window.clearTimeout(backdropTimer);
       backdropTimer = 0;
       lastBackdropCheck = window.performance.now();
-      updateBackdropCanvases();
+      if (!activePalette) return;
+      updateBackdropCanvases([
+        ...document.querySelectorAll("canvas"),
+        ...[...connectedShadowRoots()].flatMap((root) => [...root.querySelectorAll("canvas")])
+      ]);
     }
 
     // Mutation-heavy pages flush every frame; reading canvas pixels that often
@@ -3278,7 +3307,10 @@
     }
 
     function forgetElement(element) {
-      if (element.hasAttribute(TINT_ATTRIBUTE)) restoreElement(element);
+      if (element.hasAttribute(TINT_ATTRIBUTE)) {
+        restoreElement(element);
+        if (element.tagName === "CANVAS") sampledBackdrops.delete(element);
+      }
       surfaceRecords.delete(element);
       textRecords.delete(element);
     }
@@ -3604,6 +3636,9 @@
       }
       window.clearTimeout(backdropTimer);
       backdropTimer = 0;
+      backdropObserver?.disconnect();
+      backdropObserver = undefined;
+      sampledBackdrops = new WeakSet();
       playerResizeObserver?.disconnect();
       playerResizeObserver = undefined;
       playerLayoutTargets.clear();

@@ -3729,6 +3729,56 @@ test("sparse canvas editor ink contrasts with the paper without inverting transp
   assert.equal(filter("ink"), "");
 });
 
+test("large canvases get one idle check on approach and stale checks cannot repaint them", async () => {
+  const core = await loadCore();
+  const rect = { left: 30, right: 1410, top: 1000, bottom: 1300, width: 1380, height: 300 };
+  const drawing = { tag: "canvas", rect, canvas: { fill: [12, 12, 12, 255] } };
+  const { document, window, byId } = createMockDom({ tree: [
+    { ...drawing, id: "diagram" },
+    { ...drawing, id: "ignored", attrs: { "data-rosewash-ignore": "" } },
+    { ...drawing, id: "strip", rect: { ...rect, height: 80, bottom: 1080 } }
+  ] });
+  const diagram = byId.get("diagram");
+  diagram.isConnected = true;
+  const watched = new Set();
+  let approach;
+  window.IntersectionObserver = class {
+    constructor(callback) {
+      approach = () => callback([{ target: diagram, isIntersecting: true }], this);
+    }
+    observe(target) { watched.add(target); }
+    unobserve(target) { watched.delete(target); }
+    disconnect() { watched.clear(); }
+  };
+  const idle = [];
+  window.requestIdleCallback = (fn) => idle.push(fn);
+  const engine = core.createEngine({ document, window });
+  const filter = () => diagram.style.getPropertyValue("filter");
+  diagram._fill = [0, 0, 0, 0];
+  engine.apply({ appearance: "light" });
+  assert.deepEqual([...watched], [diagram]);
+  approach();
+  idle.shift()();
+  assert.equal(filter(), "");
+  assert.ok(watched.has(diagram), "a blank canvas can paint before the next approach");
+  diagram._fill = drawing.canvas.fill;
+  approach();
+  assert.equal(filter(), "");
+  idle.shift()();
+  assert.equal(filter(), "invert(1) hue-rotate(180deg)");
+  engine.apply({ appearance: "light" });
+  assert.equal(watched.size, 0);
+
+  engine.clear();
+  assert.equal(filter(), "");
+  engine.apply({ appearance: "light" });
+  approach();
+  engine.clear();
+  assert.equal(watched.size, 0);
+  idle.shift()();
+  assert.equal(filter(), "");
+});
+
 test("viewport-covering canvas backdrops invert against the palette tone", async () => {
   const core = await loadCore();
   const full = { left: 0, top: 0, right: 1440, bottom: 900, width: 1440, height: 900 };

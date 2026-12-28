@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Reduce flashes when scrolling to large canvas charts by adjusting their
+  colors just before they enter view. Rosewash uses pixels the page has
+  already drawn and makes no extra network requests.
+
 ## 0.3.3 - 2026-12-26
 
 - Hide promoted link cards in the redesigned X timeline across interface
