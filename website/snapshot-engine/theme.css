@@ -12,14 +12,10 @@ html[data-rosewash-theme] {
 }
 
 /* Force the page canvas once stored site settings enable the theme.
-   Nested boxes still need the engine. */
-html[data-rosewash-theme],
-html[data-rosewash-theme] body {
+   Leave body to the engine. Its paint can cover negative-z artwork,
+   and its original ink can be inherited over a photo. */
+html[data-rosewash-theme] {
   background-color: var(--rosewash-base) !important;
-}
-
-html[data-rosewash-theme] body {
-  color: var(--rosewash-text) !important;
 }
 
 /* Common SPA shells paint white on deep roots, not body — cover them in CSS

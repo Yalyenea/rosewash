@@ -788,7 +788,7 @@
   }
 
   // Full cover: any painted surface, plus the default transparent document
-  // canvas on html/body (legacy pages that never set a background).
+  // canvas on html. A transparent body must not cover negative-z artwork.
   function isCoverSurfaceBackground(color, { pageElement = false } = {}) {
     if (isOpaqueColor(color)) {
       return true;
@@ -1837,6 +1837,8 @@
     let spriteSampler = null;
     const spriteImages = new Map();
     let backdropTimer = 0;
+    let backdropFrame = null;
+    const blankBackdrops = new Set();
     let lastBackdropCheck = -Infinity;
     let backdropObserver;
     let sampledBackdrops = new WeakSet();
@@ -2091,7 +2093,9 @@
       const inherited = inheritedText(element, hex);
       const token = [palette.text, palette.link].find((value) => value.toLowerCase() === hex);
       const key = [hex, paper, surface.strong, element.tagName === "A", surface.ink && hexColor(surface.ink), inherited?.fill, activeTheme].join(":");
-      let fill = textColorCache.get(key);
+      // Keep the page's default ink on the primary role, but record its
+      // authored color for descendants that paint their own artwork.
+      let fill = element === document.body ? readableTextFor(readColor(palette.text), background) : textColorCache.get(key);
       if (!fill) {
         const original = readColor(inherited?.original || hex);
         const neutral = token === palette.text || accentRoleFor(oklchParts(original)) < 0;
@@ -2271,19 +2275,29 @@
         // Cross-origin images can be displayed but not sampled.
         return null;
       }
+      // A wide wordmark may have a colored flourish over neutral lettering.
+      const wordmark = image.naturalWidth >= image.naturalHeight * 2
+        && image.closest("a, h1, h2, [role='heading']");
       let clear = 0;
+      let neutral = 0;
+      let colored = 0;
       let ink;
       for (let i = 0; i < pixels.length; i += 4) {
         const alpha = pixels[i + 3];
         if (!alpha) clear++;
         if (alpha < 128) continue;
         const color = { red: pixels[i], green: pixels[i + 1], blue: pixels[i + 2], alpha: 1 };
-        // Allow shaded edges within a single neutral tone, but leave
-        // two-tone artwork and colored marks alone.
-        if (channelSpread(color) > 12 || (ink && contrastRatio(ink, color) > 1.5)) return null;
+        if (channelSpread(color) > 12) {
+          if (!wordmark) return null;
+          colored++;
+          continue;
+        }
+        if (ink && contrastRatio(ink, color) > 1.5) return null;
+        neutral++;
         ink ??= color;
       }
-      return ink && clear > size * size * 0.1 ? hexColor(ink) : null;
+      if (!ink || clear <= size * size * 0.1 || neutral <= colored) return null;
+      return { color: hexColor(ink), accented: colored > 0 };
     }
 
     function classifyPanelSprite(element, style, background) {
@@ -2434,7 +2448,8 @@
 
     // Inline labels can paint their entire fill on a layer behind the text.
     function labelPaper(element, style) {
-      if (style.display !== "inline-block" || style.position === "static" || style.zIndex === "auto"
+      if (style.position === "static" || (style.isolation !== "isolate"
+        && (style.display !== "inline-block" || style.zIndex === "auto"))
         || element.children.length || !element.textContent.trim()) return;
       for (const pseudo of ["::before", "::after"]) {
         const layer = window.getComputedStyle(element, pseudo);
@@ -2629,6 +2644,8 @@
         readingSurface,
         translucentControlPaint: !hasBackgroundImage && isTranslucentControlPaint(element, computedStyle, background),
         gradientText, imageOverlay,
+        transparentGradient: generatedBackground && !gradientText && background?.alpha === 0
+          && /rgba\([^)]+, 0\)/.test(backgroundImage),
         maskImage: !hasBackgroundImage && backgroundColor === color ? computedStyle.maskImage : null,
         maskedMark: !element.firstChild && !element.textContent?.trim()
           && Boolean(computedStyle.maskImage?.startsWith("url(")),
@@ -2797,6 +2814,15 @@
       setStyle(element, property, filter && filter !== "none" ? `${filter} ${correction}` : correction);
     }
 
+    // Skipping text tint alone still lets a themed ancestor recolor the
+    // lettering. Restore its inherited ink at the edge of the artwork.
+    function preserveMedia({ element, color }) {
+      surfaceRecords.set(element, { media: true });
+      const source = readColor(color);
+      const ink = source?.alpha === 1 && inheritedText(element, hexColor(source));
+      if (ink && ink.original !== ink.fill) setStyle(element, "color", ink.original);
+    }
+
     function processSnapshot(snapshot) {
       const element = snapshot.element;
       if (snapshot.formula) {
@@ -2833,11 +2859,15 @@
         if (snapshot.ink) {
           const surface = textSurfaceFor(element, activePalette);
           if (!surface.media) {
-            const ink = readColor(snapshot.ink);
+            const ink = readColor(snapshot.ink.color);
             const paper = readColor(surface.fill);
             if (ink && paper && accentRoleFor(oklchParts(ink)) < 0) {
               if (contrastRatio(ink, paper) < 3) {
-                setStyle(element, "filter", luminance(ink) >= 128 ? "brightness(0.3)" : "invert(1)");
+                const darken = luminance(ink) >= 128;
+                const correction = snapshot.ink.accented
+                  ? (darken ? "brightness(0.4) saturate(4)" : BACKDROP_INVERT_FILTER)
+                  : (darken ? "brightness(0.3)" : "invert(1)");
+                setStyle(element, "filter", correction);
               } else if (snapshot.filter?.startsWith("invert(")) {
                 setStyle(element, "filter", "none");
               }
@@ -2874,12 +2904,9 @@
       }
       const palette = activePalette;
       if (!snapshot.tint) return;
-      if (snapshot.imageOverlay) {
-        // Keep the gradient and the foreground it was authored to support.
-        surfaceRecords.set(element, { media: true });
-        const color = readColor(snapshot.color);
-        const ink = color?.alpha === 1 && inheritedText(element, hexColor(color));
-        if (ink && ink.original !== ink.fill) setStyle(element, "color", ink.original);
+      if (snapshot.imageOverlay || (snapshot.transparentGradient
+        && textSurfaceFor(composedParent(element), palette).media)) {
+        preserveMedia(snapshot);
         return;
       }
       let background = snapshot.background;
@@ -2907,7 +2934,7 @@
             setStyle(element, "background-color", hexColor(original));
           }
         }
-        surfaceRecords.set(element, { media: true });
+        preserveMedia(snapshot);
       }
       // A single-color mask on an empty element can draw a glyph with currentColor.
       // Keep that paint linked to the foreground when text tinting changes it.
@@ -2957,7 +2984,8 @@
       // Gradients and document paper tiles give way to the palette's surfaces.
       const coverSurface = !gradientText && !maskedInk && !pageChromeTinted && !controlPaint
         && !mediaBackground
-        && (isCoverSurfaceBackground(background, { pageElement }) || generatedBackground || paperBackground || panelSprite === "paper");
+        && (isCoverSurfaceBackground(background, { pageElement: element === document.documentElement })
+          || generatedBackground || paperBackground || panelSprite === "paper");
       if (coverSurface) {
         if (generatedBackground || paperBackground || panelSprite === "paper") {
           setStyle(element, "background-image", snapshot.paperFade || "none");
@@ -3220,8 +3248,7 @@
         backdropSampler = null;
         return null;
       }
-      if (!painted) return null;
-      return { tone: sum / painted, coverage: painted / (targetWidth * targetHeight) };
+      return { tone: painted ? sum / painted : 0, coverage: painted / (targetWidth * targetHeight) };
     }
 
     // Canvas editors can draw just the glyphs and use an invisible textarea
@@ -3234,14 +3261,26 @@
       return false;
     }
 
-    // Samples landing between the thresholds keep the current state, so an
-    // animated backdrop does not flicker between frames.
-    function updateBackdropCanvases(canvases, approaching = false) {
+    // WebGL can discard its drawing buffer after compositing. Retry a
+    // blank read inside the next paint, once, without claiming a context.
+    function retryBlankBackdrop(canvas) {
+      blankBackdrops.add(canvas);
+      if (backdropFrame !== null) return;
+      backdropFrame = window.requestAnimationFrame(() => {
+        backdropFrame = null;
+        const pending = [...blankBackdrops];
+        blankBackdrops.clear();
+        updateBackdropCanvases(pending, false, true);
+      });
+    }
+
+    // Samples between the thresholds keep their current state to avoid flicker.
+    function updateBackdropCanvases(canvases, approaching = false, inFrame = false) {
       const palette = activePalette;
       const darkPalette = isDarkThemeKey(activeTheme);
       let pendingCanvas = false;
       for (const canvas of canvases) {
-        if (isProtectedElement(canvas) || canvas.closest("[data-rosewash-ignore]")) continue;
+        if (canvas.isConnected === false || isProtectedElement(canvas) || canvas.closest("[data-rosewash-ignore]")) continue;
         const rect = canvas.getBoundingClientRect?.();
         if (approaching && (rect.bottom < -BACKDROP_MARGIN || rect.top > window.innerHeight + BACKDROP_MARGIN)) continue;
         const backdrop = coversViewport(rect, approaching);
@@ -3257,8 +3296,11 @@
         const record = originalStyles.get(canvas)?.filter;
         const inverted = Boolean(record) && matchesOverride(canvas, "filter", record);
         const sample = sampleCanvas(canvas);
-        // A lazy canvas can still be blank when the browser restores scroll.
         if (!sample) continue;
+        if (!sample.coverage) {
+          if (backdrop && !inFrame) retryBlankBackdrop(canvas);
+          continue;
+        }
         if (!sampledBackdrops.has(canvas)) {
           sampledBackdrops.add(canvas);
           backdropObserver?.unobserve(canvas);
@@ -3273,10 +3315,13 @@
           wantDark = luminance(readColor(paper.fill)) >= 128;
         } else if (!backdrop) continue;
         if (!inverted && (wantDark ? tone >= BACKDROP_LIGHT_LUMINANCE : tone <= BACKDROP_DARK_LUMINANCE)) {
-          const existing = window.getComputedStyle(canvas).filter;
-          const value = existing && existing !== "none"
-            ? `${existing} ${BACKDROP_INVERT_FILTER}`
-            : BACKDROP_INVERT_FILTER;
+          const style = window.getComputedStyle(canvas);
+          // Inverted dark scenes can wash bright lettering into the light
+          // paper. Increase separation only for layers behind page content.
+          const behind = !wantDark && backdrop && (Number(style.zIndex) < 0
+            || (canvas.parentElement && Number(window.getComputedStyle(canvas.parentElement).zIndex) < 0));
+          const correction = behind ? BACKDROP_INVERT_FILTER + " brightness(0.7) contrast(2.4)" : BACKDROP_INVERT_FILTER;
+          const value = style.filter && style.filter !== "none" ? `${style.filter} ${correction}` : correction;
           setStyle(canvas, "filter", value);
         } else if (inverted && (wantDark ? tone <= BACKDROP_DARK_LUMINANCE : tone >= BACKDROP_LIGHT_LUMINANCE)) {
           restoreElement(canvas);
@@ -3636,6 +3681,9 @@
       }
       window.clearTimeout(backdropTimer);
       backdropTimer = 0;
+      if (backdropFrame !== null) window.cancelAnimationFrame(backdropFrame);
+      backdropFrame = null;
+      blankBackdrops.clear();
       backdropObserver?.disconnect();
       backdropObserver = undefined;
       sampledBackdrops = new WeakSet();

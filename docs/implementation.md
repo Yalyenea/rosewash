@@ -455,8 +455,9 @@ For each non-skipped element:
 3. **Surfaces**: any other opaque background (or CSS gradient) maps via
    `surfaceColorFor` to `base` / `surface` / `overlay`. If that color still
    shares paper with an opaque ancestor (`colorsSharePaper`, about 12 levels
-   per channel), it keeps the ancestor's fill instead. Transparent
-   `html`/`body` still count as the default canvas. Document tiles that match
+   per channel), it keeps the ancestor's fill instead. The `html` root paints
+   the default canvas. A transparent `body` stays clear so it cannot cover
+   artwork with a negative z-index. Document tiles that match
    the page-surface rule give way to the palette fill. Colors already matching
    one of the active palette's three surface tokens keep that role, so
    repeated scans cannot turn a page shell
@@ -464,7 +465,9 @@ For each non-skipped element:
    figures and elements with `role="img"`, as well as empty CSS-masked badges
    with neutral or gradient fills, use the palette foreground. Positioned
    containers with a full-bleed visible `img` child are treated as media
-   backdrops so text over the image keeps its authored foreground. Covered
+   backdrops. At a media boundary the engine restores the original inherited
+   foreground. Gradients with a transparent stop and no underlying fill
+   retain their transparency over media, including decorative frames. Covered
    sections clear full-bleed negative-z-index generated-gradient
    pseudo-elements behind their text.
 4. **Text**: primary neutral text uses a readable pairing of `palette.text`
@@ -473,9 +476,10 @@ For each non-skipped element:
    Anchors use `palette.link`; other colored text uses its theme role through
    `chromaticTextFor`. Text is adjusted against its final nearest painted
    background to reach at least 4.5:1 contrast, checking rounded sRGB output.
-   For transparent, text-only inline blocks with their own positioned stacking
-   context, a solid negative-z-index pseudo-element covering the label supplies
-   the background for this calculation. The label keeps its original fill.
+   For positioned, transparent text-only labels, a solid negative-z-index
+   pseudo-element covering the label supplies the background for this
+   calculation. This applies to inline blocks with an explicit z-index and
+   to labels with `isolation: isolate`. The label keeps its original fill.
    Inheritance records retain original color identity across scan batches.
    Existing palette text and link tokens retain their roles.
    For an empty masked element whose solid fill matches its text color, keep
@@ -515,8 +519,11 @@ For SVG images in links, buttons, and headings, standalone icons up to
 buttons, the engine samples the decoded image at 32 × 32 pixels. Transparent,
 nearly monochrome marks with low contrast receive a brightness or inversion
 filter, and monochrome marks already readable against the paper clear a
-conflicting CSS `invert(...)` filter. Unreadable images
-and multicolor artwork keep their original rendering. Empty elements with
+conflicting CSS `invert(...)` filter. Transparent SVGs in links and headings
+at least twice as wide as tall can also contain colored accents when a
+single neutral tone accounts for most painted pixels. The filter preserves
+the accents through saturation or hue rotation. Unreadable images and
+other multicolor artwork keep their original rendering. Empty elements with
 absolute or fixed positioning retain their radial gradients when the
 background color is fully transparent and pointer events are disabled.
 
@@ -646,11 +653,17 @@ treated as a painted backdrop: the engine draws the
 canvas scaled into a 64px scratch context (`willReadFrequently`), averages
 the luminance of opaque pixels, and sets `filter: invert(1) hue-rotate(180deg)`
 when the tone fights the resolved palette (dark canvas under a light
-palette, or the reverse). Samples between the two thresholds keep the
+palette, or the reverse). On light themes, inverted backdrops with a negative
+z-index on the canvas or its parent receive additional brightness and
+contrast adjustments to keep bright lettering distinct. Samples between the two thresholds keep the
 current state so animated canvases do not flicker. The sampler clears its
 scratch area before each draw so transparent pixels never inherit the
 previous image. If a read fails, the engine discards the scratch context
 so a tainted canvas cannot prevent later reads.
+
+WebGL may discard its drawing buffer after compositing. For a completely
+blank backdrop sample, the engine retries once in the next animation frame.
+Pending reads share one callback, which is canceled on teardown.
 
 An `aria-hidden` canvas with a zero-opacity sibling textarea can render
 editor text even in a small region. When less than 60% of the sample is
@@ -767,7 +780,8 @@ Newly added subtrees receive the current font settings through the observer.
 Active only under `html[data-rosewash-theme]`:
 
 - Sets `--rosewash-*` tokens and `color-scheme`.
-- Forces `html`/`body` base + body text.
+- Paints the base on `html`. The engine reads the original body colors
+  before applying the palette so artwork can retain inherited lettering.
 - Covers common SPA roots (`#react-root`, `#root`, `#app`, `#__next`) and
   Substack shells (`#entry`, `.use-theme-bg`, intro popup). Generic `main` and
   `#main` containers use the engine's surface rules so artwork and fixed

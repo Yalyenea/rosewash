@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Keep animated titles and WebGL scenes visible behind transparent pages.
+  Improve contrast for text over illustrations, framed artwork, SVG
+  wordmarks with colored details, and buttons with their own backing.
 - Reduce flashes when scrolling to large canvas charts by adjusting their
   colors just before they enter view. Rosewash uses pixels the page has
   already drawn and makes no extra network requests.

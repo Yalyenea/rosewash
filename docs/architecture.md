@@ -63,7 +63,8 @@ painted surface becomes Rose Pine:
   do not become stripes.
 - Existing palette surface colors retain their role across repeated scans, so
   SPA roots and lazy-loaded regions do not develop `base` / `surface` seams.
-- Transparent `html`/`body` roots are treated as the default document canvas.
+- The `html` root paints the default document canvas. A transparent `body`
+  stays transparent so artwork with a negative z-index remains visible.
 - Strong colored fills retain their hue as lightness and chroma move toward
   the primary accent. Buttons and links use the theme's accent roles. Pale
   alerts use softer palette backgrounds, and dark neutral dots in figures

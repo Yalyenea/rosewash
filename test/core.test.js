@@ -3087,7 +3087,7 @@ test("engine rebuilds page chrome membership after restore", async () => {
   assert.equal(byId.get("header-text").style.getPropertyPriority("color"), "important");
 });
 
-test("engine tints default transparent html/body like jmlr-style pages", async () => {
+test("the root paints default paper without covering artwork below a transparent body", async () => {
   const core = await loadCore();
   const { document, window } = createMockDom({
     htmlBackgroundColor: "rgba(0, 0, 0, 0)",
@@ -3132,8 +3132,8 @@ test("engine tints default transparent html/body like jmlr-style pages", async (
 
   const palette = core.PALETTES.dawn;
   assert.equal(document.documentElement.style.getPropertyValue("background-color"), palette.base);
-  assert.equal(document.body.style.getPropertyValue("background-color"), palette.base);
-  // Nested transparent boxes stay unset; canvas paint comes from the page roots.
+  assert.equal(document.body.style.getPropertyValue("background-color"), "");
+  // The root alone paints the default canvas.
   assert.equal(document.body.children[0].style.getPropertyValue("background-color"), "");
   assert.equal(document.body.children[1].style.getPropertyValue("background-color"), "");
 });
@@ -3685,6 +3685,8 @@ test("inline label contrast accounts for a solid backing but ignores underlines"
     rect: { width: 72, height: 24 } };
   const { document, window, byId } = createMockDom({ tree: [
     { ...label, tag: "mark", id: "price", pseudoStyles: { "::after": layer } },
+    { ...label, tag: "a", id: "isolated", display: "block", isolation: "isolate", zIndex: "auto",
+      pseudoStyles: { "::before": { ...layer, transitionProperty: "all" } } },
     { ...label, tag: "a", id: "offer", pseudoStyles: { "::before": layer } },
     { ...label, tag: "a", id: "more", pseudoStyles: { "::before": { ...layer, height: "2px" } } }
   ] });
@@ -3692,7 +3694,7 @@ test("inline label contrast accounts for a solid backing but ignores underlines"
   const ink = (id) => core.parseColor(byId.get(id).style.getPropertyValue("color"));
   for (const appearance of ["light", "dark"]) {
     engine.apply({ appearance });
-    for (const id of ["price", "offer"]) {
+    for (const id of ["price", "offer", "isolated"]) {
       assert.ok(core.contrastRatio(ink(id), core.parseColor(layer.backgroundColor)) >= 4.5);
     }
     const base = core.PALETTES[`rose-pine-${appearance}`].base;
@@ -3777,6 +3779,86 @@ test("large canvases get one idle check on approach and stale checks cannot repa
   assert.equal(watched.size, 0);
   idle.shift()();
   assert.equal(filter(), "");
+});
+
+test("an empty backdrop is retried at paint time without polling or repainting after clear", async () => {
+  const core = await loadCore();
+  const rect = { left: 0, top: 0, right: 900, bottom: 600, width: 900, height: 600 };
+  const { document, window, byId } = createMockDom({
+    innerWidth: 900, innerHeight: 600, tree: [
+      { position: "absolute", zIndex: "-1", children: [{ id: "scene", tag: "canvas", rect, canvas: {} }] },
+      { id: "blank", tag: "canvas", rect, canvas: {} }
+    ]
+  });
+  const engine = core.createEngine({ document, window });
+  const scene = byId.get("scene");
+  const filter = () => scene.style.getPropertyValue("filter");
+  engine.apply({ appearance: "light" });
+  assert.equal(filter(), "");
+  scene._fill = [22, 10, 12, 255];
+  window.flushAllFrames();
+  assert.match(filter(), /^invert\(1\) hue-rotate\(180deg\).*contrast/);
+  assert.equal(byId.get("blank").style.getPropertyValue("filter"), "");
+  engine.clear();
+  scene._fill = [0, 0, 0, 0];
+  engine.apply({ appearance: "light" });
+  engine.clear();
+  scene._fill = [22, 10, 12, 255];
+  window.flushAllFrames();
+  assert.equal(filter(), "");
+});
+
+test("photo captions inherit original ink through a transparent gradient frame", async () => {
+  const core = await loadCore();
+  const gradient = "linear-gradient(90deg, rgb(0, 0, 0), rgba(0, 0, 0, 0) 10px)";
+  const { document, window, byId } = createMockDom({ bodyColor: "#fff4dd", tree: [
+    { tag: "figure", id: "photo", color: "inherit", backgroundImage: 'url("night.jpg")', children: [
+      { id: "frame", color: "inherit", backgroundImage: gradient, children: [
+        { tag: "figcaption", id: "caption", color: "inherit", text: "Observatory" }
+      ] }
+    ] },
+    { id: "panel", backgroundImage: gradient }
+  ] });
+  trackRenderedColorStyles(document, window);
+  const engine = core.createEngine({ document, window });
+  for (const appearance of ["light", "dark"]) {
+    engine.apply({ appearance });
+    assert.equal(window.getComputedStyle(byId.get("caption")).color, "#fff4dd");
+    assert.equal(byId.get("frame").style.getPropertyValue("background-image"), "");
+    assert.equal(byId.get("panel").style.getPropertyValue("background-image"), "none");
+  }
+  engine.clear();
+  assert.equal(byId.get("photo").style.getPropertyValue("color"), "");
+});
+
+test("accented SVG lettering is corrected only for wide transparent marks with dominant neutral ink", async () => {
+  const core = await loadCore();
+  const images = ["logo", "badge", "art"].map(id => ({ tag: "img", id, currentSrc: "https://example.org/" + id + ".svg" }));
+  const { document, window, byId } = createMockDom({ tree: [{ tag: "h2", children: images }] });
+  for (const { id } of images) {
+    Object.assign(byId.get(id), { naturalWidth: id === "badge" ? 40 : 140, naturalHeight: 40 });
+  }
+  document.createElement = () => ({ getContext: () => {
+    let image;
+    return {
+      drawImage(source) { image = source; },
+      getImageData() {
+        const data = new Uint8ClampedArray(32 * 32 * 4);
+        for (let i = 0; i < 800; i++) {
+          data.set(i < (image.id === "art" ? 200 : 600) ? [245, 244, 240, 255] : [10, 95, 195, 255], i * 4);
+        }
+        return { data };
+      }
+    };
+  } });
+  const engine = core.createEngine({ document, window });
+  const filter = id => byId.get(id).style.getPropertyValue("filter");
+  engine.apply({ appearance: "light" });
+  assert.match(filter("logo"), /brightness/);
+  assert.equal(filter("badge"), "");
+  assert.equal(filter("art"), "");
+  engine.apply({ appearance: "dark" });
+  assert.equal(filter("logo"), "");
 });
 
 test("viewport-covering canvas backdrops invert against the palette tone", async () => {
