@@ -14,6 +14,7 @@ const pageAttributes = [
 function layoutRuntime({ path = "/", enabled = true } = {}) {
   const attributes = new Set(enabled ? [layoutAttribute] : []);
   const document = new EventTarget();
+  document.readyState = "loading";
   const root = {
     hasAttribute: (name) => attributes.has(name),
     toggleAttribute: (name, active) => active ? attributes.add(name) : attributes.delete(name)

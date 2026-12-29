@@ -381,20 +381,21 @@ test("YouTube grid layout persists through options and the popup", async () => {
 test("arXiv width and layout persist through the shared settings queue", async () => {
   const options = await settingsUI("options");
   assert.equal(options.element("#arxiv-column-width").disabled, true);
+  assert.equal(options.element("#arxiv-column-width").value, "1");
   options.element("#arxiv-layout").checked = true;
   await options.change("#arxiv-layout");
   assert.equal(options.element("#arxiv-column-width").disabled, false);
-  options.element("#arxiv-column-width").value = "1";
+  options.element("#arxiv-column-width").value = "2";
   await options.change("#arxiv-column-width");
   await options.done();
-  assert.equal(options.raw().arxivColumnWidth, 720);
+  assert.equal(options.raw().arxivColumnWidth, 840);
   const popup = await settingsUI("popup", options.raw());
   assert.equal(popup.element("#arxiv-layout").checked, true);
   popup.element("#arxiv-layout").checked = false;
   await popup.change("#arxiv-layout");
   await popup.done();
   assert.equal(popup.raw().arxivLayout, false);
-  assert.equal(popup.raw().arxivColumnWidth, 720);
+  assert.equal(popup.raw().arxivColumnWidth, 840);
   await options.storage.set({ arxivLayout: false });
   await settle();
   assert.equal(options.element("#arxiv-column-width").disabled, true);

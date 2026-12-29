@@ -81,6 +81,67 @@ html[data-rosewash-zhihu-article] .Post-RichText figure {
   max-width: 100% !important;
 }
 
+/* Measure the rendered text column. The catalog sits in an absolute wrapper
+   just before the text, with 10px for the gap and 6px at the viewport edge. */
+html[data-rosewash-zhihu-article] details[data-rosewash-contents="inline"],
+html[data-rosewash-zhihu-article] details[data-rosewash-contents="side"] + .Post-RichTextContainer
+  div:has(.Catalog):has(+ * .Post-RichText) {
+  display: none !important;
+}
+
+html[data-rosewash-zhihu-article] .Post-RichTextContainer:has(.Catalog) {
+  container: zhihu-text / inline-size;
+
+  .Catalog:not(:has(.Catalog-content)) > div > div {
+    position: relative;
+    cursor: pointer;
+    box-shadow: none !important;
+
+    /* Only the text has Zhihu's click handler. Extend it over the icon. */
+    > div::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+  }
+
+  div:has(.Catalog):has(+ * .Post-RichText) {
+    left: 0 !important;
+    translate: calc(-100% - 10px);
+    max-width: calc((100vw - 100cqw) / 2 - 16px) !important;
+
+    /* Zhihu keeps the full panel after resizing. Give it its own row when
+       the gutter is too small for the heading and collapse control. */
+    @container zhihu-text (width > calc(100vw - 2 * (160px + 16px))) {
+      &:has(.Catalog-content) {
+        position: static !important;
+        translate: none;
+        max-width: 100% !important;
+
+        > div { height: auto !important; }
+        .Catalog.isCollapsed { left: 0 !important; }
+        .Catalog.isCollapsed > :has(.Catalog-content) { display: none !important; }
+      }
+    }
+  }
+
+  /* Stack the compact button's icon and label if they cannot fit side by side. */
+  @container zhihu-text (width > calc(100vw - 2 * (76px + 16px))) {
+    .Catalog:not(:has(.Catalog-content)) {
+      max-width: 100% !important;
+    }
+
+    .Catalog:not(:has(.Catalog-content)) > div > div {
+      flex-direction: column;
+      height: auto !important;
+      padding: 8px 0 !important;
+      gap: 4px;
+
+      > div { margin: 0 !important; }
+    }
+  }
+}
+
 html[data-rosewash-zhihu-home] .Topstory-container > :not(.Topstory-mainColumn) {
   display: none !important;
 }

@@ -843,7 +843,7 @@ test("plainSettings freezes a storage-safe settings blob", async () => {
   assert.equal(core.plainSettings({ youtubeLayout: "true" }).youtubeLayout, false);
   assert.equal(core.isSettingsStorageKey("youtubeLayout"), true);
   assert.equal(core.plainSettings({ arxivLayout: "true" }).arxivLayout, false);
-  assert.equal(core.plainSettings({ arxivColumnWidth: 900 }).arxivColumnWidth, 840);
+  assert.equal(core.plainSettings({ arxivColumnWidth: 900 }).arxivColumnWidth, 720);
   assert.equal(core.isSettingsStorageKey("arxivLayout"), true);
   assert.equal(core.isSettingsStorageKey("arxivColumnWidth"), true);
   assert.deepEqual(plain(core.X_SINGLE_COLUMN_WIDTHS), [520, 600, 680, 760]);
@@ -3423,7 +3423,7 @@ test("normalizes settings and blocked hosts", async () => {
     bilibiliColumnWidth: 960,
     youtubeLayout: false,
     arxivLayout: false,
-    arxivColumnWidth: 840,
+    arxivColumnWidth: 720,
     disabledHosts: ["docs.example.com", "example.com"],
     fontDisabledHosts: ["docs.example.com", "example.com"],
     fontEnabledHosts: []
@@ -3466,7 +3466,7 @@ test("normalizes settings and blocked hosts", async () => {
     bilibiliColumnWidth: 960,
     youtubeLayout: false,
     arxivLayout: false,
-    arxivColumnWidth: 840,
+    arxivColumnWidth: 720,
     disabledHosts: []
   });
 
@@ -3507,7 +3507,7 @@ test("normalizes settings and blocked hosts", async () => {
     bilibiliColumnWidth: 960,
     youtubeLayout: false,
     arxivLayout: false,
-    arxivColumnWidth: 840,
+    arxivColumnWidth: 720,
     disabledHosts: []
   });
 

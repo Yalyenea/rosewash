@@ -306,7 +306,7 @@
     bilibiliColumnWidth: 960,
     youtubeLayout: false,
     arxivLayout: false,
-    arxivColumnWidth: 840,
+    arxivColumnWidth: 720,
     dimImages: false,
     imageBrightness: 80,
     disabledHosts: [],

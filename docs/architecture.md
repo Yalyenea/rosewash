@@ -289,6 +289,14 @@ Other Zhihu routes keep the native layout. The isolated content script listens
 to `navigation.currententrychange` for page-world `pushState`, `replaceState`,
 and back/forward navigation, then updates the page marker.
 
+Zhihu articles and arXiv HTML papers share `src/sites/contents.js` and
+`contents.css`. Each adapter pairs navigation items with section targets.
+Zhihu builds the list from article headings, while arXiv retains its original
+fragment links. The shared code measures the space beside the reading column,
+tracks the current section, and keeps its entry visible in long lists.
+On narrow screens Zhihu uses its own catalog and arXiv puts a sticky
+Contents control above the paper.
+
 The optional Bilibili layout uses the same root and route marker pattern.
 It cleans home promotions and video recommendations, centers dynamic feeds
 and articles, and gives comments their own scroll area beside the player.
@@ -308,8 +316,8 @@ additional runtime or node moves.
 
 The optional arXiv overlay covers the home page, abstracts, and HTML papers.
 Home shows subject links in responsive grids with direct group navigation.
-Abstracts use compact spacing and fold submission history; HTML papers center
-the reading column and fold contents and author details. The overlay moves
+Abstracts fold long author lists and submission history. HTML papers center
+the reading column and group author details below the title. The overlay moves
 original nodes after parsing and records their positions with comment markers,
 so disabling it restores the native structure. Formula blocks scroll within
 the column and figures shrink to fit their panels.

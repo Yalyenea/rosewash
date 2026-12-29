@@ -10,7 +10,48 @@
   };
 
   let timer = 0;
+  let catalog;
   const rootObserver = new MutationObserver(handleRootChange);
+
+  function syncCatalog(enabled) {
+    if (document.readyState === "loading") return;
+    const column = enabled ? document.querySelector(".Post-RichTextContainer") : null;
+    if (catalog?.column === column && catalog.details.isConnected) return;
+    if (catalog) {
+      catalog.unmount();
+      catalog.details.remove();
+      catalog = null;
+    }
+    if (!column) return;
+    const headings = Array.from(column.querySelectorAll(
+      ".Post-RichText :is(h1, h2, h3, h4, h5, h6)[id]"
+    ));
+    if (!headings.length) return;
+
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = "目录";
+    const nav = document.createElement("nav");
+    nav.setAttribute("aria-label", "目录");
+    const level = heading => Number(heading.tagName.slice(1));
+    const firstLevel = Math.min(...headings.map(level));
+    const entries = headings.map(target => {
+      const link = document.createElement("button");
+      link.type = "button";
+      link.textContent = target.textContent.trim();
+      link.style.paddingInlineStart = (10 + 10 * (level(target) - firstLevel)) + "px";
+      // scrollIntoView would also reserve space for Zhihu's hidden header.
+      link.addEventListener("click", () => {
+        window.scrollBy({ top: target.getBoundingClientRect().top - 24 });
+      });
+      nav.append(link);
+      return { link, target };
+    });
+    details.append(summary, nav);
+    // Zhihu replaces the contents of the rich text container during hydration.
+    column.before(details);
+    catalog = { column, details, unmount: RosewashContents.mount(details, column, entries) };
+  }
 
   function pageKind() {
     const path = window.location.pathname;
@@ -37,6 +78,7 @@
         document.documentElement.toggleAttribute(attribute, active);
       }
     }
+    syncCatalog(kind === "article");
   }
 
   function schedule() {
@@ -57,6 +99,8 @@
   // Native navigation events also reach isolated content scripts when the page
   // changes its history from the main world.
   window.navigation.addEventListener("currententrychange", schedule);
+  document.addEventListener("DOMContentLoaded", sync);
+  window.addEventListener("pageshow", sync);
   document.addEventListener(LAYOUT_EVENT, handleRootChange);
   rootObserver.observe(document.documentElement, {
     attributes: true,

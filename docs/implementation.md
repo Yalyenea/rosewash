@@ -78,7 +78,8 @@ extension settings on the device.
 | Popup | `src/popup/popup.js` | Daily controls + immediate edit requests to background |
 | Options | `src/options/options.js` | Palettes, appearance, site layouts, block list |
 | X layout | `src/sites/x.js`, `x.css` | Compact navigation rail and centered single-column streams |
-| Zhihu layout | `src/sites/zhihu.js`, `zhihu.css` | Centered reading columns; article-only header hiding |
+| Section navigation | `src/sites/contents.js`, `contents.css` | Responsive contents and section tracking for Zhihu and arXiv |
+| Zhihu layout | `src/sites/zhihu.js`, `zhihu.css` | Centered reading columns, article headings and header cleanup |
 | Bilibili layout | `src/sites/bilibili.js`, `bilibili.css` | Clean home and feeds, video comments beside the player, centered articles |
 | YouTube layout | `src/sites/youtube.css` | Responsive home video grid and Shorts cleanup |
 | arXiv layout | `src/sites/arxiv.js`, `arxiv.css` | Subject grids, compact abstracts, centered HTML papers |
@@ -140,7 +141,7 @@ The normalized settings below are backed by **`chrome.storage.sync`**.
   "bilibiliColumnWidth": 960,
   "youtubeLayout": false,
   "arxivLayout": false,
-  "arxivColumnWidth": 840,
+  "arxivColumnWidth": 720,
   "dimImages": false,
   "imageBrightness": 80,
   "disabledHosts": [],
@@ -174,7 +175,7 @@ The normalized settings below are backed by **`chrome.storage.sync`**.
 | `bilibiliColumnWidth` | 720 / 840 / 960 / 1080 | Centered Bilibili dynamic feed and article width |
 | `youtubeLayout` | boolean | Enables the YouTube home grid and hides Shorts; independent of theme host rules |
 | `arxivLayout` | boolean | Enables the arXiv home, abstract, and HTML reading layouts |
-| `arxivColumnWidth` | 640 / 720 / 840 / 960 | arXiv content width; defaults to 840 and shrinks to the viewport |
+| `arxivColumnWidth` | 640 / 720 / 840 / 960 | arXiv content width defaults to 720 and shrinks to the viewport |
 | `dimImages` | boolean | Dims images outside detected players while a tinted dark palette is active |
 | `imageBrightness` | 70 / 80 / 90 | Image brightness in percent when dimming applies |
 | `disabledHosts` | string[] | Hostnames (and parents) where theme overrides are blocked |
@@ -1013,6 +1014,21 @@ when Rosewash is enabled, X is not blocked, and `xCompactLayout` is true.
 - `test/x-layout.test.js` covers the rail, centering, timeline width, and
   reply expansion across navigation and virtualized rows.
 
+## Shared section navigation
+
+The manifest loads `src/sites/contents.css` and `contents.js` before the
+Zhihu and arXiv adapters. Each adapter passes a disclosure, its reading
+column and pairs of links and targets to `RosewashContents.mount`.
+A `ResizeObserver` and window resize listener measure the left gutter.
+With at least 174px available, a sticky 160–250px list sits 10px away from
+the text. Its title is inert and the list stays open. The reading column
+retains its position and width.
+
+On scroll, the current entry receives `aria-current="location"`. The list
+scrolls independently to keep that entry visible. The adapter calls the
+returned cleanup function to disconnect observers, remove window listeners
+and clear the current marker when it restores the page.
+
 ## Zhihu clean layout
 
 `manifest.json` injects `src/sites/zhihu.css` and `zhihu.js` on `zhihu.com`,
@@ -1034,6 +1050,12 @@ The observer only watches the layout attribute on `html`.
   widths; author details shrink beside follow buttons. Topic metadata, home
   composer tools, and content action bars wrap as needed. Fixed answer actions
   and their placeholders use the reading-column width after resizing.
+- On articles, `zhihu.js` builds the side list from headings with IDs inside
+  `.Post-RichText`. It inserts the list before the text container so Zhihu
+  can replace the container's children. A section jump leaves 24px above
+  the heading. When the list cannot fit, the native compact trigger stays in
+  the gutter and opens Zhihu's dialog. If Zhihu retains its desktop catalog
+  during a resize, that catalog moves above the text.
 - `test/zhihu-layout.test.js` covers the hide/center rules, route markers,
   and width setting.
 
@@ -1148,20 +1170,24 @@ the site's theme rule allows it. Palette tinting is independent of the layout.
 The site script sets `data-rosewash-arxiv-page` to `home`, `abs`, or `html`.
 Search, list, account, and PDF routes keep their native layout.
 
-- Home keeps search and all eight subject groups visible. Native subcategory
-  links form responsive grids; physics categories without children use matching
-  tiles with their original browse actions. Subject links target named,
-  focusable sections and support direct fragment navigation. Math and CS
-  subcategories each get their own tile.
+- Home keeps search and all eight subject groups visible. The subject index
+  sits in the left gutter when it fits and wraps above the groups otherwise.
+  Links target named, focusable sections. Subcategories form borderless grids.
+  When a subject and its sole archive share a name, the archive link becomes
+  the section heading.
 - Abstracts use a compact header and reading column. Original paper links move
-  below the authors. Submission history, license links and ancillary files stay
+  below the authors. Lists of more than eight authors show the first three
+  names and a control to reveal all author links, including those hidden
+  by arXiv. Submission history, license links and ancillary files stay
   available in disclosures. The native BibTeX button, modal and related-paper
   navigation remain available.
-- HTML papers use the selected width. The original contents sit in a sticky
-  disclosure that closes when selecting a section. Escape closes the contents
-  and author disclosures. Equations scroll inside the column and portrait
-  images can shrink within their panels without changing figure order.
-- The width is stored in `arxivColumnWidth` and applied through
+- HTML papers use the native contents links in the shared side list. Narrow
+  windows use a sticky Contents control that closes on a section jump.
+  Escape closes a focused disclosure. The authors disclosure also holds
+  any paragraph with a LaTeX conversion error immediately before the title.
+  Equations scroll inside the column and portrait images can shrink within
+  their panels without changing figure order.
+- The width defaults to 720px. Saved choices in `arxivColumnWidth` apply through
   `--rosewash-arxiv-column`, with 20px side gutters (16px on narrow screens).
 - CSS marks the shell immediately. DOM moves wait for parsing to finish and
   preserve the original nodes, IDs, and listeners. Comment markers record their

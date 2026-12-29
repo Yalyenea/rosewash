@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Keep the table of contents beside Zhihu articles and arXiv HTML papers
+  when space allows. The current section stays highlighted as you scroll.
+  Narrow windows keep the contents accessible without covering the text
+  while you read.
+- Set the default arXiv column width to 720px and preserve saved widths.
+  Browse subjects in a borderless grid, expand long author lists on demand,
+  and reach the abstract and paper links sooner.
 - Keep animated titles and WebGL scenes visible behind transparent pages.
   Improve contrast for text over illustrations, framed artwork, SVG
   wordmarks with colored details, and buttons with their own backing.

@@ -1,0 +1,70 @@
+/* A negative float margin keeps the original reading column centered. */
+html details[data-rosewash-contents="side"] {
+  box-sizing: border-box;
+  float: left;
+  position: sticky;
+  top: 24px;
+  width: var(--rosewash-contents-width);
+  margin: 0 10px 0 calc(-10px - var(--rosewash-contents-width)) !important;
+  padding: 0;
+  border: 0 !important;
+  background: transparent;
+  color: var(--rosewash-text, inherit);
+}
+
+html details[data-rosewash-contents] {
+  /* Reserve the active marker's space on every row, including the title. */
+  :is(summary, a, button) {
+    border: 0;
+    border-inline-start: 2px solid transparent;
+  }
+
+  > summary {
+    display: block;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    letter-spacing: 0.025em;
+    padding: 8px 10px;
+  }
+
+  > summary:not([inert]) { cursor: pointer; }
+
+  > nav {
+    max-height: calc(100vh - 96px) !important;
+    overflow: auto !important;
+    scrollbar-width: thin;
+  }
+
+  :is(a, button) {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 6px 10px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.45;
+    text-decoration: none;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  :is(a, button, summary:not([inert])):hover,
+  [aria-current="location"] {
+    color: var(--rosewash-link, LinkText);
+  }
+
+  [aria-current="location"] {
+    border-inline-start-color: currentColor;
+    font-weight: 600;
+  }
+
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+}

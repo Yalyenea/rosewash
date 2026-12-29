@@ -68,6 +68,15 @@ export function installArxivLayout(document, location) {
       move(heading, section);
       move(list, section);
 
+      // A subject with a single namesake archive needs only one title.
+      const archive = list.querySelector(":scope > li:only-child > a:first-child");
+      if (archive?.textContent.trim() === title) {
+        const label = Array.from(heading.childNodes);
+        heading.replaceChildren();
+        undo.push(() => heading.replaceChildren(...label));
+        move(archive, heading);
+      }
+
       for (const item of list.children) {
         // A native li can contain dozens of subcategories (notably Math and
         // CS). Lay out those links individually, preserving their IDs/listeners.
@@ -92,6 +101,16 @@ export function installArxivLayout(document, location) {
   }
 
   function enhanceAbstract() {
+    const authors = document.querySelector("#abs > .authors");
+    if (authors) {
+      const names = Array.from(authors.querySelectorAll('a[href*="searchtype=author"]'));
+      if (names.length > 8) {
+        const details = fold([authors], `All ${names.length} authors`, authors, "authors");
+        const preview = document.createElement("span");
+        preview.textContent = names.slice(0, 3).map(link => link.textContent.trim()).join(", ") + " et al. ";
+        details.querySelector("summary").prepend(preview);
+      }
+    }
     const fullText = document.querySelector(".extra-services .full-text");
     const abstract = document.querySelector("#abs .abstract");
     if (fullText && abstract) move(fullText, abstract.parentNode, abstract);
@@ -111,7 +130,13 @@ export function installArxivLayout(document, location) {
     const content = document.querySelector(".ltx_page_main > .ltx_page_content");
     if (nav && content) {
       const contents = fold([nav], "Contents", content, "toc");
+      const entries = Array.from(nav.querySelectorAll("a[href^='#']"), link => ({
+        link,
+        target: document.getElementById(decodeURIComponent(link.hash.slice(1)))
+      })).filter(entry => entry.target);
+      undo.push(RosewashContents.mount(contents, content, entries));
       contents.addEventListener("click", (event) => {
+        if (contents.dataset.rosewashContents === "side") return;
         if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         if (event.target.closest?.("a[href^='#']")) {
           // Collapse before the browser scrolls to the section under the sticky bar.
@@ -120,7 +145,11 @@ export function installArxivLayout(document, location) {
       });
     }
     const authors = document.querySelector(".ltx_document > .ltx_authors");
-    if (authors) fold([authors], "Authors", authors, "authors");
+    if (authors) {
+      // Keep unrendered LaTeX front matter available without leading with an error.
+      const note = document.querySelector(".ltx_document > .ltx_para:has(> .ltx_ERROR):has(+ .ltx_title_document)");
+      fold(note ? [authors, note] : [authors], note ? "Authors and notes" : "Authors", authors, "authors");
+    }
   }
 
   function sync() {
@@ -144,7 +173,7 @@ export function installArxivLayout(document, location) {
   document.addEventListener("keydown", (event) => {
     if (event.defaultPrevented || event.key !== "Escape") return;
     const details = event.target.closest?.(`details.${FOLD_CLASS}[open]`);
-    if (!details) return;
+    if (!details || details.dataset.rosewashContents === "side") return;
     details.open = false;
     details.querySelector("summary").focus();
     event.preventDefault();

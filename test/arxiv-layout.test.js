@@ -4,6 +4,7 @@ import test from "node:test";
 import vm from "node:vm";
 
 const source = await readFile(new URL("../src/sites/arxiv.js", import.meta.url), "utf8");
+const contents = await readFile(new URL("../src/sites/contents.js", import.meta.url), "utf8");
 const layoutAttribute = "data-rosewash-arxiv-layout";
 const pageAttribute = "data-rosewash-arxiv-page";
 
@@ -14,6 +15,7 @@ class TestNode {
     this.name = name;
     this.tagName = name.toUpperCase();
     this.dataset = {};
+    this.style = { setProperty: (name, value) => { this.style[name] = value; } };
     this.childNodes = [];
     this.parentNode = null;
     this.attributes = new Map();
@@ -39,12 +41,29 @@ class TestNode {
     this.attributes.set(name, value);
   }
 
+  removeAttribute(name) {
+    this.attributes.delete(name);
+  }
+
+  getBoundingClientRect() {
+    return { left: 0, top: 0, height: 20, bottom: 20, ...this.rect };
+  }
+
   addEventListener(name, handler) {
     this.listeners.set(name, handler);
   }
 
   appendChild(node) {
     this.insertBefore(node, null);
+  }
+
+  prepend(node) {
+    this.insertBefore(node, this.childNodes[0] ?? null);
+  }
+
+  replaceChildren(...children) {
+    for (const node of [...this.childNodes]) node.remove();
+    for (const node of children) this.appendChild(node);
   }
 
   insertBefore(node, reference) {
@@ -92,6 +111,7 @@ class TestNode {
 function mount(pathname, matchesBySelector) {
   const attrs = new Map([[layoutAttribute, ""]]);
   const listeners = new Map();
+  const windowListeners = new Map();
   const document = {
     readyState: "loading",
     documentElement: {
@@ -101,6 +121,7 @@ function mount(pathname, matchesBySelector) {
       setAttribute: (name, value) => attrs.set(name, value)
     },
     addEventListener: (name, handler) => listeners.set(name, handler),
+    getElementById: (id) => matchesBySelector["#" + id]?.[0],
     querySelector: (selector) => matchesBySelector[selector]?.[0],
     querySelectorAll: (selector) => matchesBySelector[selector] ?? [],
     createComment: () => new TestNode("comment"),
@@ -110,15 +131,21 @@ function mount(pathname, matchesBySelector) {
       return node;
     }
   };
-  vm.runInNewContext(source, {
+  vm.runInNewContext(contents + source, {
     document,
-    window: { location: { pathname, hash: "" }, addEventListener() {} },
+    window: {
+      location: { pathname, hash: "" },
+      addEventListener: (name, handler) => windowListeners.set(name, handler),
+      removeEventListener: (name) => windowListeners.delete(name)
+    },
+    ResizeObserver: class { observe() {} disconnect() {} },
     MutationObserver: class { observe() {} }
   });
   return {
     document,
     attrs,
     listeners,
+    windowListeners,
     loaded() {
       document.readyState = "interactive";
       listeners.get("DOMContentLoaded")();
@@ -131,11 +158,14 @@ function mount(pathname, matchesBySelector) {
   };
 }
 
-test("arXiv HTML keeps the directory inside the paper column and preserves native navigation", () => {
+test("arXiv HTML keeps side navigation open and folds inline links without replacing them", () => {
   const tocLink = new TestNode("a");
   tocLink.href = "#S4";
+  tocLink.hash = "#S4";
   const nav = new TestNode("nav", new TestNode("toc", tocLink));
+  nav.matchesBySelector.set("a[href^='#']", [tocLink]);
   const heading = new TestNode("heading");
+  heading.rect = { top: 200 };
   const authors = new TestNode("authors");
   const paragraph = new TestNode("paragraph");
   const content = new TestNode("content", heading, authors, paragraph);
@@ -143,6 +173,7 @@ test("arXiv HTML keeps the directory inside the paper column and preserves nativ
   const footer = new TestNode("footer");
   const page = new TestNode("body", nav, main, footer);
   const layout = mount("/html/2501.00001", {
+    "#S4": [heading],
     ".ltx_page_navbar:has(> nav.ltx_TOC a[href])": [nav],
     ".ltx_page_main > .ltx_page_content": [content],
     ".ltx_document > .ltx_authors": [authors]
@@ -160,6 +191,25 @@ test("arXiv HTML keeps the directory inside the paper column and preserves nativ
   assert.equal(authors.parentNode, authorFold);
 
   const click = tocFold.listeners.get("click");
+  assert.equal(tocFold.dataset.rosewashContents, "inline");
+  content.rect = { left: 174 };
+  layout.windowListeners.get("resize")();
+  assert.equal(tocFold.dataset.rosewashContents, "side");
+  assert.equal(tocFold.open, true);
+  assert.equal(tocFold.querySelector("summary").inert, true);
+  layout.listeners.get("keydown")({ key: "Escape", target: tocLink });
+  assert.equal(tocFold.open, true);
+  click({ button: 0, target: tocLink });
+  assert.equal(tocFold.open, true);
+  assert.equal(tocLink.attributes.has("aria-current"), false);
+  heading.rect.top = 24;
+  layout.windowListeners.get("scroll")();
+  assert.equal(tocLink.attributes.get("aria-current"), "location");
+
+  content.rect = { left: 173 };
+  layout.windowListeners.get("resize")();
+  assert.equal(tocFold.open, false);
+  assert.equal(tocFold.querySelector("summary").inert, false);
   tocFold.open = true;
   click({ button: 0, target: tocLink, metaKey: true });
   assert.equal(tocFold.open, true);
@@ -175,10 +225,40 @@ test("arXiv HTML keeps the directory inside the paper column and preserves nativ
   assert.equal(prevented, true);
 
   layout.disable();
+  assert.equal(tocLink.attributes.has("aria-current"), false);
+  assert.equal(layout.windowListeners.has("scroll"), false);
+  assert.equal(layout.windowListeners.has("resize"), false);
   assert.deepEqual(page.childNodes, [nav, main, footer]);
   assert.deepEqual(main.childNodes, [content]);
   assert.deepEqual(content.childNodes, [heading, authors, paragraph]);
   assert.equal(tocLink.parentNode.parentNode, nav);
+});
+
+test("arXiv abstracts only fold long bylines and preserve every author link", () => {
+  for (const count of [8, 9]) {
+    const links = Array.from({ length: count }, (_, i) => {
+      const link = new TestNode("a");
+      link.textContent = "Author " + (i + 1);
+      return link;
+    });
+    const authors = new TestNode("div", ...links);
+    authors.matchesBySelector.set('a[href*="searchtype=author"]', links);
+    const paper = new TestNode("main", authors);
+    const layout = mount("/abs/1234.56789", { "#abs > .authors": [authors] });
+    layout.loaded();
+    const fold = paper.querySelector("details");
+    if (count === 8) {
+      assert.equal(fold, undefined);
+    } else {
+      assert.equal(authors.parentNode, fold);
+      assert.equal(fold.querySelector("summary").textContent, "All 9 authors");
+      assert.equal(fold.querySelector("summary").querySelector("span").textContent.trim(),
+        "Author 1, Author 2, Author 3 et al.");
+    }
+    layout.disable();
+    assert.deepEqual(paper.childNodes, [authors]);
+    assert.deepEqual(authors.childNodes, links);
+  }
 });
 
 test("arXiv abstracts keep original download actions, resources and browse links", () => {
@@ -220,14 +300,18 @@ test("arXiv abstracts keep original download actions, resources and browse links
 });
 
 test("arXiv home gives subjects stable, focusable fragment targets and groups category links as a list", () => {
-  const heading = new TestNode("h2");
+  const label = new TestNode("text");
+  const heading = new TestNode("h2", label);
   heading.textContent = "Computer Science";
+  const journal = new TestNode("a");
+  journal.textContent = heading.textContent;
   const recent = new TestNode("a");
   const topic = new TestNode("a");
-  const archive = new TestNode("li", recent, topic);
+  const archive = new TestNode("li", journal, recent, topic);
   archive.matchesBySelector.set("a[href^='/list/'][href$='/recent']:not([id^='recent-'])", [topic]);
   const list = new TestNode("ul", archive);
   list.matchesBySelector.set("a[href^='/list/']", [recent]);
+  list.matchesBySelector.set(":scope > li:only-child > a:first-child", [journal]);
   const page = new TestNode("main", heading, list);
   const layout = mount("/", { "#content > h2": [heading] });
 
@@ -237,11 +321,13 @@ test("arXiv home gives subjects stable, focusable fragment targets and groups ca
   assert.equal(subject.id, "rosewash-arxiv-subject-computer-science");
   assert.equal(subject.tabIndex, -1);
   assert.deepEqual(subject.children, [heading, list]);
+  assert.deepEqual(heading.childNodes, [journal]);
   assert.equal(recent.parentNode, archive);
   assert.equal(topic.parentNode.tagName, "LI");
   assert.equal(topic.parentNode.parentNode.tagName, "UL");
 
   layout.disable();
   assert.deepEqual(page.childNodes, [heading, list]);
-  assert.deepEqual(archive.childNodes, [recent, topic]);
+  assert.deepEqual(heading.childNodes, [label]);
+  assert.deepEqual(archive.childNodes, [journal, recent, topic]);
 });

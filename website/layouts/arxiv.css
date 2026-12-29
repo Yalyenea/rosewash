@@ -1,7 +1,7 @@
 /* Optional arXiv layout. Route markers keep search, lists, account pages,
    and PDF navigation outside this overlay. No palette or font is imposed. */
 html[data-rosewash-arxiv-page] {
-  --rosewash-arxiv-width: min(var(--rosewash-arxiv-column, 840px), calc(100% - 40px));
+  --rosewash-arxiv-width: min(var(--rosewash-arxiv-column, 720px), calc(100% - 40px));
 }
 
 html[data-rosewash-arxiv-page] :is(
@@ -16,7 +16,7 @@ html[data-rosewash-arxiv-page] :is(.ds-site-header, header.arxiv-html-header) {
   box-sizing: border-box !important;
   position: static !important;
   width: var(--rosewash-arxiv-width) !important;
-  min-height: 40px !important;
+  min-height: 48px !important;
   height: auto !important;
   margin: 0 auto !important;
   padding: 6px 0 !important;
@@ -25,7 +25,7 @@ html[data-rosewash-arxiv-page] :is(.ds-site-header, header.arxiv-html-header) {
 }
 
 html[data-rosewash-arxiv-page] :is(.ds-site-header-logo img, header.arxiv-html-header img) {
-  max-height: 24px !important;
+  max-height: 21px !important;
   width: auto !important;
 }
 
@@ -44,18 +44,34 @@ html[data-rosewash-arxiv-page] #content {
   border: 0 !important;
 }
 
-html[data-rosewash-arxiv-page] .rosewash-arxiv-fold {
+html[data-rosewash-arxiv-page] .rosewash-arxiv-fold:not([data-rosewash-contents="side"]) {
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
-  border-bottom: 1px solid var(--rosewash-muted, #8a8a8a) !important;
 }
 
-html[data-rosewash-arxiv-page] .rosewash-arxiv-fold > summary {
-  padding: 10px 0 !important;
+html[data-rosewash-arxiv-page] .rosewash-arxiv-fold:not([data-section="toc"]) > summary {
+  display: block;
+  width: fit-content;
+  padding: 6px 0 !important;
+  color: var(--rosewash-link, LinkText);
   cursor: pointer;
-  font-size: 16px !important;
+  font-size: 14px !important;
   line-height: 1.5 !important;
+}
+
+html[data-rosewash-arxiv-page] .rosewash-arxiv-fold:not([data-section="toc"]) > summary:hover {
+  text-decoration: underline;
+}
+
+html[data-rosewash-arxiv-page] :is(#abs h1.title, .ltx_document > .ltx_title_document) {
+  margin: 10px 0 12px !important;
+  font-size: clamp(24px, 3vw, 30px) !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  text-align: left !important;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 html[data-rosewash-arxiv-page] .rosewash-arxiv-fold > summary:focus-visible {
@@ -65,6 +81,7 @@ html[data-rosewash-arxiv-page] .rosewash-arxiv-fold > summary:focus-visible {
 
 /* Home: keep every subject visible and provide direct jumps to each group. */
 html[data-rosewash-arxiv-page="home"] #content {
+  container: arxiv-index / inline-size;
   width: var(--rosewash-arxiv-width) !important;
   margin: 8px auto 32px !important;
 }
@@ -87,15 +104,47 @@ html[data-rosewash-arxiv-page="home"] :is(.columns, .intro-and-news) {
 }
 
 html[data-rosewash-arxiv-page="home"] .home-search {
-  margin: 0 0 16px !important;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 0 0 24px !important;
   padding: 0 !important;
   border: 0 !important;
   line-height: 1.6 !important;
 }
 
 html[data-rosewash-arxiv-page="home"] .home-search :is(select, input) {
+  box-sizing: border-box;
+  min-height: 34px;
   max-width: 100% !important;
-  margin: 4px 4px 4px 0 !important;
+  margin: 0 !important;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--rosewash-link, LinkText);
+  font: inherit;
+  cursor: pointer;
+}
+
+html[data-rosewash-arxiv-page="home"] .home-search label {
+  flex-basis: 100%;
+  font-size: 14px;
+}
+
+html[data-rosewash-arxiv-page="home"] .home-search br { display: none; }
+
+html[data-rosewash-arxiv-page="home"] .home-search select {
+  flex: 1 1 230px;
+  min-width: 0;
+  border-bottom: 1px solid var(--rosewash-muted, currentColor);
+  color: inherit;
+}
+
+html[data-rosewash-arxiv-page="home"] .home-search option {
+  background-color: var(--rosewash-base, Canvas);
+  color: var(--rosewash-text, CanvasText);
 }
 
 html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject-nav {
@@ -107,22 +156,44 @@ html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject-nav {
   line-height: 1.5 !important;
 }
 
+@container arxiv-index (width <= calc(100vw - 2 * (160px + 14px))) {
+  html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject-nav {
+    --index-width: min(210px, calc((100vw - 100cqw) / 2 - 14px));
+    box-sizing: border-box;
+    float: left;
+    position: sticky;
+    top: 24px;
+    width: var(--index-width);
+    margin: 0 10px 0 calc(-10px - var(--index-width)) !important;
+    padding: 4px 12px;
+    flex-direction: column;
+    flex-wrap: nowrap !important;
+    gap: 12px !important;
+    max-height: calc(100vh - 48px);
+    overflow: auto;
+  }
+}
+
 html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject {
-  margin: 0 0 24px !important;
+  margin: 0 0 32px !important;
   scroll-margin-top: 12px;
 }
 
 html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject h2 {
-  margin: 0 0 8px !important;
-  font-size: 18px !important;
+  margin: 0 0 12px !important;
+  font-size: 21px !important;
   font-weight: 600 !important;
   line-height: 1.4 !important;
 }
 
-html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject > ul {
+html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject h2 a {
+  font-weight: inherit;
+}
+
+html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject ul {
   display: grid !important;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)) !important;
-  gap: 8px 6px !important;
+  gap: 12px 22px !important;
   margin: 0 !important;
   padding: 0 !important;
   list-style: none !important;
@@ -130,7 +201,8 @@ html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject > ul {
 
 /* Native separators and "includes" text are redundant once links form a grid. */
 html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject > ul > li {
-  margin: 0 0 12px !important;
+  margin: 0 !important;
+  min-width: 0;
   font-size: 0 !important;
   line-height: 1.5 !important;
 }
@@ -142,51 +214,33 @@ html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject > ul > li:has(> .r
 
 html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject > ul > li > :is(a, strong) {
   display: inline-block !important;
-  margin-right: 10px !important;
+  margin-right: 12px !important;
   font-size: 12px !important;
+  font-weight: 400;
 }
 
 html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject > ul > li > a:first-child {
-  font-size: 14px !important;
-  font-weight: 500 !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
 }
 
 html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject > ul > li > br {
   display: none !important;
 }
 
-html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-topics {
-  display: grid !important;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)) !important;
-  gap: 6px !important;
-  margin: 6px 0 0 !important;
-  padding: 0 !important;
-  list-style: none !important;
+html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject .rosewash-arxiv-topics {
+  gap: 4px 22px !important;
+  margin-top: 8px !important;
 }
 
 html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-topics > li {
   margin: 0 !important;
   padding: 0 !important;
-  display: flex;
-}
-
-html[data-rosewash-arxiv-page="home"] :is(
-  .rosewash-arxiv-topics a,
-  .rosewash-arxiv-subject > ul > li:not(:has(> .rosewash-arxiv-topics))
-) {
-  box-sizing: border-box !important;
-  min-width: 0 !important;
-  margin: 0 !important;
-  padding: 6px 8px !important;
-  border: 1px solid color-mix(in srgb, var(--rosewash-muted, currentColor) 25%, transparent) !important;
-  border-radius: 3px !important;
 }
 
 html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-topics a {
-  display: flex !important;
-  align-items: center !important;
-  min-height: 34px !important;
-  width: 100%;
+  display: block !important;
+  padding: 3px 0;
   font-size: 14px !important;
   line-height: 1.4 !important;
   text-decoration: none !important;
@@ -203,9 +257,9 @@ html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-subject > ul > li:not(:has
   margin-right: 6px !important;
 }
 
-html[data-rosewash-arxiv-page="home"] .rosewash-arxiv-topics a:is(:hover, :focus-visible) {
-  outline: 1px solid var(--rosewash-link, currentColor);
-  outline-offset: -1px;
+html[data-rosewash-arxiv-page="home"] :is(.home-search input, .rosewash-arxiv-topics a):is(:hover, :focus-visible) {
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
 }
 
 /* Abstract: paper actions sit below the authors; research tools stay below
@@ -225,6 +279,11 @@ html[data-rosewash-arxiv-page="abs"] :is(.leftcolumn, #content-inner, #abs, .ext
   border: 0 !important;
 }
 
+html[data-rosewash-arxiv-page="abs"] .extra-services {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
 html[data-rosewash-arxiv-page="abs"] :is(
   .subheader,
   .header-breadcrumbs-mobile,
@@ -238,20 +297,31 @@ html[data-rosewash-arxiv-page="abs"] :is(
   display: none !important;
 }
 
-html[data-rosewash-arxiv-page="abs"] h1.title {
-  margin: 6px 0 10px !important;
-  font-size: clamp(26px, 3.2vw, 34px) !important;
-  line-height: 1.25 !important;
-}
-
 html[data-rosewash-arxiv-page="abs"] .authors {
-  margin: 0 0 10px !important;
-  font-size: 16px !important;
+  margin: 0 0 12px !important;
+  font-size: 15px !important;
   line-height: 1.55 !important;
 }
 
+html[data-rosewash-arxiv-page="abs"] [data-section="authors"] {
+  margin-bottom: 8px !important;
+
+  > summary {
+    display: flex !important;
+    flex-wrap: wrap;
+    column-gap: 12px;
+  }
+
+  summary > span {
+    color: var(--rosewash-text, CanvasText);
+  }
+
+  &[open] summary > span, #toggle { display: none !important; }
+  #long-author-list { display: inline !important; }
+}
+
 html[data-rosewash-arxiv-page="abs"] .full-text {
-  margin: 0 0 16px !important;
+  margin: 0 0 24px !important;
   padding: 0 !important;
   border: 0 !important;
 }
@@ -265,8 +335,19 @@ html[data-rosewash-arxiv-page="abs"] .full-text ul {
   list-style: none !important;
 }
 
+html[data-rosewash-arxiv-page="abs"] :is(.full-text .abs-button, .browse .abs-button, #bib-cite-trigger) {
+  margin: 0 !important;
+  padding: 3px 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  cursor: pointer;
+  &:hover { text-decoration: underline; }
+}
+
 html[data-rosewash-arxiv-page="abs"] .abstract {
-  margin: 0 0 16px !important;
+  margin: 0 0 24px !important;
   padding: 0 !important;
   font-size: 18px !important;
   line-height: 1.65 !important;
@@ -280,12 +361,28 @@ html[data-rosewash-arxiv-page="abs"] :is(.dateline, .metatable, .submission-hist
 }
 
 html[data-rosewash-arxiv-page="abs"] .metatable {
-  margin-bottom: 16px !important;
+  margin: 0 0 16px !important;
+  padding: 0 !important;
+
+  table {
+    border-collapse: collapse;
+    font-size: 13px !important;
+    line-height: 1.6;
+  }
+
+  .tablecell {
+    padding: 2px 12px 2px 0;
+    vertical-align: top;
+  }
+
+  .tablecell.label { overflow-wrap: normal; }
 }
 
 html[data-rosewash-arxiv-page="abs"] .dateline {
   margin: 0 !important;
   padding: 0 !important;
+  font-style: normal !important;
+  font-size: 13px !important;
 }
 
 html[data-rosewash-arxiv-page="abs"] .submission-history {
@@ -310,15 +407,29 @@ html[data-rosewash-arxiv-page="abs"] .rosewash-arxiv-fold[data-section="resource
 }
 
 html[data-rosewash-arxiv-page="abs"] .extra-services > .browse {
-  margin: 12px 0 0 !important;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 20px 0 0 !important;
   padding: 0 !important;
   border: 0 !important;
   font-size: 14px;
   line-height: 1.65;
+
+  > *, .switch, .subclass { margin: 0 !important; }
+  :is(.prevnext, .list, .switch) {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+  .prevnext .arrow { display: contents; }
+  .switch .subclass::before { content: none; }
+  br, :is(.prevnext, .list) > .is-hidden-mobile { display: none; }
+  .abs-switch-cat { flex-basis: 100%; }
 }
 
-/* HTML: use the native TOC inside a disclosure in normal flow. Formula and
-   table structure stays native; only wide blocks scroll inside the column. */
+/* HTML: the native contents sit beside the paper or above it on narrow screens. */
 html[data-rosewash-arxiv-page="html"] body:has(> .ltx_page_main) {
   /* arXiv's desktop body grid reserves columns for the original sidebar. */
   display: block !important;
@@ -342,6 +453,7 @@ html[data-rosewash-arxiv-page="html"] .ltx_page_main {
 }
 
 html[data-rosewash-arxiv-page="html"] :is(.ltx_page_content, .ltx_document) {
+  clear: none !important;
   width: 100% !important;
   min-width: 0 !important;
   max-width: none !important;
@@ -350,9 +462,34 @@ html[data-rosewash-arxiv-page="html"] :is(.ltx_page_content, .ltx_document) {
 }
 
 html[data-rosewash-arxiv-page="html"] #infobox {
-  margin: 0 0 8px !important;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  text-align: left;
+  margin: 0 0 16px !important;
   padding: 0 !important;
   font-size: 12px !important;
+  line-height: 1.5;
+}
+
+html[data-rosewash-arxiv-page="html"] #infobox > * {
+  margin: 0 !important;
+}
+
+html[data-rosewash-arxiv-page="html"] .ds-site-header-tools :is(svg, img) {
+  max-width: 16px;
+  max-height: 16px;
+}
+
+html[data-rosewash-arxiv-page="html"] .ltx_document > .ltx_abstract {
+  margin: 24px 0 !important;
+}
+
+html[data-rosewash-arxiv-page="html"] .ltx_title_abstract {
+  margin: 0 0 10px !important;
+  font-size: 20px !important;
+  line-height: 1.4 !important;
 }
 
 html[data-rosewash-arxiv-page="html"] .rosewash-arxiv-fold .ltx_page_navbar {
@@ -363,7 +500,6 @@ html[data-rosewash-arxiv-page="html"] .rosewash-arxiv-fold .ltx_page_navbar {
   min-width: 0 !important;
   max-width: 100% !important;
   height: auto !important;
-  max-height: none !important;
   margin: 0 !important;
   padding: 0 !important;
   transform: none !important;
@@ -371,37 +507,66 @@ html[data-rosewash-arxiv-page="html"] .rosewash-arxiv-fold .ltx_page_navbar {
   box-shadow: none !important;
 }
 
-html[data-rosewash-arxiv-page="html"] .rosewash-arxiv-fold {
+html[data-rosewash-arxiv-page="html"] .rosewash-arxiv-fold:not([data-rosewash-contents="side"]) {
   margin-bottom: 16px !important;
 }
 
-html[data-rosewash-arxiv-page="html"]:has(.rosewash-arxiv-fold[data-section="toc"]) {
+html[data-rosewash-arxiv-page="html"]:has([data-rosewash-contents="side"]) {
+  scroll-padding-top: 0 !important;
+}
+
+html[data-rosewash-arxiv-page="html"]:has([data-rosewash-contents="inline"]) {
   scroll-padding-top: 46px;
 }
 
-html[data-rosewash-arxiv-page="html"] .rosewash-arxiv-fold[data-section="toc"] {
+html[data-rosewash-arxiv-page="html"] [data-rosewash-contents="inline"] {
   position: sticky;
   top: 0;
   z-index: 1;
   background-color: var(--rosewash-base, var(--background-color, Canvas));
+
+  > nav { max-height: min(50vh, 28rem) !important; }
 }
 
 /* The native visibility preference still applies after Rosewash is turned off. */
 html[data-rosewash-arxiv-page="html"] .rosewash-arxiv-fold .ltx_page_navbar > nav.ltx_TOC {
   display: block !important;
   position: static !important;
-  max-height: min(50vh, 28rem) !important;
+  max-height: none !important;
+  width: 100% !important;
+  border: 0 !important;
+  background: transparent !important;
   margin: 0 !important;
-  overflow: auto !important;
+  overflow: visible !important;
+}
+
+html[data-rosewash-arxiv-page="html"] [data-rosewash-contents] .ltx_TOC {
+  color: inherit !important;
+
+  :is(.ltx_toclist, .ltx_tocentry) {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
+  }
+
+  .ltx_toclist .ltx_toclist { padding-left: 12px !important; }
+  .ltx_tocentry::before { content: none !important; }
+  .ltx_ref_title, .ltx_tag {
+    display: inline !important;
+    color: inherit !important;
+    font: inherit !important;
+    text-decoration: none !important;
+  }
 }
 
 html[data-rosewash-arxiv-page="html"] .ltx_document {
   font-size: 18px !important;
-  line-height: 1.75 !important;
+  line-height: 1.65 !important;
 }
 
 html[data-rosewash-arxiv-page="html"] .ltx_p {
-  line-height: inherit !important;
+  line-height: 1.65 !important;
   text-align: left !important;
   overflow-wrap: anywhere;
 }
@@ -435,7 +600,7 @@ html[data-rosewash-arxiv-page="html"] .ltx_authors {
   overflow-wrap: anywhere;
 }
 
-html[data-rosewash-arxiv-page="html"] :is(section, .ltx_bibitem) {
+html[data-rosewash-arxiv-page="html"] :is(section, .ltx_abstract, .ltx_bibitem) {
   scroll-margin-top: 24px;
 }
 
