@@ -1175,12 +1175,16 @@ Search, list, account, and PDF routes keep their native layout.
   Links target named, focusable sections. Subcategories form borderless grids.
   When a subject and its sole archive share a name, the archive link becomes
   the section heading.
-- Abstracts use a compact header and reading column. Original paper links move
-  below the authors. Lists of more than eight authors show the first three
-  names and a control to reveal all author links, including those hidden
-  by arXiv. Submission history, license links and ancillary files stay
-  available in disclosures. The native BibTeX button, modal and related-paper
-  navigation remain available.
+- Abstracts place the original PDF, HTML and TeX links to the right of the
+  authors. The links wrap below the names on narrow screens. Lists of more
+  than eight authors show the first three names and a count of the remaining
+  authors. Expanding the list reveals every author link, including those
+  hidden by arXiv.
+- Below the abstract, a compact row shows the version date, versioned arXiv
+  ID, DOI and native BibTeX button. Details expands the original dateline,
+  metadata table, submission history, license and ancillary files. The
+  related-paper links and category switcher share a second row when they fit.
+  Turning the layout off restores the original labels and node positions.
 - HTML papers use the native contents links in the shared side list. Narrow
   windows use a sticky Contents control that closes on a section jump.
   Escape closes a focused disclosure. The authors disclosure also holds

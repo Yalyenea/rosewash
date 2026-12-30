@@ -7,8 +7,10 @@
   Narrow windows keep the contents accessible without covering the text
   while you read.
 - Set the default arXiv column width to 720px and preserve saved widths.
-  Browse subjects in a borderless grid, expand long author lists on demand,
-  and reach the abstract and paper links sooner.
+  Browse subjects in a borderless grid and expand long author lists on demand.
+- Open PDF, HTML and TeX links beside the authors on arXiv abstract pages.
+  Find the version date, paper ID, DOI and BibTeX below the abstract.
+  Expand Details for full citations, submission history and related files.
 - Keep animated titles and WebGL scenes visible behind transparent pages.
   Improve contrast for text over illustrations, framed artwork, SVG
   wordmarks with colored details, and buttons with their own backing.

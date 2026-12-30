@@ -262,12 +262,16 @@ html[data-rosewash-arxiv-page="home"] :is(.home-search input, .rosewash-arxiv-to
   text-underline-offset: 3px;
 }
 
-/* Abstract: paper actions sit below the authors; research tools stay below
-   the reading column and the citation modal retains its native behavior. */
+/* Abstract: keep paper formats beside the authors and dates with the metadata. */
 html[data-rosewash-arxiv-page="abs"] #abs-outer {
   display: block !important;
   width: var(--rosewash-arxiv-width) !important;
-  margin: 8px auto 32px !important;
+  margin: 0 auto 32px !important;
+}
+
+html[data-rosewash-arxiv-page="abs"] #abs h1.title {
+  margin: 4px 0 6px !important;
+  font-size: clamp(22px, 3vw, 26px) !important;
 }
 
 html[data-rosewash-arxiv-page="abs"] :is(.leftcolumn, #content-inner, #abs, .extra-services) {
@@ -287,7 +291,7 @@ html[data-rosewash-arxiv-page="abs"] .extra-services {
 html[data-rosewash-arxiv-page="abs"] :is(
   .subheader,
   .header-breadcrumbs-mobile,
-  #abs:has(> .full-text li > a[href]) > .mobile-submission-download,
+  #abs:has(.full-text li > a[href]) > .mobile-submission-download,
   .full-text > h2,
   .full-text > .descriptor,
   .extra-services > :not(.full-text, .ancillary, .browse, :has(#bib-cite-trigger), #bib-cite-modal),
@@ -297,31 +301,43 @@ html[data-rosewash-arxiv-page="abs"] :is(
   display: none !important;
 }
 
+html[data-rosewash-arxiv-page="abs"] .rosewash-arxiv-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+
+  > :first-child {
+    flex: 1 1 360px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
 html[data-rosewash-arxiv-page="abs"] .authors {
-  margin: 0 0 12px !important;
+  margin: 0 !important;
   font-size: 15px !important;
   line-height: 1.55 !important;
 }
 
-html[data-rosewash-arxiv-page="abs"] [data-section="authors"] {
-  margin-bottom: 8px !important;
-
+html[data-rosewash-arxiv-page="abs"] #abs [data-section="authors"] {
   > summary {
-    display: flex !important;
-    flex-wrap: wrap;
-    column-gap: 12px;
+    padding: 0 !important;
+    font-size: 15px !important;
   }
 
-  summary > span {
+  summary > span:first-child {
     color: var(--rosewash-text, CanvasText);
+    margin-right: 8px;
   }
 
-  &[open] summary > span, #toggle { display: none !important; }
+  &[open] summary > span:first-child, #toggle { display: none !important; }
   #long-author-list { display: inline !important; }
 }
 
 html[data-rosewash-arxiv-page="abs"] .full-text {
-  margin: 0 0 24px !important;
+  margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
 }
@@ -329,10 +345,14 @@ html[data-rosewash-arxiv-page="abs"] .full-text {
 html[data-rosewash-arxiv-page="abs"] .full-text ul {
   display: flex !important;
   flex-wrap: wrap !important;
-  gap: 8px 20px !important;
+  gap: 4px 16px !important;
   margin: 0 !important;
   padding: 0 !important;
   list-style: none !important;
+}
+
+html[data-rosewash-arxiv-page="abs"] #bib-cite-trigger {
+  text-transform: none !important;
 }
 
 html[data-rosewash-arxiv-page="abs"] :is(.full-text .abs-button, .browse .abs-button, #bib-cite-trigger) {
@@ -347,11 +367,30 @@ html[data-rosewash-arxiv-page="abs"] :is(.full-text .abs-button, .browse .abs-bu
 }
 
 html[data-rosewash-arxiv-page="abs"] .abstract {
-  margin: 0 0 24px !important;
+  margin: 0 0 16px !important;
   padding: 0 !important;
   font-size: 18px !important;
   line-height: 1.65 !important;
   text-align: left !important;
+}
+
+html[data-rosewash-arxiv-page="abs"] .rosewash-arxiv-meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  font-size: 14px;
+  line-height: 1.5;
+
+  > :has(> #bib-cite-trigger) {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  > details { display: contents; }
+  > details::details-content { flex-basis: 100%; min-width: 0; }
+  > details.rosewash-arxiv-fold > summary { padding: 3px 0 !important; }
 }
 
 html[data-rosewash-arxiv-page="abs"] :is(.dateline, .metatable, .submission-history) {
@@ -361,7 +400,7 @@ html[data-rosewash-arxiv-page="abs"] :is(.dateline, .metatable, .submission-hist
 }
 
 html[data-rosewash-arxiv-page="abs"] .metatable {
-  margin: 0 0 16px !important;
+  margin: 0 0 8px !important;
   padding: 0 !important;
 
   table {
@@ -379,45 +418,47 @@ html[data-rosewash-arxiv-page="abs"] .metatable {
 }
 
 html[data-rosewash-arxiv-page="abs"] .dateline {
-  margin: 0 !important;
+  margin: 0 0 4px !important;
   padding: 0 !important;
   font-style: normal !important;
   font-size: 13px !important;
 }
 
 html[data-rosewash-arxiv-page="abs"] .submission-history {
-  padding-bottom: 16px !important;
+  margin: 0 0 8px !important;
+  padding: 0 !important;
+  box-shadow: none !important;
 }
 
 html[data-rosewash-arxiv-page="abs"] .submission-history h2 {
-  display: none !important;
+  margin: 0 !important;
+  font-size: 14px !important;
 }
 
-html[data-rosewash-arxiv-page="abs"] .extra-services > :has(#bib-cite-trigger) {
-  margin-top: 16px !important;
-  padding: 0 !important;
-  border: 0 !important;
-}
-
-html[data-rosewash-arxiv-page="abs"] .rosewash-arxiv-fold[data-section="resources"] > :is(.abs-license, .ancillary) {
-  margin: 0 0 12px !important;
+html[data-rosewash-arxiv-page="abs"] .rosewash-arxiv-meta :is(.abs-license, .ancillary) {
+  margin: 0 0 8px !important;
   padding: 0 !important;
   border: 0 !important;
   overflow-wrap: anywhere;
+  font-size: 14px !important;
 }
 
 html[data-rosewash-arxiv-page="abs"] .extra-services > .browse {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 6px 16px;
-  margin: 20px 0 0 !important;
+  gap: 0 16px;
+  margin: 4px 0 0 !important;
   padding: 0 !important;
   border: 0 !important;
   font-size: 14px;
   line-height: 1.65;
 
-  > *, .switch, .subclass { margin: 0 !important; }
+  > *, .switch, .subclass {
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: inherit !important;
+  }
   :is(.prevnext, .list, .switch) {
     display: inline-flex;
     flex-wrap: wrap;
@@ -425,8 +466,15 @@ html[data-rosewash-arxiv-page="abs"] .extra-services > .browse {
   }
   .prevnext .arrow { display: contents; }
   .switch .subclass::before { content: none; }
-  br, :is(.prevnext, .list) > .is-hidden-mobile { display: none; }
-  .abs-switch-cat { flex-basis: 100%; }
+  .browse-context-heading, br, :is(.prevnext, .list) > .is-hidden-mobile { display: none; }
+  .abs-switch-cat { margin-left: auto !important; }
+}
+
+@media (max-width: 560px) {
+  html[data-rosewash-arxiv-page="abs"] :is(.rosewash-arxiv-meta, .extra-services > .browse) {
+    column-gap: 12px;
+    .abs-switch-cat { margin-left: 0 !important; }
+  }
 }
 
 /* HTML: the native contents sit beside the paper or above it on narrow screens. */

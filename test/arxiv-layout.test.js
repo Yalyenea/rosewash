@@ -251,9 +251,12 @@ test("arXiv abstracts only fold long bylines and preserve every author link", ()
       assert.equal(fold, undefined);
     } else {
       assert.equal(authors.parentNode, fold);
-      assert.equal(fold.querySelector("summary").textContent, "All 9 authors");
-      assert.equal(fold.querySelector("summary").querySelector("span").textContent.trim(),
-        "Author 1, Author 2, Author 3 et al.");
+      const summary = fold.querySelector("summary");
+      assert.equal(summary.attributes.get("aria-label"), "9 authors");
+      assert.deepEqual(summary.children.map(node => node.textContent), ["Author 1, Author 2, Author 3", "+6"]);
+      fold.open = true;
+      fold.listeners.get("toggle")();
+      assert.equal(summary.children[1].textContent, "Show less");
     }
     layout.disable();
     assert.deepEqual(paper.childNodes, [authors]);
@@ -264,38 +267,64 @@ test("arXiv abstracts only fold long bylines and preserve every author link", ()
 test("arXiv abstracts keep original download actions, resources and browse links", () => {
   const mobileDownload = new TestNode("a");
   const abstract = new TestNode("blockquote");
-  const paper = new TestNode("div", mobileDownload, abstract);
+  const date = new TestNode("div");
+  const metadata = new TestNode("div");
+  const version = new TestNode("a");
+  version.href = "https://arxiv.org/abs/1208.1229v2";
+  version.textContent = "arXiv:1208.1229v2";
+  const doi = new TestNode("a");
+  doi.id = "arxiv-doi-link";
+  doi.href = "https://doi.org/10.48550/arXiv.1208.1229";
+  metadata.matchesBySelector.set(".arxividv a[href], #arxiv-doi-link", [version, doi]);
+  const authors = new TestNode("div");
+  const paper = new TestNode("div", date, authors, mobileDownload, abstract, metadata);
   const history = new TestNode("div");
   const download = new TestNode("a");
+  download.firstChild = { nodeValue: "View PDF" };
   const license = new TestNode("div", new TestNode("a"));
   const fullText = new TestNode("div", download, license);
   fullText.matchesBySelector.set(".abs-license:has(a[href])", [license]);
   const ancillary = new TestNode("ancillary", new TestNode("a"));
   const browse = new TestNode("browse", new TestNode("a"), new TestNode("a"));
   const bibtex = new TestNode("button");
-  const services = new TestNode("div", fullText, ancillary, browse, bibtex);
-  services.matchesBySelector.set(".ancillary", [ancillary]);
+  bibtex.firstChild = { nodeValue: "export BibTeX citation" };
+  const citation = new TestNode("div", bibtex);
+  const services = new TestNode("div", fullText, ancillary, browse, citation);
   const page = new TestNode("main", paper, history, services);
   const layout = mount("/abs/1208.1229", {
     ".extra-services .full-text": [fullText],
-    "#abs .abstract": [abstract],
+    "#abs > .authors": [authors],
+    ".full-text .abs-button, .abs-license a, .browse .abs-button, .abs-switch-cat, #bib-cite-trigger": [download, bibtex],
+    'meta[name="citation_online_date"]': [{ content: "2012/08/10" }],
+    "#abs > .dateline": [date],
+    "#abs > .metatable": [metadata],
     ".submission-history": [history],
-    "#abs-outer .extra-services": [services]
+    ".extra-services .ancillary": [ancillary],
+    ".extra-services > :has(> #bib-cite-trigger)": [citation]
   });
 
   layout.loaded();
-  assert.deepEqual(paper.children, [mobileDownload, fullText, abstract]);
+  const [byline, , , row] = paper.children;
+  assert.deepEqual(paper.children, [byline, mobileDownload, abstract, row]);
+  assert.deepEqual(byline.children, [authors, fullText]);
+  assert.equal(download.firstChild.nodeValue, "PDF");
+  assert.equal(bibtex.firstChild.nodeValue, "BibTeX");
   assert.deepEqual(fullText.children, [download]);
-  const [historyFold, resources] = page.querySelectorAll("details");
-  assert.equal(historyFold.dataset.section, "history");
-  assert.equal(resources.dataset.section, "resources");
-  assert.deepEqual(resources.children.slice(1), [license, ancillary]);
-  assert.deepEqual(services.children, [browse, bibtex]);
+  const [time, paperLink, doiLink, cite, details] = row.children;
+  assert.equal(time.textContent, "2012-08-10");
+  assert.equal(paperLink.href, version.href);
+  assert.equal(doiLink.href, doi.href);
+  assert.equal(doiLink.textContent, "DOI");
+  assert.equal(cite, citation);
+  assert.deepEqual(details.children.slice(1), [date, metadata, history, license, ancillary]);
+  assert.deepEqual(services.children, [browse]);
 
   layout.disable();
   assert.deepEqual(page.childNodes, [paper, history, services]);
-  assert.deepEqual(paper.childNodes, [mobileDownload, abstract]);
-  assert.deepEqual(services.childNodes, [fullText, ancillary, browse, bibtex]);
+  assert.deepEqual(paper.childNodes, [date, authors, mobileDownload, abstract, metadata]);
+  assert.equal(download.firstChild.nodeValue, "View PDF");
+  assert.equal(bibtex.firstChild.nodeValue, "export BibTeX citation");
+  assert.deepEqual(services.childNodes, [fullText, ancillary, browse, citation]);
   assert.deepEqual(fullText.childNodes, [download, license]);
 });
 

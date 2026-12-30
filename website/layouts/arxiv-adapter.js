@@ -101,28 +101,92 @@ export function installArxivLayout(document, location) {
   }
 
   function enhanceAbstract() {
+    const labels = new Map([
+      ["View PDF", "PDF"],
+      ["HTML (experimental)", "HTML"],
+      ["TeX Source", "TeX"],
+      ["Other Formats", "Formats"],
+      ["< prev", "Prev"],
+      ["next >", "Next"],
+      ["new", "New"],
+      ["recent", "Recent"],
+      ["view license", "License"],
+      ["Change to browse by:", ""],
+      ["export BibTeX citation", "BibTeX"]
+    ]);
+    const actions = ".full-text .abs-button, .abs-license a, .browse .abs-button, .abs-switch-cat, #bib-cite-trigger";
+    for (const action of document.querySelectorAll(actions)) {
+      const text = action.firstChild;
+      const original = text?.nodeValue;
+      const label = labels.get(original?.trim().replace(/\s+/g, " "));
+      if (label === undefined) continue;
+      text.nodeValue = label;
+      undo.push(() => { text.nodeValue = original; });
+    }
+
     const authors = document.querySelector("#abs > .authors");
+    const fullText = document.querySelector(".extra-services .full-text");
+    if (authors && fullText) {
+      const byline = document.createElement("div");
+      byline.className = "rosewash-arxiv-byline";
+      authors.before(byline);
+      undo.push(() => byline.remove());
+      move(authors, byline);
+      move(fullText, byline);
+    }
     if (authors) {
       const names = Array.from(authors.querySelectorAll('a[href*="searchtype=author"]'));
       if (names.length > 8) {
-        const details = fold([authors], `All ${names.length} authors`, authors, "authors");
+        const details = fold([authors], "", authors, "authors");
+        const summary = details.querySelector("summary");
         const preview = document.createElement("span");
-        preview.textContent = names.slice(0, 3).map(link => link.textContent.trim()).join(", ") + " et al. ";
-        details.querySelector("summary").prepend(preview);
+        preview.textContent = names.slice(0, 3).map(link => link.textContent.trim()).join(", ");
+        const count = document.createElement("span");
+        const more = names.length - 3;
+        count.textContent = `+${more}`;
+        summary.appendChild(preview);
+        summary.appendChild(count);
+        summary.setAttribute("aria-label", `${names.length} authors`);
+        details.addEventListener("toggle", () => {
+          count.textContent = details.open ? "Show less" : `+${more}`;
+        });
       }
     }
-    const fullText = document.querySelector(".extra-services .full-text");
-    const abstract = document.querySelector("#abs .abstract");
-    if (fullText && abstract) move(fullText, abstract.parentNode, abstract);
-    const history = document.querySelector(".submission-history");
-    if (history) fold([history], "Submission history", history, "history");
-    const services = document.querySelector("#abs-outer .extra-services");
-    if (!services) return;
-    const resources = [
+    enhancePaperDetails(fullText);
+  }
+
+  function enhancePaperDetails(fullText) {
+    const metadata = document.querySelector("#abs > .metatable");
+    if (!metadata) return;
+    const sections = [
+      document.querySelector("#abs > .dateline"),
+      metadata,
+      document.querySelector(".submission-history"),
       fullText?.querySelector(".abs-license:has(a[href])"),
-      services.querySelector(".ancillary")
+      document.querySelector(".extra-services .ancillary")
     ].filter(Boolean);
-    if (resources.length) fold(resources, "Resources", services, "resources");
+    const row = document.createElement("div");
+    row.className = "rosewash-arxiv-meta";
+    metadata.before(row);
+    undo.push(() => row.remove());
+
+    const date = document.querySelector('meta[name="citation_online_date"]');
+    if (date) {
+      const time = document.createElement("time");
+      time.title = "Version date";
+      time.textContent = date.content.replaceAll("/", "-");
+      row.appendChild(time);
+    }
+    // Keep the complete, copyable citations and DOI tooltip in the original table.
+    for (const source of metadata.querySelectorAll(".arxividv a[href], #arxiv-doi-link")) {
+      const link = document.createElement("a");
+      link.href = source.href;
+      link.textContent = source.id === "arxiv-doi-link" ? "DOI" : source.textContent.trim();
+      row.appendChild(link);
+    }
+    const bibtex = document.querySelector(".extra-services > :has(> #bib-cite-trigger)");
+    if (bibtex) move(bibtex, row);
+    row.appendChild(fold(sections, "Details", metadata, "metadata"));
   }
 
   function enhanceHtml() {
